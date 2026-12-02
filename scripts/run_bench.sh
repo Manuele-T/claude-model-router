@@ -42,32 +42,9 @@ prompt="$(awk -F' \\| ' -v t="| $task" '$1 == t { print $3 }' "$tasks")"
 extra=()
 model=opus
 review=
-case "$run" in
-  A) prompt="no routing. $prompt"; extra=(--disallowedTools Agent) ;;
-  B) prompt="Use the model-router skill. $prompt" ;;
-  C) prompt="Use the model-router skill. use haiku. $prompt" ;;
-  # D is plain Claude Code: no prefix, subagents allowed. Skills are blocked so the installed
-  # model-router skill can't load itself and turn the run into B.
-  D) extra=(--disallowedTools Skill) ;;
-  # E is D with A's prefix: tests whether "no routing." alone makes Opus more thorough.
-  E) prompt="no routing. $prompt"; extra=(--disallowedTools Skill) ;;
-  # F is D with the Agent tool blocked as well: tests whether losing subagents alone makes Opus more thorough.
-  F) extra=(--disallowedTools Agent,Skill) ;;
-  # G is F plus one instruction that was in Claude Code's own system prompt on 2026-11-06 and gone by
-  # 2026-11-12 with the same version number (data/tasks-v14.md, Part 1d).
-  G) extra=(--disallowedTools Agent,Skill --append-system-prompt "Before you start, tell the user in a sentence or two what you plan to do. While you work, give the user a short update alongside your next tool call whenever you start a major new part of the work, change your plan, or launch something slow.") ;;
-  # H is F with Haiku as the main model: Haiku alone, with no Opus briefing, reviewing or testing.
-  H) model=haiku; extra=(--disallowedTools Agent,Skill) ;;
-  # S is F with Sonnet as the main model: Sonnet alone, no Opus and no subagents.
-  S) model=sonnet; extra=(--disallowedTools Agent,Skill) ;;
-  # R is H followed by a review: step 1 is exactly H, then a fresh Opus session (Agent and Skill
-  # blocked) in the same clone checks the work against the task and fixes it (data/tasks-v13.md).
-  R) model=haiku; extra=(--disallowedTools Agent,Skill); review=1 ;;
-  # C<N> and O<N> (v3 Parts 2 and 3, data/tasks-v15.md): the skill with a tier override, plus a fixed
-  # split of the pages into N groups read from data/splits-v15.txt, one subagent per group.
-  C[0-9]*|O[0-9]*)
-    n="${run:1}"; tier=haiku; [ "${run:0:1}" = O ] && tier=opus
-    split="$(python3 - "$repo/data/splits-v15.txt" "$n" "$tier" <<'EOF'
+# make_split N TIER prints the v15 split wording for the N fixed page groups in data/splits-v15.txt.
+make_split() {
+  python3 - "$repo/data/splits-v15.txt" "$1" "$2" <<'EOF'
 import sys
 path, n, tier = sys.argv[1], sys.argv[2], sys.argv[3].capitalize()
 groups = {}
@@ -91,12 +68,79 @@ for g in sorted(groups):
     lines.append(f"Group {g}: " + ", ".join(groups[g]))
 print("\n".join(lines))
 EOF
-)" || exit 1
+}
+# verify_text TIER prints the v4 Part 1 check-step wording (data/tasks-v16.md).
+verify_text() {
+  printf '%s' "When all 16 have reported, and as the only exception to \"no other subagents\", start 16 verifier subagents (model: $1), one per group. Give each verifier only that group's reported claims, not the helper's reasoning. For each claim it re-checks the doc line and the code, and marks it CONFIRMED, FALSE or UNSURE with the code location it checked. Keep CONFIRMED claims, check UNSURE ones yourself, drop FALSE ones. Then merge and give the final report."
+}
+
+case "$run" in
+  A) prompt="no routing. $prompt"; extra=(--disallowedTools Agent) ;;
+  B) prompt="Use the model-router skill. $prompt" ;;
+  C) prompt="Use the model-router skill. use haiku. $prompt" ;;
+  # D is plain Claude Code: no prefix, subagents allowed. Skills are blocked so the installed
+  # model-router skill can't load itself and turn the run into B.
+  D) extra=(--disallowedTools Skill) ;;
+  # E is D with A's prefix: tests whether "no routing." alone makes Opus more thorough.
+  E) prompt="no routing. $prompt"; extra=(--disallowedTools Skill) ;;
+  # F is D with the Agent tool blocked as well: tests whether losing subagents alone makes Opus more thorough.
+  F) extra=(--disallowedTools Agent,Skill) ;;
+  # G is F plus one instruction that was in Claude Code's own system prompt on 2026-11-06 and gone by
+  # 2026-11-12 with the same version number (data/tasks-v14.md, Part 1d).
+  G) extra=(--disallowedTools Agent,Skill --append-system-prompt "Before you start, tell the user in a sentence or two what you plan to do. While you work, give the user a short update alongside your next tool call whenever you start a major new part of the work, change your plan, or launch something slow.") ;;
+  # H is F with Haiku as the main model: Haiku alone, with no Opus briefing, reviewing or testing.
+  H) model=haiku; extra=(--disallowedTools Agent,Skill) ;;
+  # S is F with Sonnet as the main model: Sonnet alone, no Opus and no subagents.
+  S) model=sonnet; extra=(--disallowedTools Agent,Skill) ;;
+  # R is H followed by a review: step 1 is exactly H, then a fresh Opus session (Agent and Skill
+  # blocked) in the same clone checks the work against the task and fixes it (data/tasks-v13.md).
+  R) model=haiku; extra=(--disallowedTools Agent,Skill); review=1 ;;
+  # v4 Part 1 (data/tasks-v16.md), all on the 16 groups of C16:
+  #   CH16 / CO16: C16 plus 16 Haiku / Opus verifiers that re-check each group's claims before the merge.
+  #   H16: Haiku as the main model, Skill blocked, the same split wording without the skill line (no Opus).
+  #   HV16: H16 plus 16 Haiku verifiers (no Opus).
+  #   CL16: C16 with every helper on the lean-reader type from data/agents-v16.json (Read, Grep, Glob).
+  CH16|CO16)
+    vtier=Haiku; vnote=""
+    [ "$run" = CO16 ] && { vtier=Opus; vnote=" This overrides \"use haiku\" for the verifiers only."; }
+    split="$(make_split 16 haiku)" || exit 1
+    prompt="Use the model-router skill. use haiku. $split
+$(verify_text "$vtier")$vnote
+
+Task: $prompt" ;;
+  H16|HV16)
+    model=haiku; extra=(--disallowedTools Skill)
+    split="$(make_split 16 haiku)" || exit 1
+    vt=""; [ "$run" = HV16 ] && vt="
+$(verify_text Haiku)"
+    # No skill here to say "always pass model", and a global guard hook rejects Agent calls without one.
+    prompt="$split
+Pass model: \"haiku\" on every subagent call.$vt
+
+Task: $prompt" ;;
+  CL16)
+    extra=(--agents "$repo/data/agents-v16.json")
+    split="$(make_split 16 haiku)" || exit 1
+    prompt="Use the model-router skill. use haiku. $split
+Start every one of these subagents with the lean-reader subagent type (subagent_type: \"lean-reader\") and model: \"haiku\".
+
+Task: $prompt" ;;
+  # C<N> and O<N> (v3 Parts 2 and 3, data/tasks-v15.md): the skill with a tier override, plus a fixed
+  # split of the pages into N groups read from data/splits-v15.txt, one subagent per group.
+  C[0-9]*|O[0-9]*)
+    n="${run:1}"; tier=haiku; [ "${run:0:1}" = O ] && tier=opus
+    split="$(make_split "$n" "$tier")" || exit 1
     prompt="Use the model-router skill. use $tier. $split
 
 Task: $prompt" ;;
-  *) echo "run must be A, B, C, D, E, F, G, H, R, S, C<N> or O<N>" >&2; exit 1 ;;
+  *) echo "run must be A, B, C, D, E, F, G, H, R, S, C<N>, O<N>, CH16, CO16, H16, HV16 or CL16" >&2; exit 1 ;;
 esac
+
+if [ -n "${PRINT_ONLY:-}" ]; then
+  # Dry check: show what would run, then stop before cloning anything.
+  printf 'model: %s\nextra:' "$model"; printf ' [%s]' "${extra[@]}"; printf '\nreview: %s\nprompt:\n%s\n' "${review:-no}" "$prompt"
+  exit 0
+fi
 
 [ -e "$dest" ] && { echo "$dest already exists; remove it first" >&2; exit 1; }
 mkdir -p "$bench" "$runs"

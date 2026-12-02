@@ -17,6 +17,8 @@ data/*
 !data/tasks-v14.md
 !data/tasks-v15.md
 !data/splits-v15.txt
+!data/tasks-v16.md
+!data/agents-v16.json
 !data/results.md
 
 # Secrets
