@@ -30,7 +30,7 @@ This repo is an experiment to find out. It has two parts:
 - **Sonnet alone** cost 70% less than Opus alone on the five harder tasks, but 5 times Haiku alone, and landed between them on care.
 - **Time:** on big reading jobs Opus plus Haiku was no slower than Opus alone (about 6 against 7 minutes on the 85-page check, 14 against 20 for all three reading tasks). On coding it was a few minutes slower (27 against 21 on the five harder tasks), while Haiku and Sonnet alone took about 13 and 11.
 - **I tried to make the cheap models fail, and mostly couldn't.** Across those 16 short tasks, there was one real hidden-test miss in 128 runs, and Haiku alone cost about 5% of Opus alone. Opus was more thorough, finding every planted bug in a code review where Haiku found 2 of 3, but it wasn't better across the board: on a timing bug, all 4 Opus-led runs failed and the only pass was Haiku.
-- **My routing skill rarely paid off**, and left alone, Opus never delegated.
+- **My first routing skill rarely paid off**, and left alone, Opus never delegated. (The current skill was rebuilt around the setups that did pay off.)
 
 **[Read the v2.0 results and discussion](docs/v2-results.md)**
 
