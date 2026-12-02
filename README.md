@@ -2,6 +2,8 @@
 
 Does delegating work to cheaper models actually save money?
 
+**Short answer: it depends on the job.** On big reviews, yes, a lot: Opus with 16 Haiku helpers found more than twice the errors Opus alone found, for 40% of the cost. On coding, Haiku plus one Opus review cost 61% less than Opus alone, with every hidden test passing. On small jobs, Opus alone is often cheaper and better.
+
 This repo is an experiment to find out. It has two parts:
 
 - **A Claude Code skill** (`skills/model-router/SKILL.md`) that picks one of three ways to run a task (Opus alone, Opus with Haiku helpers, or a Haiku session then one Opus review) and logs every choice.
@@ -13,7 +15,7 @@ This repo is an experiment to find out. It has two parts:
 
 20 tasks on three codebases, up to ~52k lines, comparing Opus alone, Opus free to delegate, my routing skill, and Opus delegating only to Haiku.
 
-- **Small codebase:** Opus alone was the most accurate per run, and the skill cost 14-30% more for no gain.
+- **Small codebase:** Opus alone was the most accurate per run, and my first skill cost 14-30% more for no gain.
 - **~22k lines:** Opus plus Haiku matched Opus's quality at 41% less.
 - **~52k lines:** Opus plus Haiku cost 75% less, but forced Opus found the most on the biggest docs check.
 - **Paper estimates misled:** re-pricing delegated work at Opus rates suggested 34-85% savings, while real results ranged from 30% more expensive to 75% cheaper.
@@ -81,10 +83,14 @@ This repo is an experiment to find out. It has two parts:
 
 Requires Claude Code 2.1.305 or later, Python 3.8+, and `CLAUDE_CODE_SUBAGENT_MODEL` unset.
 
+From the repo root:
+
 ```bash
-ln -s ~/Documents/Coding/claude-model-router/skills/model-router ~/.claude/skills/model-router
-python3 scripts/verify_models.py --since 2026-10-25
+ln -s "$PWD/skills/model-router" ~/.claude/skills/model-router
+python3 scripts/verify_models.py
 ```
+
+The first line installs the skill as a link, so updates to the repo apply right away. The second runs the checker on all your transcripts; add `--since YYYY-MM-DD` to limit it to recent sessions.
 
 Start a prompt with `Use the model-router skill.` to trigger it, or `no routing.` to turn it off. Short how-to (modes, handy phrases, subscription or API key): [`skill-instruction.md`](skill-instruction.md). Since v3.0 the skill follows the v1-v3 results; tag `v3.0` has the version the benchmarks ran. Per-run numbers are in [`data/results.md`](data/results.md).
 
@@ -96,7 +102,7 @@ Start a prompt with `Use the model-router skill.` to trigger it, or `no routing.
 
 **Mode 3 (the Haiku handoff):** the skill gives you one short command, `bash ~/.claude/model-router/next.sh`, which starts Haiku on the latest handoff. Run it in a second terminal (in the desktop app, a second tab of the Terminal panel), and keep the first session open. Haiku saves its final answer next to the prompts, and the first session notices it and starts the Opus review by itself (it waits up to 60 minutes; if it doesn't start, paste the `Follow .../review-prompt.md` line it gave you). In an open Haiku chat (for example a desktop app session), type `/clear` first if it isn't new, then paste the full Haiku prompt the skill prints. The automatic review has worked on a small task, both in desktop app sessions and in a terminal.
 
-**API mode (opt-in, not tested end to end yet):** if you started a terminal session on an API key (`ANTHROPIC_API_KEY` set, and you said yes when `claude` asked to use it), add `haiku api` to a mode 3 task, or put `api` in `~/.claude/model-router/mode3` to make it the default. Opus then starts Haiku itself in the background, with `claude -p` capped at $0.50, and reviews when it's done. Everything bills the key. Terminal sessions only: the desktop app's chat ignores API keys. Don't use it in a session where you said no to the key: `claude -p` always uses a key it finds, so Haiku would bill the key while Opus bills your subscription.
+**API mode (opt-in, tested once on a small task):** if you started a terminal session on an API key (`ANTHROPIC_API_KEY` set, and you said yes when `claude` asked to use it), add `haiku api` to a mode 3 task, or put `api` in `~/.claude/model-router/mode3` to make it the default. Opus then starts Haiku itself in the background, with `claude -p` capped at $0.50, and reviews when it's done. Everything bills the key. Terminal sessions only: the desktop app's chat ignores API keys. Don't use it in a session where you said no to the key: `claude -p` always uses a key it finds, so Haiku would bill the key while Opus bills your subscription.
 
 ## Recommended plan guide
 
