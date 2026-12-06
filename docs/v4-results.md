@@ -1,4 +1,4 @@
-# v4.0 results and discussion (Parts 1 and 1b)
+# v4.0 results and discussion (Parts 1, 1b and 1c)
 
 [Back to the README](../README.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md)
 
@@ -118,10 +118,6 @@ Scored blind like Part 1, 3 batches of 5, 2,105 claims. The whole-setup cost add
 | Haiku, gentle wording | 106 | 79 | 15.2 | $0.46 (Haiku), merge $0.02-0.19 | 2.5 min |
 | No merge (Part 1) | 106 | 80 | 15.2 | $0.38 (Haiku) | |
 
-<p align="center">
-  <img src="../charts/v4-part1b.png" alt="85-page docs check on buildbot, v4 Part 1b, the same 16 saved Haiku helper reports per run merged again, mean over 5 runs. Live baseline from Part 1: 85 real errors, 5.4 false claims, $1.88 (Opus $1.50 + Haiku $0.38). Opus, same wording: 107, 9.4, $2.09 (Opus $1.71 + Haiku $0.38). Opus, gentle wording: 109, 13.2, $1.19 (Opus $0.81 + Haiku $0.38). Haiku, gentle wording: 106, 15.2, $0.46. No merge: 106, 15.2, $0.38" width="800">
-</p>
-
 **Against the rules fixed before the runs:**
 
 1. **The control check triggers.** The rule said a merge of saved reports stands in for the live one only if the control lands within 15% of the live baseline's 85 real errors. It found 107 (+26%). So these merges don't behave like the live one.
@@ -132,8 +128,47 @@ So nothing changes in the skill.
 
 **What it shows.** Given the saved reports, every merger kept almost all of the helpers' real errors: 106 to 109, the same as no merge at all. They only differed on false claims. Opus with the baseline's wording cut them from 15 to 9, the gentle wording to 13, and Haiku didn't cut any. The live baseline, with the same wording, kept 85 real errors and 5.4 false claims.
 
-So the live merge's filtering doesn't come from the wording. Something about the live setting makes the lead drop more: it wrote the helpers' prompts, watched them work, and merged in a much longer context. This part can't tell which of those matters. It does mean the cheap way to test merge wordings, on saved reports, doesn't predict what a live run does.
+**Correction (labelled, found after the runs).** The live baseline wasn't just the same wording in a different setting. Its lead had my skill loaded, and the skill's merge section adds one more instruction: "Check each finding against the code before keeping it, and drop what you can't confirm." The Part 1b runs had the skill blocked, so the control left that sentence out, and the design missed it. A first draft of this section said the live setting, not the wording, made the lead filter harder. That overstated what Part 1b could show. Part 1c, below, tests the missing sentence.
 
 **Limits.** Same as Part 1's, plus: the judges were also asked to flag claims a merge kept without checking, and they used that flag very differently (from 0 to 102 claims per answer), so I count every claim. Leaving the flagged ones out changes no rule result. Two new errors turned up (one borderline), both confirmed against the unmodified code.
 
-**Takeaway: a gentler wording didn't keep more on saved reports, because every merge of saved reports already kept nearly everything. The live Opus merge filters harder than any of them, and a saved-report test can't show why.**
+**Takeaway: a gentler wording didn't keep more on saved reports, because every merge of saved reports already kept nearly everything. They only differed on false claims.**
+
+## Part 1c: the skill's merge sentence
+
+Part 1c adds back the one sentence Part 1b's control was missing, and asks: **with it, does a merge of the saved reports filter like the live one?** Design and rule committed before any run ([`data/tasks-v18.md`](../data/tasks-v18.md)).
+
+One new merger, **Opus with the skill's sentence**: the control's prompt plus the skill's bullet, word for word: "Read every result. Check each finding against the code before keeping it, and drop what you can't confirm. Many small helpers find more but also make more false claims." Same saved reports, 5 runs (6 December), scored blind in one batch of 5.
+
+| Mean per run (5 runs) | Real errors | Excluding borderline | False claims | Whole-setup cost (merge cheapest-dearest) | Merge time |
+| --- | --- | --- | --- | --- | --- |
+| Live baseline (Part 1) | 85 | 70 | 5.4 | $1.88 (Opus $1.50, Haiku $0.38) | 4.3 min (whole run) |
+| Opus, same wording (Part 1b) | 107 | 81 | 9.4 | $2.09 (Opus $1.71, Haiku $0.38) | 3.6 min |
+| **Opus, with the skill's sentence** | **99** | **78** | **1.4** | **$2.53 (Opus $2.15, Haiku $0.38), merge $1.74-2.62** | **3.9 min** |
+| No merge (Part 1) | 106 | 80 | 15.2 | $0.38 (Haiku) | |
+
+Per report set, real errors / false claims:
+
+| Report set | Live baseline | Opus, same wording | Opus, with the sentence | No merge |
+| --- | --- | --- | --- | --- |
+| 1 | 81 / 7 | 95 / 5 | 97 / 4 | 92 / 14 |
+| 2 | 103 / 10 | 129 / 21 | 112 / 1 | 126 / 21 |
+| 3 | 85 / 5 | 107 / 9 | 101 / 0 | 107 / 13 |
+| 4 | 82 / 3 | 106 / 7 | 99 / 1 | 104 / 9 |
+| 5 | 73 / 2 | 98 / 5 | 88 / 1 | 101 / 19 |
+
+<p align="center">
+  <img src="../charts/v4-part1b.png" alt="85-page docs check on buildbot, v4 Parts 1b and 1c, the same 16 saved Haiku helper reports per run merged again, mean over 5 runs. Live baseline from Part 1: 85 real errors, 5.4 false claims, $1.88 (Opus $1.50 + Haiku $0.38). Opus plus the skill's sentence, drop what you can't confirm: 99, 1.4, $2.53 (Opus $2.15 + Haiku $0.38). Opus, same wording without that sentence: 107, 9.4, $2.09 (Opus $1.71 + Haiku $0.38). Opus, gentle wording: 109, 13.2, $1.19 (Opus $0.81 + Haiku $0.38). Haiku, gentle wording: 106, 15.2, $0.46. No merge: 106, 15.2, $0.38" width="800">
+</p>
+
+**Against the rule fixed before the runs:** the sentence would explain the live filtering if the new merge landed within 15% of the live baseline's 85 real errors. It found 99 (+17%). So the sentence alone doesn't explain it: the live setting matters too.
+
+**What it shows.** The sentence did something the rule didn't ask about. False claims fell from 9.4 to 1.4 per run on the same reports, the lowest of any setup in v4, while real errors fell only from 107 to 99. Against the live baseline it found more real errors and fewer false claims in all 5 report sets.
+
+Both Opus merges without the sentence checked the code a lot too (37-78 tool calls per run; 39-102 with it). The difference is what they did with claims they couldn't confirm: without the sentence they kept them, with it they dropped them. The live leads, with the sentence in the skill, made only 14-43 tool calls after their helpers reported. My guess is that a lead that has just written 16 briefs and read 16 reports checks less than a fresh session given only the reports. I haven't tested that.
+
+It costs more: $2.53 for the whole setup against the live baseline's $1.88 (+35%), because the fresh merge re-reads the code the live lead skipped.
+
+**Limits.** One batch of 5, so the judge saw only this setup's answers (still with setup words stripped). The judge said it spot-checked known errors in the code instead of re-tracing every one; I checked a sample of 8 of its "correct" verdicts against the known list and its 3 new finds against the unmodified code, and all held. Nothing changes in the skill from this part: a fresh merge session after the helpers would be a new mode 2 step, and it needs a live test of its own.
+
+**Takeaway: one sentence in the merge prompt ("drop what you can't confirm") cut false claims from 9 to 1.4 per run on the same helper reports, and kept 99 of the real errors. A fresh Opus session merging the reports beat the live lead on both counts, for about a third more cost.**

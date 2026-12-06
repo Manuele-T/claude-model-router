@@ -1047,15 +1047,37 @@ Design in `data/tasks-v17.md`, committed before any run. No helpers run: each ru
 Paired, real / false per report set (live C16, MS16, MG16, MH16, U16): n1 81/7, 95/5, 99/6, 93/12, 92/14; n2 103/10, 129/21, 130/21, 126/22, 126/21; n3 85/5, 107/9, 107/13, 103/14, 107/13; n4 82/3, 106/7, 105/10, 107/11, 104/9; n5 73/2, 98/5, 103/16, 103/17, 101/19.
 
 - **Decision rules** (fixed in the design, against MS16's means): (3) **control check triggers**: MS16 found 107.0 real errors against live C16's 84.8 (+26%, limit 15%), so a merge of saved reports doesn't stand in for the live merge. (1) The gentle wording **fails**: real +1.7% (needed +5%), false 1.40 times, cost -53%. (2) Haiku as the merger **fails**: real -0.6% (within 10%), but false claims 1.62 times (limit 1.5). So no change to the skill.
-- **What it shows:** given the saved reports, every merger kept almost everything. Real errors match the no-merge union (106) in all three arms. The Opus standard merge still cut false claims from 15.2 to 9.4, the gentle Opus merge to 13.2, and the Haiku merge not at all. The live C16 merge, with the same wording, kept 85 and 5.4. The difference is the setting, not the wording: the live lead wrote the helper prompts, watched them work and merged in a longer context. This part can't tell which of those matters.
+- **What it shows:** given the saved reports, every merger kept almost everything. Real errors match the no-merge union (106) in all three arms. The Opus standard merge still cut false claims from 15.2 to 9.4, the gentle Opus merge to 13.2, and the Haiku merge not at all. The live C16 merge kept 85 and 5.4.
+- **Correction (labelled, 2026-12-06, after scoring):** the live C16 lead had the skill loaded, whose merge bullet adds "check each finding against the code before keeping it, and drop what you can't confirm"; Part 1b's runs had Skill blocked, so MS16 lacked that bullet and wasn't the live merge minus the setting. A first draft said the setting, not the wording, made the difference; that overstated it. Part 1c tests the bullet.
 - **Disputed error:** the batch 3 judge again found `steps/trigger.rst:58` right in the doc (see Part 1). Kept as in Part 1; no rule result depends on it.
 - **Audit:** 0 permission errors, no calls outside the clones.
+
+## v4, Part 1c: the skill's merge bullet on saved reports (task 43; 2026-12-06)
+
+Design in `data/tasks-v18.md`, committed before any run (`c5f5f94`). One arm, **MK16**: MS16's prompt plus the skill's merge bullet verbatim ("Read every result. Check each finding against the code before keeping it, and drop what you can't confirm. Many small helpers find more but also make more false claims."), Opus, Agent and Skill blocked, the same 5 saved report sets. 5 runs, all clean (0 subagents, whole report in every answer, 0 permission errors, no calls outside the clones), Claude Code 2.1.331, $10.74. Scored blind in one batch of 5 against the known list at the end of Part 1b; 604 claims, 3 new finds (all borderline, confirmed against the unmodified code). The judge said it spot-checked known errors instead of re-tracing each; 8 sampled "correct" verdicts matched their known rows.
+
+| Run | Real | Strict | Planted /20 | False | Claims | Merge cost (Opus) | Wall time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MK16 n1-n5 | 97 / 112 / 101 / 99 / 88 | 77 / 88 / 76 / 81 / 70 | 20 in all 5 | 4 / 1 / 0 / 1 / 1 | 121 / 133 / 121 / 120 / 109 | 1.83 / 2.62 / 2.22 / 2.33 / 1.74 | 3.8 / 3.9 / 4.3 / 4.2 / 3.5 min |
+
+| Mean per run | Real | Strict | False | Merge cost (cheapest-dearest) | Whole setup | Wall time (merge) |
+| --- | --- | --- | --- | --- | --- | --- |
+| C16, live (Part 1) | 84.8 | 69.8 | 5.4 | | $1.88 (Opus $1.50, Haiku $0.38) | 4.3 min (whole run) |
+| MS16 (Part 1b) | 107.0 | 80.6 | 9.4 | $1.71 ($1.05-2.49) | $2.09 (Opus $1.71, Haiku $0.38) | 3.6 min |
+| **MK16** | **99.4** | **78.4** | **1.4** | **$2.15 ($1.74-2.62)** | **$2.53 (Opus $2.15, Haiku $0.38)** | **3.9 min** |
+| U16, no merge (Part 1) | 106.0 | 80.0 | 15.2 | | $0.38 (Haiku) | |
+
+Paired, real / false per report set (live C16, MS16, MK16, U16): n1 81/7, 95/5, 97/4, 92/14; n2 103/10, 129/21, 112/1, 126/21; n3 85/5, 107/9, 101/0, 107/13; n4 82/3, 106/7, 99/1, 104/9; n5 73/2, 98/5, 88/1, 101/19.
+
+- **Decision rule** (fixed in the design): the bullet explains the live filtering if MK16's real errors are within 15% of live C16's 84.8 (at most 97.5). MK16 found 99.4 (+17.2%), so **the bullet alone doesn't explain it**; the live setting matters too. No change to the skill.
+- **What it shows:** the bullet cut false claims from 9.4 (MS16) to 1.4 on the same reports, with real errors down from 107.0 to 99.4. Against live C16, MK16 has more real errors and fewer false claims in all 5 pairs, for 35% more whole-setup cost. Tool calls per run: MS16 37-78, MK16 39-102; the live C16 leads made 14-43 after the last helper report. So the bullet changes what the merge does with claims it can't confirm, and a fresh merge session checks more than the live lead did. Why the live lead checks less isn't tested.
+- **Secondary, compared after the fact:** against MK16, MG16 has +9.5% real and 9.4 times the false claims, MH16 +7.0% and 10.9 times.
 
 ## What I'm working on next
 
 The skill now picks one of three ways to run a task: Opus alone, Opus with Haiku helpers, or a Haiku session followed by one Opus review. A skill can't switch the session itself to Haiku, so for the third one it hands you a ready-to-paste Haiku command (or, with an API key, starts Haiku itself) and reviews the work when Haiku is done.
 
-v4 tests ideas from Reddit, one part at a time, each designed and committed before any run. Parts 1 and 1b are above. Next on my list:
+v4 tests ideas from Reddit, one part at a time, each designed and committed before any run. Parts 1, 1b and 1c are above. Next on my list:
 
 - **A Haiku review loop:** on the coding tasks, a few rounds of Haiku reviewing Haiku before the one Opus review. Does it cut what Opus has to fix, and the cost?
 - **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks, bug fixes included, with a retry on a stronger model when the tests fail.

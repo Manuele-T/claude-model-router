@@ -574,16 +574,19 @@ CHARTS = {
         [],
         "Costs are API list prices, a proxy for subscription usage · Percentages compare with the baseline · One task, 5 runs per setup", EXPL), 3080),
     "v4-part1b": (page(
-        "Big review: does a gentler merge keep more?",
-        "buildbot 85-page doc check, v4 Part 1b · the same 16 saved Haiku reports per run, merged again · 5 runs each",
-        [section("Who merges the 16 helper reports", "whole-setup cost: merge plus the helpers' $0.38", [
+        "Big review: one sentence in the merge cut false claims to 1.4",
+        "buildbot 85-page doc check, v4 Parts 1b and 1c · the same 16 saved Haiku reports per run, merged again · 5 runs each",
+        [section("Who merges the 16 helper reports, and how", "whole-setup cost: merge plus the helpers' $0.38", [
             {"name": "Live baseline", "models": "Opus + Haiku", "small": "Part 1: Opus merges as it goes", "kind": "haiku",
              "cost": 1.88, "split": [("opus", 1.50), ("haiku", 0.38)],
              "quality": ["Real errors: 85 per run", "Range 73-103 · false claims 5.4"]},
-            {"name": "Opus, same wording", "models": "Opus + Haiku", "small": "merges the saved reports", "kind": "haiku",
+            {"name": "Opus + the skill's sentence", "models": "Opus + Haiku", "small": "drop what you can't confirm", "kind": "haiku",
+             "cost": 2.53, "split": [("opus", 2.15), ("haiku", 0.38)], "delta": "+35%",
+             "quality": ["Real errors: 99 per run", "Range 88-112 · false claims 1.4"]},
+            {"name": "Opus, same wording", "models": "Opus + Haiku", "small": "without that sentence", "kind": "haiku",
              "cost": 2.09, "split": [("opus", 1.71), ("haiku", 0.38)], "delta": "+11%",
              "quality": ["Real errors: 107 per run", "Range 95-129 · false claims 9.4"]},
-            {"name": "Opus, gentle wording", "models": "Opus + Haiku", "small": "drop only what the code disproves", "kind": "haiku",
+            {"name": "Opus, gentle wording", "models": "Opus + Haiku", "small": "keep what you can't disprove", "kind": "haiku",
              "cost": 1.19, "split": [("opus", 0.81), ("haiku", 0.38)], "delta": "−37%",
              "quality": ["Real errors: 109 per run", "Range 99-130 · false claims 13.2"]},
             {"name": "Haiku, gentle wording", "models": "Haiku only", "small": "same saved reports", "kind": "solo",
@@ -593,12 +596,13 @@ CHARTS = {
              "cost": 0.38, "split": [("haiku", 0.38)], "delta": "−80%",
              "quality": ["Real errors: 106 per run", "Range 92-126 · false claims 15.2"]},
          ], base="live baseline", scale=60)],
-        ["<b>Setup:</b> in Part 1, 16 Haiku helpers checked 16 groups of pages and an Opus lead merged their reports. Here each merge gets the saved reports of one of those runs, with no helpers, so every setup starts from exactly the same findings.",
+        ["<b>Setup:</b> in Part 1, 16 Haiku helpers checked 16 groups of pages and an Opus lead merged their reports, with my skill loaded. Here a fresh session merges the saved reports of one of those runs, with no helpers, so every setup starts from exactly the same findings.",
+         "<b>The skill's sentence:</b> \"Check each finding against the code before keeping it, and drop what you can't confirm.\" The live lead had it from the skill; the other saved-report merges didn't.",
          "<b>Real errors:</b> mean per run, judged blind claim by claim against the code. Higher is better. <b>False claims:</b> errors a run reported that the blind check showed were wrong. Lower is better.",
-         "<b>What it shows:</b> merging the saved reports, every merger kept nearly all of the helpers' real errors. Opus with the same wording still cut false claims from 15 to 9, the gentle wording to 13, Haiku not at all. The live merge kept fewer errors and fewer false claims. So the live setting, not the wording, is what made it filter: a merge of saved reports doesn't stand in for it.",
+         "<b>What it shows:</b> without a filter instruction, a merge keeps nearly everything the helpers reported. With the skill's sentence, a fresh Opus merge kept 99 real errors and only 1.4 false claims, beating the live merge on both counts in all 5 report sets, for about a third more cost.",
          "<b>Cost split:</b> blue is Opus, green is Haiku. The helpers' $0.38 is Part 1's mean; these runs reused their reports."],
         [],
-        "Costs are API list prices, a proxy for subscription usage · Percentages compare with the live baseline · One task, 5 runs per setup", EXPL), 2700),
+        "Costs are API list prices, a proxy for subscription usage · Percentages compare with the live baseline · One task, 5 runs per setup", EXPL), 3000),
 }
 
 
