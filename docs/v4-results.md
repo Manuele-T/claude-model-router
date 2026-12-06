@@ -1,0 +1,95 @@
+# v4.0 results and discussion (Part 1)
+
+[Back to the README](../README.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md)
+
+v4 Part 1 goes back to the 85-page docs check from v3, where 16 Haiku helpers with an Opus lead did best. It asks three questions people raised on Reddit. The design, the wording and the decision rules were committed before any run ([`data/tasks-v16.md`](../data/tasks-v16.md)).
+
+**The questions:**
+
+1. **A check step:** after the 16 helpers report, 16 fresh verifiers re-check each claim against the code. Does that cut false claims?
+2. **No Opus at all:** can a Haiku lead merge the 16 reports instead of Opus, with or without Haiku verifiers?
+3. **Lean helpers:** helpers that start with a small read-only toolset and a short system prompt. Do they cost less and find as much?
+
+Costs are API list prices used as a proxy for subscription usage. Where a setup uses more than one model, the cost is split per model. Every mean comes with the cheapest and the most expensive run.
+
+## The setups
+
+All six use the same task, the same codebase (buildbot, with 20 planted doc errors) and the same fixed split of the pages into 16 groups, one helper per group. Helpers are always Haiku.
+
+| Setup | Lead | Check step | Notes |
+| --- | --- | --- | --- |
+| **Baseline** | Opus | none | the v3 winner, with the current skill |
+| Haiku verifiers | Opus | 16 Haiku verifiers | the lead keeps CONFIRMED claims, checks UNSURE ones, drops FALSE ones |
+| Opus verifiers | Opus | 16 Opus verifiers | same wording |
+| Haiku only | Haiku | none | no skill, no Opus anywhere |
+| Haiku only, with verifiers | Haiku | 16 Haiku verifiers | no Opus anywhere |
+| Lean helpers | Opus | none | helpers get a read-only agent type (Read, Grep, Glob) |
+
+5 runs each, 30 runs in all, from 2 to 4 December on Claude Code 2.1.331, at most 2 rounds a day, order rotated each round. Every run used exactly the subagents asked for, on the model asked for. One run hit the usage limit; it was set aside and run again under the same rules.
+
+I also scored a sixth "setup" with no runs: the 16 helper reports of each baseline run, joined as they are. That shows what the Opus merge adds and what it drops.
+
+## Results
+
+Blind scoring as in v3: fresh Opus sessions, 7 batches of 5 answers, setup words stripped, answers shuffled, each claim checked against the code. Over 4,100 claims were judged, and 179 different real errors turned up across the 35 answers.
+
+| Mean per run (5 runs) | Real errors | Excluding borderline | False claims | Cost (cheapest-dearest) | Real errors per $ | Wall time |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Baseline** | 85 | 70 | 5.4 | $1.88 (Opus $1.50, Haiku $0.38), $1.75-2.12 | 45 | 4.3 min |
+| Haiku verifiers | 92 | 71 | 6.4 | $2.74 (Opus $2.29, Haiku $0.45), $2.49-3.11 | 34 | 6.7 min |
+| Opus verifiers | 97 | 73 | 6.2 | $8.05 (Opus $7.69, Haiku $0.36), $6.93-9.18 | 12 | 6.7 min |
+| Haiku only | 82 | 63 | 9.4 | $0.32 (Haiku), $0.26-0.37 | 256 | 2.7 min |
+| **Haiku only, with verifiers** | 77 | 61 | 6.4 | **$0.49 (Haiku), $0.43-0.52** | 157 | 4.5 min |
+| Lean helpers | 93 | 72 | 8.4 | $1.65 (Opus $1.40, Haiku $0.25), $1.57-1.69 | 57 | 4.2 min |
+| Helper reports, no merge | 106 | 80 | 15.2 | no extra runs | | |
+
+Every setup found the 20 planted errors in almost every run (two runs found 19).
+
+**Against the rules fixed before the runs** (all compared with the baseline's means):
+
+1. **The check step fails.** The rule wanted false claims at least halved. They didn't drop at all: 6.4 and 6.2 against 5.4. The verifiers did lead to a few more real errors (+8% with Haiku, +14% with Opus), at 46% more cost with Haiku and 4.3 times the cost with Opus.
+2. **Haiku only, with verifiers, passes, just.** The rule wanted real errors within 10% and false claims at most 1.5 times the baseline's. It found 77 against 85 (-9.7%) with 6.4 false claims, for about a quarter of the cost. Without verifiers, Haiku only found more (82) but made 9.4 false claims, so it fails. On the count that leaves out borderline errors, the verifier setup is 13% behind.
+3. **Lean helpers fail.** They started with 77% less context (7,600 tokens against 32,900), cost 12% less and found 10% more. But false claims rose 56%, and the rule allowed 25%.
+
+## What the merge does
+
+The surprise is the last row. The 16 helper reports, joined with nothing removed, hold **106 real errors and 15 false claims**. Opus's merge keeps 85 and 5.4.
+
+So the merge is mostly a filter. It drops two thirds of the false claims, and with them about a fifth of the real errors. That's the trade the baseline makes, and none of the setups here changed it much. A gentler merge is a fair next test.
+
+## What the check step threw away
+
+The verifiers marked 34 (Haiku verifiers), 62 (Opus verifiers) and 25 (Haiku only, with verifiers) claims FALSE over 5 runs. I matched those to the final list of real errors by page and line. About 8, 15 and 6 of them were real errors that then went missing from the final answer. Most were borderline items, where the doc is wrong in a way that changes nothing in practice. A few were clear errors. This count is rough: it pairs claims by page and line, and a hand check would firm it up.
+
+## Per helper
+
+Promised on Reddit: what each helper and verifier starts with and costs. Means over 5 runs; "start context" is the input plus cache tokens of a subagent's first request.
+
+| Setup | Role | Model | Per run | Start context, mean (min-max) | Tokens per subagent | Cost per subagent | Cost per run | Runs with a request over 100k |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Baseline | helper | Haiku | 16 | 32,878 (32,503-33,198) | 610,564 | $0.024 | $0.38 | 3 of 5 |
+| Haiku verifiers | helper | Haiku | 16 | 32,937 (32,567-33,242) | 547,210 | $0.019 | $0.31 | 2 of 5 |
+| Haiku verifiers | verifier | Haiku | 16 | 32,868 (32,550-33,648) | 252,537 | $0.009 | $0.15 | 0 of 5 |
+| Opus verifiers | helper | Haiku | 16 | 32,955 (32,645-33,220) | 642,808 | $0.023 | $0.36 | 3 of 5 |
+| Opus verifiers | verifier | Opus | 16 | 32,733 (32,579-33,189) | 290,887 | $0.336 | $5.38 | 0 of 5 |
+| Haiku only | helper | Haiku | 16 | 29,084 (28,935-29,264) | 576,095 | $0.019 | $0.30 | 0 of 5 |
+| Lean helpers | helper | Haiku | 16 | 7,595 (7,427-7,815) | 313,214 | $0.016 | $0.25 | 0 of 5 |
+| Haiku only, with verifiers | helper | Haiku | 16 | 28,771 (27,394-29,260) | 502,566 | $0.017 | $0.27 | 0 of 5 |
+| Haiku only, with verifiers | verifier | Haiku | 16 | 29,163 (27,421-30,340) | 167,956 | $0.006 | $0.10 | 0 of 5 |
+
+- **Most of a helper's starting context is Claude Code's own setup** (system prompt and tool definitions), not the task. A read-only agent type cuts it from about 33k to 7.6k tokens.
+- **Cache reads make up most of the tokens.** A helper re-reads its context on every request, so a baseline helper uses about 18 times its starting context in total, but cache reads are cheap. A Haiku helper costs about 2 cents.
+- **Opus verifiers are the expensive part of their setup:** $5.38 of the $8.05 per run. The Opus lead costs about $1.40-2.30 per run in every Opus-led setup, more when it has verifier reports to handle.
+
+## Limitations
+
+- One task, one codebase, and the friendly case: the pages barely overlap, so each helper's work stands alone. Code where the pieces depend on each other could go differently.
+- Five runs per setup can't see small differences. The rules' thresholds are wide on purpose, and "Haiku only, with verifiers" passed rule 2 by 0.3 real errors.
+- The verifier and lean-helper wording are mine.
+- Claude Opus judged the claims, including in setups where Opus checked claims. A hand-checked sample is still to come.
+- Blinding stripped model and setup words. In the first three batches, a few sentences describing a check step ("N claims, M confirmed") slipped through; the stripping was widened from batch 4 on. One judge spot-checked known errors with a text search instead of re-tracing each one.
+- One known error is disputed: a later judge found the code does what the doc says. Without it, no rule result changes (the Haiku verifier setup then passes by 0.1).
+- The skill and Claude Code version differ from v3's, so only this part's own baseline is compared.
+- Costs use API list prices as a proxy for subscription usage.
+
+**Takeaway: a check step and lean helpers didn't pay on this review, by the rules set beforehand. A Haiku-only run with Haiku verifiers came close to the Opus-led baseline for about a quarter of the cost. And the Opus merge is mostly a filter: it trades a fifth of the real finds for two thirds fewer false claims.**

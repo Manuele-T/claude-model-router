@@ -991,8 +991,47 @@ Design in `data/tasks-v15.md` (arm **O16**: the same 16 groups and wording as C1
 
 A read-only check of the 8 solo Opus runs on the two biggest docs checks (beets task 33, setups A and D; buildbot task 43, setups F and D). No run has a compaction entry, and context per request grew steadily to 233k-393k tokens (on a 1M window) with no drop. A second read-only script rebuilt which doc lines each run was shown: every run opened every page, almost every missed error was on a line the run had in its output, and pages opened late weren't missed more often than early ones. So Opus alone's misses on these tasks aren't coverage, late skimming or compaction; it saw the lines and didn't flag them.
 
+## v4, Part 1: a check step, no Opus merge, and lean helpers (task 43; 2026-12-02 to 2026-12-05)
+
+Design in `data/tasks-v16.md`, committed before any run (agent file `data/agents-v16.json`). Same task, source and 16 fixed groups as v3 Part 2's C16, with the current skill. Arms: **C16** (baseline, Opus lead, 16 Haiku helpers), **CH16** (plus 16 Haiku verifiers, one per group), **CO16** (plus 16 Opus verifiers), **H16** (Haiku lead, no skill, no Opus), **HV16** (H16 plus 16 Haiku verifiers), **CL16** (C16 with helpers on a read-only `lean-reader` agent type). 5 runs each in rounds of 6, order rotated, at most 2 rounds started per day, Claude Code 2.1.331. One CL16 r3 try hit the usage limit ($0.72, no answer); it was set aside unscored and r3 was run again. $75.65 for the scored runs.
+
+**Scoring.** Same method as v3: every claim in every final answer judged blind by fresh Opus sessions (setup words stripped, answers shuffled), 7 batches of 5, the list of real errors growing batch by batch. **U16** is no runs: the 16 helper reports of each C16 run, joined with exact duplicate lines removed, scored like a final answer. 4,146 claims judged, 31 new finds; one of them was a planted error already on the list and was counted as planted. 179 different real errors found across the 35 answers. "Strict" leaves out borderline errors. Spot checks against the unmodified code (5 new finds, 5 false verdicts) all held. Wall time is from the start to the end of each run.
+
+| Run | Real | Strict | Planted /20 | False | Claims | Cost (Opus + Haiku) | Wall time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| C16 n1-n5 | 81 / 103 / 85 / 82 / 73 | 69 / 81 / 68 / 70 / 61 | 20 in all 5 | 7 / 10 / 5 / 3 / 2 | 108 / 133 / 110 / 105 / 95 | 1.75 (1.44 + 0.31) / 1.79 (1.31 + 0.48) / 1.86 (1.46 + 0.40) / 2.12 (1.75 + 0.37) / 1.89 (1.53 + 0.36) | 4.2 / 4.0 / 4.1 / 4.8 / 4.2 min |
+| CH16 r1-r5 | 69 / 96 / 89 / 115 / 90 | 60 / 72 / 68 / 89 / 65 | 20 in all 5 | 2 / 9 / 10 / 8 / 3 | 91 / 125 / 119 / 143 / 113 | 2.49 (2.13 + 0.36) / 2.73 (2.28 + 0.45) / 2.77 (2.35 + 0.43) / 3.11 (2.54 + 0.58) / 2.59 (2.14 + 0.45) | 5.9 / 7.0 / 6.5 / 7.4 / 6.5 min |
+| CO16 r1-r5 | 90 / 77 / 98 / 113 / 105 | 67 / 61 / 76 / 83 / 80 | 20 in all 5 | 4 / 5 / 10 / 5 / 7 | 115 / 102 / 128 / 138 / 132 | 8.02 (7.70 + 0.32) / 7.73 (7.43 + 0.30) / 8.40 (7.99 + 0.41) / 6.93 (6.55 + 0.38) / 9.18 (8.78 + 0.39) | 7.1 / 6.3 / 6.0 / 6.6 / 7.4 min |
+| H16 r1-r5 | 68 / 93 / 105 / 81 / 63 | 54 / 69 / 77 / 65 / 49 | 20 / 20 / 20 / 19 / 20 | 5 / 16 / 14 / 7 / 5 | 93 / 131 / 139 / 107 / 88 | 0.31 / 0.36 / 0.37 / 0.30 / 0.26 (Haiku only) | 2.5 / 2.8 / 3.7 / 2.3 / 2.2 min |
+| CL16 r1-r5 | 84 / 98 / 87 / 101 / 96 | 67 / 79 / 65 / 75 / 75 | 20 in all 5 | 6 / 13 / 6 / 8 / 9 | 110 / 131 / 113 / 130 / 125 | 1.57 (1.34 + 0.22) / 1.68 (1.41 + 0.28) / 1.68 (1.41 + 0.27) / 1.69 (1.46 + 0.24) / 1.63 (1.37 + 0.26) | 3.9 / 4.3 / 4.6 / 4.1 / 4.0 min |
+| HV16 r1-r5 | 87 / 64 / 88 / 75 / 69 | 70 / 50 / 68 / 58 / 57 | 20 / 20 / 20 / 19 / 20 | 6 / 7 / 7 / 7 / 5 | 113 / 92 / 115 / 101 / 94 | 0.51 / 0.51 / 0.52 / 0.47 / 0.43 (Haiku only) | 4.8 / 4.3 / 4.8 / 4.5 / 3.9 min |
+| U16 n1-n5 (no runs) | 92 / 126 / 107 / 104 / 101 | 74 / 93 / 78 / 82 / 73 | 20 in all 5 | 14 / 21 / 13 / 9 / 19 | 126 / 167 / 140 / 134 / 140 | none | |
+
+| Arm, mean per run | Real | Strict | False | Cost (cheapest-dearest) | Opus | Haiku | Real per $ | Wall time |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **C16 (baseline)** | **84.8** | **69.8** | **5.4** | **$1.88 ($1.75-2.12)** | **$1.50** | **$0.38** | **45.1** | **4.3 min** |
+| CH16 | 91.8 | 70.8 | 6.4 | $2.74 ($2.49-3.11) | $2.29 | $0.45 | 33.5 | 6.7 min |
+| CO16 | 96.6 | 73.4 | 6.2 | $8.05 ($6.93-9.18) | $7.69 (verifiers $5.38) | $0.36 | 12.0 | 6.7 min |
+| H16 | 82.0 | 62.8 | 9.4 | $0.32 ($0.26-0.37) | none | $0.32 | 256.2 | 2.7 min |
+| HV16 | 76.6 | 60.6 | 6.4 | $0.49 ($0.43-0.52) | none | $0.49 | 157.0 | 4.5 min |
+| CL16 | 93.2 | 72.2 | 8.4 | $1.65 ($1.57-1.69) | $1.40 | $0.25 | 56.5 | 4.2 min |
+| U16 (no runs) | 106.0 | 80.0 | 15.2 | none | | | | |
+
+- **Decision rules** (fixed in the design, against C16's means): (1) the check step goes into mode 2 if false claims at least halve, real errors stay within 10% and cost rises at most 30%: **fails** for CH16 and CO16 (false claims 6.4 and 6.2). (2) A no-Opus merge becomes a cheap option if real errors stay within 10% and false claims at most 1.5 times: **HV16 passes** (76.6 against a limit of 76.3; false 6.4 against 8.1), **H16 fails** (false 9.4). (3) Lean helpers ship if starting context drops at least 30%, real errors stay within 10% and false claims rise less than 25%: **fails** (starting context -77%, real +10%, false +56%).
+- **Subagents:** 30 of 30 runs used exactly the subagents asked for, on the model asked for (16, or 16 plus 16 verifiers; CL16's helpers on `lean-reader`), with no mismatches or fallbacks.
+- **Check step (rough):** the verifiers marked 34 (CH16), 62 (CO16) and 25 (HV16) claims FALSE over 5 runs. Matched to the list of real errors by page and line, about 8, 15 and 6 were real errors that then went missing from the final answer, mostly borderline ones.
+- **Disputed error (labelled, 2026-12-06).** A later judge found that one known error (`steps/trigger.rst:58`, `sourceStamp` set from properties) may be right in the doc: the code adds `sourceStamp` into `sourceStamps`, which is rendered. Four earlier batches scored it as real; the rows above keep it. Without it, HV16 is 76.4 against a limit of 76.3, and no rule result changes.
+- **Blinding:** in batches 1-3 a few sentences describing a check step ("N claims, M confirmed") slipped through; the stripping was widened from batch 4 on. The batch 3 judge spot-checked known errors with a text search instead of re-tracing each one.
+- **Audit:** no writes outside the clones except the routing log and the runs' own scratchpads. As in v3, some helpers searched the whole disk or the bench virtualenv for one library file, read-only. One helper called a connected docs tool's help command once, with an empty request (nothing created). No blocked commands.
+
 ## What I'm working on next
 
-I wanted a skill where Opus picks the best setup for each task, including Haiku with no Opus at all. So far, I was able to see that the skill can definitely spawn a Haiku subagent to do the job, but cannot completely switch the session to Haiku, at least on Claude Code 2.1.317.
+The skill now picks one of three ways to run a task: Opus alone, Opus with Haiku helpers, or a Haiku session followed by one Opus review. A skill can't switch the session itself to Haiku, so for the third one it hands you a ready-to-paste Haiku command (or, with an API key, starts Haiku itself) and reviews the work when Haiku is done.
 
-I'm working on different possibilities. A script might be a solution: it would pick the setup first and then start a new session on Haiku, so the task runs entirely on Haiku. I'm still checking whether it's feasible and acceptable. For the moment, I'm working on having the skill check the best way to do the task: if Opus plus Haiku is the best option, it goes ahead. If not, it tells you to switch to Haiku manually and gives you the prompt.
+v4 tests ideas from Reddit, one part at a time, each designed and committed before any run. Part 1 is above. Next on my list:
+
+- **A Haiku review loop:** on the coding tasks, a few rounds of Haiku reviewing Haiku before the one Opus review. Does it cut what Opus has to fix, and the cost?
+- **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks, bug fixes included, with a retry on a stronger model when the tests fail.
+- **Bigger coding where the pieces depend on each other,** with a written plan, where merging the helpers' work is the hard part.
+- **A hand check of the judge:** I check a sample of the blind verdicts myself, since Opus did the judging.
+- **A gentler merge:** Part 1 showed the Opus merge drops about a fifth of the real errors the helpers found. A merge that keeps more of them is worth a test.

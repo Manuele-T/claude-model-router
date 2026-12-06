@@ -61,6 +61,24 @@ This repo is an experiment to find out. It has two parts:
 
 **[Read the v3.0 results and discussion](docs/v3-results.md)**
 
+### v4 (in progress): testing ideas from Reddit
+
+v4 tests ideas people suggested on Reddit, one part at a time, each designed and committed before any run. **Part 1 is done.** Next on my list:
+
+- **A Haiku review loop:** on the coding tasks, does a few rounds of Haiku reviewing Haiku cut what the one Opus review has to fix, and the cost?
+- **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks it hasn't seen, bug fixes included, with a retry on a stronger model when the tests fail.
+- **Bigger coding where the pieces depend on each other,** with a written plan, where merging the helpers' work is the hard part.
+- **A hand check of the judge:** I check a sample of the blind verdicts myself, since Opus did the judging.
+
+**Part 1: a check step, no Opus at all, and lean helpers.** Three ideas tested on the same 85-page docs check with 16 Haiku helpers. 30 runs, 5 per setup, scored blind, with the decision rules fixed before any run.
+
+- **A check step didn't pay.** 16 verifiers re-checking every claim found a few more real errors (+8% with Haiku, +14% with Opus), but false claims didn't drop, and it cost 46% more with Haiku verifiers and 4.3 times as much with Opus ones.
+- **Haiku all the way came close.** A Haiku lead with 16 Haiku helpers and 16 Haiku verifiers found 77 real errors per run against the Opus-led baseline's 85, with about the same false claims, for $0.49 against $1.88 (Opus $1.50, Haiku $0.38). It passed the rule by a hair. Without the verifiers, Haiku found 82 but made almost twice the false claims.
+- **Lean helpers** (a read-only toolset) started with 77% less context, cost 12% less and found 10% more, but made 56% more false claims, so they didn't pass.
+- **The Opus merge is mostly a filter.** The 16 helper reports on their own hold 106 real errors and 15 false claims. The merge keeps 85 and 5.
+
+**[Read the v4.0 results and discussion](docs/v4-results.md)**
+
 ## What I'd use today
 
 | What you're doing | What I'd use | Why |
@@ -69,6 +87,7 @@ This repo is an experiment to find out. It has two parts:
 | Coding where care matters | **Opus delegating to Haiku** | 28% cheaper than Opus alone on those tasks, and Opus reviews the work, but a few minutes slower |
 | Coding where care matters, at a lower cost | **Haiku, then one Opus review** | 61% cheaper than Opus alone on four buildbot tasks, and the review caught most of what Haiku left out; a little less reliable than Opus delegating to Haiku, and about 40% slower |
 | A big review or audit | **Opus with many Haiku helpers, one small piece each** | On an 85-page docs check, 16 Haiku helpers found more than twice what Opus alone found, for 40% of the cost, and as much as 16 Opus helpers for a fifth of theirs |
+| A big review on a budget | **A Haiku session with many Haiku helpers and Haiku verifiers** | On the same docs check, it found about 90% of what Opus with 16 Haiku helpers found, with about the same false claims, for about a quarter of the cost. It passed my rule by a hair, and you have to start the Haiku session yourself |
 | Reviewing code, or anything where every case has to be covered | **Keep Opus involved** | Found all 3 planted bugs in every review run, where Haiku alone found 2 of 3 both times |
 
 <p align="center">
