@@ -1,4 +1,4 @@
-# v4.0 results and discussion (Part 1)
+# v4.0 results and discussion (Parts 1 and 1b)
 
 [Back to the README](../README.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md)
 
@@ -59,7 +59,7 @@ Every setup found the 20 planted errors in almost every run (two runs found 19).
 
 The surprise is the last row. The 16 helper reports, joined with nothing removed, hold **106 real errors and 15 false claims**. Opus's merge keeps 85 and 5.4.
 
-So the merge is mostly a filter. It drops two thirds of the false claims, and with them about a fifth of the real errors. That's the trade the baseline makes, and none of the setups here changed it much. A gentler merge is a fair next test.
+So the merge is mostly a filter. It drops two thirds of the false claims, and with them about a fifth of the real errors. That's the trade the baseline makes, and none of the setups here changed it much. Part 1b, below, tests a gentler merge.
 
 ## What the check step threw away
 
@@ -97,3 +97,43 @@ Promised on Reddit: what each helper and verifier starts with and costs. Means o
 - Costs use API list prices as a proxy for subscription usage.
 
 **Takeaway: a check step and lean helpers didn't pay on this review, by the rules set beforehand. A Haiku-only run with Haiku verifiers came close to the Opus-led baseline for about a quarter of the cost. And the Opus merge is mostly a filter: it trades a fifth of the real finds for two thirds fewer false claims.**
+
+## Part 1b: a gentler merge
+
+Part 1 showed the Opus merge drops about a fifth of the real errors the helpers found. Part 1b asks: **does a merge told to drop only what the code clearly disproves keep more of them, without letting the false claims back in? And can Haiku do that merge?** Design and rules committed before any run ([`data/tasks-v17.md`](../data/tasks-v17.md)).
+
+No helpers run here. Each merge gets the 16 saved helper reports of one Part 1 baseline run, so every setup starts from exactly the same findings. Three mergers, each run once on each of the 5 report sets (15 runs, 6 December):
+
+- **Opus, same wording** as the baseline ("check and merge their findings yourself"). This is the control.
+- **Opus, gentle wording:** "Drop a claim only if you check the code and it clearly shows the claim is wrong. Keep every claim you can't disprove."
+- **Haiku, gentle wording.**
+
+Scored blind like Part 1, 3 batches of 5, 2,105 claims. The whole-setup cost adds the helpers' Haiku cost from Part 1 ($0.38 per run).
+
+| Mean per run (5 runs) | Real errors | Excluding borderline | False claims | Whole-setup cost (merge cheapest-dearest) | Merge time |
+| --- | --- | --- | --- | --- | --- |
+| Live baseline (Part 1) | 85 | 70 | 5.4 | $1.88 (Opus $1.50, Haiku $0.38) | 4.3 min (whole run) |
+| **Opus, same wording** | 107 | 81 | 9.4 | $2.09 (Opus $1.71, Haiku $0.38), merge $1.05-2.49 | 3.6 min |
+| Opus, gentle wording | 109 | 81 | 13.2 | $1.19 (Opus $0.81, Haiku $0.38), merge $0.56-1.43 | 2.2 min |
+| Haiku, gentle wording | 106 | 79 | 15.2 | $0.46 (Haiku), merge $0.02-0.19 | 2.5 min |
+| No merge (Part 1) | 106 | 80 | 15.2 | $0.38 (Haiku) | |
+
+<p align="center">
+  <img src="../charts/v4-part1b.png" alt="85-page docs check on buildbot, v4 Part 1b, the same 16 saved Haiku helper reports per run merged again, mean over 5 runs. Live baseline from Part 1: 85 real errors, 5.4 false claims, $1.88 (Opus $1.50 + Haiku $0.38). Opus, same wording: 107, 9.4, $2.09 (Opus $1.71 + Haiku $0.38). Opus, gentle wording: 109, 13.2, $1.19 (Opus $0.81 + Haiku $0.38). Haiku, gentle wording: 106, 15.2, $0.46. No merge: 106, 15.2, $0.38" width="800">
+</p>
+
+**Against the rules fixed before the runs:**
+
+1. **The control check triggers.** The rule said a merge of saved reports stands in for the live one only if the control lands within 15% of the live baseline's 85 real errors. It found 107 (+26%). So these merges don't behave like the live one.
+2. **The gentle wording fails.** Against the control it kept 1.7% more real errors (the rule wanted 5%), with 1.4 times the false claims, for about half the cost.
+3. **Haiku as the merger fails.** It kept as many real errors (-0.6%), but 1.6 times the false claims, and the limit was 1.5.
+
+So nothing changes in the skill.
+
+**What it shows.** Given the saved reports, every merger kept almost all of the helpers' real errors: 106 to 109, the same as no merge at all. They only differed on false claims. Opus with the baseline's wording cut them from 15 to 9, the gentle wording to 13, and Haiku didn't cut any. The live baseline, with the same wording, kept 85 real errors and 5.4 false claims.
+
+So the live merge's filtering doesn't come from the wording. Something about the live setting makes the lead drop more: it wrote the helpers' prompts, watched them work, and merged in a much longer context. This part can't tell which of those matters. It does mean the cheap way to test merge wordings, on saved reports, doesn't predict what a live run does.
+
+**Limits.** Same as Part 1's, plus: the judges were also asked to flag claims a merge kept without checking, and they used that flag very differently (from 0 to 102 claims per answer), so I count every claim. Leaving the flagged ones out changes no rule result. Two new errors turned up (one borderline), both confirmed against the unmodified code.
+
+**Takeaway: a gentler wording didn't keep more on saved reports, because every merge of saved reports already kept nearly everything. The live Opus merge filters harder than any of them, and a saved-report test can't show why.**

@@ -1024,14 +1024,40 @@ Design in `data/tasks-v16.md`, committed before any run (agent file `data/agents
 - **Blinding:** in batches 1-3 a few sentences describing a check step ("N claims, M confirmed") slipped through; the stripping was widened from batch 4 on. The batch 3 judge spot-checked known errors with a text search instead of re-tracing each one.
 - **Audit:** no writes outside the clones except the routing log and the runs' own scratchpads. As in v3, some helpers searched the whole disk or the bench virtualenv for one library file, read-only. One helper called a connected docs tool's help command once, with an empty request (nothing created). No blocked commands.
 
+## v4, Part 1b: a gentler merge of saved helper reports (task 43; 2026-12-06)
+
+Design in `data/tasks-v17.md`, committed before any run. No helpers run: each run gets the 16 saved Haiku helper reports of one Part 1 C16 run (report sets n1-n5) in `helper-reports.md` and merges them, with Agent and Skill blocked. Arms: **MS16** (Opus, the standard merge wording, the control), **MG16** (Opus, a gentle wording: drop a claim only if the code clearly shows it's wrong), **MH16** (Haiku, the gentle wording). 15 runs, one per arm per report set, all clean (0 subagents, whole report in every final answer), Claude Code 2.1.331, $12.99 in all. MG16 n4 also wrote its report to a file in the clone; its final answer holds the whole report, so it counts. Whole-setup cost adds the helpers' mean Haiku cost from Part 1 ($0.38). Wall time is the merge only.
+
+**Scoring.** Same method as Part 1, against the known list as it stood after Part 1: 3 blind batches of 5, each mixing arms, 2,105 claims judged. 2 new finds (one borderline), both confirmed against the unmodified code; 6 sampled false verdicts held. The judges were also asked to flag claims an answer kept without verifying; they used the flag very differently (0 to 102 per answer), so the main count is every claim in the final answer. Leaving flagged claims out changes no rule result.
+
+| Run | Real | Strict | Planted /20 | False | Claims | Merge cost | Wall time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MS16 n1-n5 | 95 / 129 / 107 / 106 / 98 | 75 / 93 / 78 / 83 / 74 | 20 in all 5 | 5 / 21 / 9 / 7 / 5 | 120 / 171 / 136 / 134 / 123 | 1.64 / 1.05 / 2.49 / 1.55 / 1.80 (Opus) | 3.5 / 2.8 / 4.3 / 3.4 / 4.1 min |
+| MG16 n1-n5 | 99 / 130 / 107 / 105 / 103 | 78 / 92 / 78 / 82 / 73 | 20 in all 5 | 6 / 21 / 13 / 10 / 16 | 125 / 171 / 140 / 136 / 139 | 1.43 / 0.64 / 0.71 / 0.71 / 0.56 (Opus) | 3.5 / 1.9 / 2.0 / 2.4 / 1.5 min |
+| MH16 n1-n5 | 93 / 126 / 103 / 107 / 103 | 72 / 92 / 75 / 83 / 73 | 20 in all 5 | 12 / 22 / 14 / 11 / 17 | 125 / 169 / 137 / 139 / 140 | 0.02 / 0.15 / 0.02 / 0.19 / 0.03 (Haiku) | 1.4 / 3.6 / 1.3 / 4.5 / 1.9 min |
+
+| Mean per run | Real | Strict | False | Merge cost (cheapest-dearest) | Whole setup (merge + helpers) | Wall time (merge) |
+| --- | --- | --- | --- | --- | --- | --- |
+| C16, live (Part 1) | 84.8 | 69.8 | 5.4 | (part of the run) | $1.88 (Opus $1.50, Haiku $0.38) | 4.3 min (whole run) |
+| **MS16** (control) | **107.0** | **80.6** | **9.4** | **$1.71 ($1.05-2.49)** | **$2.09 (Opus $1.71, Haiku $0.38)** | **3.6 min** |
+| MG16 | 108.8 | 80.6 | 13.2 | $0.81 ($0.56-1.43) | $1.19 (Opus $0.81, Haiku $0.38) | 2.2 min |
+| MH16 | 106.4 | 79.0 | 15.2 | $0.08 ($0.02-0.19) | $0.46 (Haiku) | 2.5 min |
+| U16, no merge (Part 1) | 106.0 | 80.0 | 15.2 | none | $0.38 (Haiku) | |
+
+Paired, real / false per report set (live C16, MS16, MG16, MH16, U16): n1 81/7, 95/5, 99/6, 93/12, 92/14; n2 103/10, 129/21, 130/21, 126/22, 126/21; n3 85/5, 107/9, 107/13, 103/14, 107/13; n4 82/3, 106/7, 105/10, 107/11, 104/9; n5 73/2, 98/5, 103/16, 103/17, 101/19.
+
+- **Decision rules** (fixed in the design, against MS16's means): (3) **control check triggers**: MS16 found 107.0 real errors against live C16's 84.8 (+26%, limit 15%), so a merge of saved reports doesn't stand in for the live merge. (1) The gentle wording **fails**: real +1.7% (needed +5%), false 1.40 times, cost -53%. (2) Haiku as the merger **fails**: real -0.6% (within 10%), but false claims 1.62 times (limit 1.5). So no change to the skill.
+- **What it shows:** given the saved reports, every merger kept almost everything. Real errors match the no-merge union (106) in all three arms. The Opus standard merge still cut false claims from 15.2 to 9.4, the gentle Opus merge to 13.2, and the Haiku merge not at all. The live C16 merge, with the same wording, kept 85 and 5.4. The difference is the setting, not the wording: the live lead wrote the helper prompts, watched them work and merged in a longer context. This part can't tell which of those matters.
+- **Disputed error:** the batch 3 judge again found `steps/trigger.rst:58` right in the doc (see Part 1). Kept as in Part 1; no rule result depends on it.
+- **Audit:** 0 permission errors, no calls outside the clones.
+
 ## What I'm working on next
 
 The skill now picks one of three ways to run a task: Opus alone, Opus with Haiku helpers, or a Haiku session followed by one Opus review. A skill can't switch the session itself to Haiku, so for the third one it hands you a ready-to-paste Haiku command (or, with an API key, starts Haiku itself) and reviews the work when Haiku is done.
 
-v4 tests ideas from Reddit, one part at a time, each designed and committed before any run. Part 1 is above. Next on my list:
+v4 tests ideas from Reddit, one part at a time, each designed and committed before any run. Parts 1 and 1b are above. Next on my list:
 
 - **A Haiku review loop:** on the coding tasks, a few rounds of Haiku reviewing Haiku before the one Opus review. Does it cut what Opus has to fix, and the cost?
 - **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks, bug fixes included, with a retry on a stronger model when the tests fail.
 - **Bigger coding where the pieces depend on each other,** with a written plan, where merging the helpers' work is the hard part.
 - **A hand check of the judge:** I check a sample of the blind verdicts myself, since Opus did the judging.
-- **A gentler merge:** Part 1 showed the Opus merge drops about a fifth of the real errors the helpers found. A merge that keeps more of them is worth a test.

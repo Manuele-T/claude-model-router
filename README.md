@@ -63,7 +63,7 @@ This repo is an experiment to find out. It has two parts:
 
 ### v4 (in progress): testing ideas from Reddit
 
-v4 tests ideas people suggested on Reddit, one part at a time, each designed and committed before any run. **Part 1 is done.** Next on my list:
+v4 tests ideas people suggested on Reddit, one part at a time, each designed and committed before any run. **Parts 1 and 1b are done.** Next on my list:
 
 - **A Haiku review loop:** on the coding tasks, does a few rounds of Haiku reviewing Haiku cut what the one Opus review has to fix, and the cost?
 - **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks it hasn't seen, bug fixes included, with a retry on a stronger model when the tests fail.
@@ -79,6 +79,16 @@ v4 tests ideas people suggested on Reddit, one part at a time, each designed and
 
 <p align="center">
   <img src="charts/v4-part1.png" alt="85-page docs check on buildbot, v4 Part 1, mean per run over 5 runs, 16 Haiku helpers in every setup. Baseline, Opus merges: 85 real errors, 5.4 false claims, $1.88 (Opus $1.50 + Haiku $0.38), about 4 minutes. Plus 16 Haiku checkers: 92, 6.4, $2.74 (Opus $2.29 + Haiku $0.45), about 7 minutes. Plus 16 Opus checkers: 97, 6.2, $8.05 (Opus $7.69 + Haiku $0.36), about 7 minutes. Lean helpers: 93, 8.4, $1.65 (Opus $1.40 + Haiku $0.25), about 4 minutes. Haiku only: 82, 9.4, $0.32, about 3 minutes. Haiku only plus Haiku checkers: 77, 6.4, $0.49, about 4 minutes" width="800">
+</p>
+
+**Part 1b: a gentler merge.** Part 1 showed the Opus merge drops about a fifth of the real errors the helpers found. So I re-ran the merge alone on the saved helper reports of the 5 baseline runs: Opus with the same wording, Opus told to drop only what the code clearly disproves, and Haiku with that gentle wording. 15 runs, scored blind.
+
+- **Every merge of the saved reports kept nearly everything:** 106-109 real errors per run, the same as no merge at all. They differed only on false claims: 9.4 with Opus and the same wording, 13.2 with the gentle wording, 15.2 with Haiku (no filtering).
+- **The live merge filters harder than any of them:** 85 real errors and 5.4 false claims, with the same wording. So it's the live setting, not the wording, that makes Opus drop claims, and a test on saved reports can't stand in for a live run.
+- **By the rules set beforehand, nothing changes in the skill.** The gentle wording kept only 1.7% more, and Haiku's merge let 1.6 times the false claims through.
+
+<p align="center">
+  <img src="charts/v4-part1b.png" alt="85-page docs check on buildbot, v4 Part 1b, the same 16 saved Haiku helper reports per run merged again, mean over 5 runs. Live baseline from Part 1: 85 real errors, 5.4 false claims, $1.88 (Opus $1.50 + Haiku $0.38). Opus, same wording: 107, 9.4, $2.09 (Opus $1.71 + Haiku $0.38). Opus, gentle wording: 109, 13.2, $1.19 (Opus $0.81 + Haiku $0.38). Haiku, gentle wording: 106, 15.2, $0.46. No merge: 106, 15.2, $0.38" width="800">
 </p>
 
 **[Read the v4.0 results and discussion](docs/v4-results.md)**
