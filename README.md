@@ -77,6 +77,10 @@ v4 tests ideas people suggested on Reddit, one part at a time, each designed and
 - **Lean helpers** (a read-only toolset) started with 77% less context, cost 12% less and found 10% more, but made 56% more false claims, so they didn't pass.
 - **The Opus merge is mostly a filter.** The 16 helper reports on their own hold 106 real errors and 15 false claims. The merge keeps 85 and 5.
 
+<p align="center">
+  <img src="charts/v4-part1.png" alt="85-page docs check on buildbot, v4 Part 1, mean per run over 5 runs, 16 Haiku helpers in every setup. Baseline, Opus merges: 85 real errors, 5.4 false claims, $1.88 (Opus $1.50 + Haiku $0.38), about 4 minutes. Plus 16 Haiku checkers: 92, 6.4, $2.74 (Opus $2.29 + Haiku $0.45), about 7 minutes. Plus 16 Opus checkers: 97, 6.2, $8.05 (Opus $7.69 + Haiku $0.36), about 7 minutes. Lean helpers: 93, 8.4, $1.65 (Opus $1.40 + Haiku $0.25), about 4 minutes. Haiku only: 82, 9.4, $0.32, about 3 minutes. Haiku only plus Haiku checkers: 77, 6.4, $0.49, about 4 minutes" width="800">
+</p>
+
 **[Read the v4.0 results and discussion](docs/v4-results.md)**
 
 ## What I'd use today

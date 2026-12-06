@@ -51,6 +51,10 @@ Every setup found the 20 planted errors in almost every run (two runs found 19).
 2. **Haiku only, with verifiers, passes, just.** The rule wanted real errors within 10% and false claims at most 1.5 times the baseline's. It found 77 against 85 (-9.7%) with 6.4 false claims, for about a quarter of the cost. Without verifiers, Haiku only found more (82) but made 9.4 false claims, so it fails. On the count that leaves out borderline errors, the verifier setup is 13% behind.
 3. **Lean helpers fail.** They started with 77% less context (7,600 tokens against 32,900), cost 12% less and found 10% more. But false claims rose 56%, and the rule allowed 25%.
 
+<p align="center">
+  <img src="../charts/v4-part1.png" alt="85-page docs check on buildbot, v4 Part 1, mean per run over 5 runs, 16 Haiku helpers in every setup. Baseline, Opus merges: 85 real errors, 5.4 false claims, $1.88 (Opus $1.50 + Haiku $0.38), about 4 minutes. Plus 16 Haiku checkers: 92, 6.4, $2.74 (Opus $2.29 + Haiku $0.45), about 7 minutes. Plus 16 Opus checkers: 97, 6.2, $8.05 (Opus $7.69 + Haiku $0.36), about 7 minutes. Lean helpers: 93, 8.4, $1.65 (Opus $1.40 + Haiku $0.25), about 4 minutes. Haiku only: 82, 9.4, $0.32, about 3 minutes. Haiku only plus Haiku checkers: 77, 6.4, $0.49, about 4 minutes" width="800">
+</p>
+
 ## What the merge does
 
 The surprise is the last row. The 16 helper reports, joined with nothing removed, hold **106 real errors and 15 false claims**. Opus's merge keeps 85 and 5.4.

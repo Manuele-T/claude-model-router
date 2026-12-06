@@ -125,6 +125,21 @@ Task: $prompt" ;;
 Start every one of these subagents with the lean-reader subagent type (subagent_type: \"lean-reader\") and model: \"haiku\".
 
 Task: $prompt" ;;
+  # v4 Part 1b (data/tasks-v17.md): no helpers run. The 16 saved helper reports of a v4 C16 run
+  # (REPORTS=<file>, copied into the clone as helper-reports.md) are merged by one session.
+  #   MS16: Opus, the merge sentence C16 used.  MG16: Opus, a gentler merge.  MH16: MG16 on Haiku.
+  MS16|MG16|MH16)
+    [ -n "${PRINT_ONLY:-}" ] || [ -f "${REPORTS:-}" ] || { echo "$run needs REPORTS=<saved reports file>" >&2; exit 1; }
+    extra=(--disallowedTools Agent,Skill)
+    [ "$run" = MH16 ] && model=haiku
+    if [ "$run" = MS16 ]; then
+      merge="Check and merge their findings yourself and give the final report."
+    else
+      merge="Merge their findings into one final report. Remove duplicates. Drop a claim only if you check the code and it clearly shows the claim is wrong. Keep every claim you can't disprove. Then give the final report."
+    fi
+    prompt="Sixteen subagents each checked one group of the pages for the task below and reported back. Their reports are in helper-reports.md at the repository root, one section per group. Don't start any subagents. $merge
+
+Task: $prompt" ;;
   # C<N> and O<N> (v3 Parts 2 and 3, data/tasks-v15.md): the skill with a tier override, plus a fixed
   # split of the pages into N groups read from data/splits-v15.txt, one subagent per group.
   C[0-9]*|O[0-9]*)
@@ -133,7 +148,7 @@ Task: $prompt" ;;
     prompt="Use the model-router skill. use $tier. $split
 
 Task: $prompt" ;;
-  *) echo "run must be A, B, C, D, E, F, G, H, R, S, C<N>, O<N>, CH16, CO16, H16, HV16 or CL16" >&2; exit 1 ;;
+  *) echo "run must be A, B, C, D, E, F, G, H, R, S, C<N>, O<N>, CH16, CO16, H16, HV16, CL16, MS16, MG16 or MH16" >&2; exit 1 ;;
 esac
 
 if [ -n "${PRINT_ONLY:-}" ]; then
@@ -146,6 +161,8 @@ fi
 mkdir -p "$bench" "$runs"
 git clone -q --no-hardlinks "$SRC" "$dest"
 git -C "$dest" remote remove origin
+# v4 Part 1b merge arms: the saved helper reports go in as an untracked file.
+case "$run" in MS16|MG16|MH16) cp "$REPORTS" "$dest/helper-reports.md" ;; esac
 
 echo "== t${task}-${run}${tag}: $prompt"
 cd "$dest"
