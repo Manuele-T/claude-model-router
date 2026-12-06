@@ -41,6 +41,7 @@ prompt="$(awk -F' \\| ' -v t="| $task" '$1 == t { print $3 }' "$tasks")"
 # otherwise make "no routing" runs spawn Sonnet subagents anyway.
 extra=()
 model=opus
+effort=medium
 review=
 # make_split N TIER prints the v15 split wording for the N fixed page groups in data/splits-v15.txt.
 make_split() {
@@ -129,18 +130,34 @@ Task: $prompt" ;;
   # (REPORTS=<file>, copied into the clone as helper-reports.md) are merged by one session.
   #   MS16: Opus, the merge sentence C16 used.  MG16: Opus, a gentler merge.  MH16: MG16 on Haiku.
   #   MK16 (v4 Part 1c, data/tasks-v18.md): MS16 plus the skill's merge-and-check bullet, verbatim.
-  MS16|MG16|MH16|MK16)
+  #   KH16 / KX16 (v4 Part 1d, data/tasks-v19.md): MK16 on Haiku, at medium / xhigh effort.
+  MS16|MG16|MH16|MK16|KH16|KX16)
     [ -n "${PRINT_ONLY:-}" ] || [ -f "${REPORTS:-}" ] || { echo "$run needs REPORTS=<saved reports file>" >&2; exit 1; }
     extra=(--disallowedTools Agent,Skill)
-    [ "$run" = MH16 ] && model=haiku
+    case "$run" in MH16|KH16|KX16) model=haiku ;; esac
+    [ "$run" = KX16 ] && effort=xhigh
     if [ "$run" = MS16 ]; then
       merge="Check and merge their findings yourself and give the final report."
-    elif [ "$run" = MK16 ]; then
+    elif [ "$run" = MK16 ] || [ "$run" = KH16 ] || [ "$run" = KX16 ]; then
       merge="Check and merge their findings yourself and give the final report. Read every result. Check each finding against the code before keeping it, and drop what you can't confirm. Many small helpers find more but also make more false claims."
     else
       merge="Merge their findings into one final report. Remove duplicates. Drop a claim only if you check the code and it clearly shows the claim is wrong. Keep every claim you can't disprove. Then give the final report."
     fi
     prompt="Sixteen subagents each checked one group of the pages for the task below and reported back. Their reports are in helper-reports.md at the repository root, one section per group. Don't start any subagents. $merge
+
+Task: $prompt" ;;
+  # CM16 (v4 Part 2, data/tasks-v19.md): C16 live, but the lead doesn't merge: it saves the 16 reports to
+  # helper-reports.md and hands them to one fresh Opus subagent with MK16's merge prompt.
+  CM16)
+    split="$(make_split 16 haiku)" || exit 1
+    mk="Sixteen subagents each checked one group of the pages for the task below and reported back. Their reports are in helper-reports.md at the repository root, one section per group. Don't start any subagents. Check and merge their findings yourself and give the final report. Read every result. Check each finding against the code before keeping it, and drop what you can't confirm. Many small helpers find more but also make more false claims.
+
+Task: $prompt"
+    prompt="Use the model-router skill. use haiku. $split
+When all 16 have reported, don't check or merge their findings yourself: this replaces the merge step above. Write every helper's report, in full and unchanged, to helper-reports.md at the repository root, one section per group (## Group 1 to ## Group 16). Then, as the only exception to \"no other subagents\" and overriding \"use haiku\" for this one subagent, start one merge subagent (model: opus) with exactly the prompt between the two lines below. Give its report as your final answer, in full and unchanged.
+----------
+$mk
+----------
 
 Task: $prompt" ;;
   # C<N> and O<N> (v3 Parts 2 and 3, data/tasks-v15.md): the skill with a tier override, plus a fixed
@@ -151,12 +168,12 @@ Task: $prompt" ;;
     prompt="Use the model-router skill. use $tier. $split
 
 Task: $prompt" ;;
-  *) echo "run must be A, B, C, D, E, F, G, H, R, S, C<N>, O<N>, CH16, CO16, H16, HV16, CL16, MS16, MG16, MH16 or MK16" >&2; exit 1 ;;
+  *) echo "run must be A, B, C, D, E, F, G, H, R, S, C<N>, O<N>, CH16, CO16, H16, HV16, CL16, CM16, MS16, MG16, MH16, MK16, KH16 or KX16" >&2; exit 1 ;;
 esac
 
 if [ -n "${PRINT_ONLY:-}" ]; then
   # Dry check: show what would run, then stop before cloning anything.
-  printf 'model: %s\nextra:' "$model"; printf ' [%s]' "${extra[@]}"; printf '\nreview: %s\nprompt:\n%s\n' "${review:-no}" "$prompt"
+  printf 'model: %s\n' "$model"; [ "$effort" = medium ] || printf 'effort: %s\n' "$effort"; printf 'extra:'; printf ' [%s]' "${extra[@]}"; printf '\nreview: %s\nprompt:\n%s\n' "${review:-no}" "$prompt"
   exit 0
 fi
 
@@ -165,7 +182,7 @@ mkdir -p "$bench" "$runs"
 git clone -q --no-hardlinks "$SRC" "$dest"
 git -C "$dest" remote remove origin
 # v4 Part 1b merge arms: the saved helper reports go in as an untracked file.
-case "$run" in MS16|MG16|MH16|MK16) cp "$REPORTS" "$dest/helper-reports.md" ;; esac
+case "$run" in MS16|MG16|MH16|MK16|KH16|KX16) cp "$REPORTS" "$dest/helper-reports.md" ;; esac
 
 echo "== t${task}-${run}${tag}: $prompt"
 cd "$dest"
@@ -186,7 +203,7 @@ for m, u in (d.get("modelUsage") or {}).items():
     print(f"  {m:<20} out {u['outputTokens']:>7,}")
 EOF
 }
-claude -p "$prompt" --model "$model" --effort medium --permission-mode auto --output-format json "${extra[@]}" > "$out"
+claude -p "$prompt" --model "$model" --effort "$effort" --permission-mode auto --output-format json "${extra[@]}" > "$out"
 summary "$out"
 
 if [ -n "$review" ]; then
