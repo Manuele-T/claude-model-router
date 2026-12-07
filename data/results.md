@@ -1123,7 +1123,9 @@ The skill now picks one of three ways to run a task: Opus alone, Opus with Haiku
 
 v4 tests ideas from Reddit, one part at a time, each designed and committed before any run. Parts 1 to 2 are above. Next on my list:
 
+- **A small Opus team instead of a Haiku swarm:** one Opus lead with 2-3 Opus helpers at lower effort, against 16 Haiku helpers on the big review (suggested on Reddit).
 - **A Haiku review loop:** on the coding tasks, a few rounds of Haiku reviewing Haiku before the one Opus review. Does it cut what Opus has to fix, and the cost?
 - **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks, bug fixes included, with a retry on a stronger model when the tests fail.
 - **Bigger coding where the pieces depend on each other,** with a written plan, where merging the helpers' work is the hard part.
+- **The merge sentence on a second task:** "drop what you can't confirm" cut false claims a lot on one big review. Before it counts as proven, I check it on a different review task.
 - **A hand check of the judge:** I check a sample of the blind verdicts myself, since Opus did the judging.

@@ -160,6 +160,14 @@ $mk
 ----------
 
 Task: $prompt" ;;
+  # OL3 (v4 Part 3, data/tasks-v20.md): a small Opus team. O<N>'s wording with 3 page groups and
+  # Opus helpers, plus one sentence that starts each helper at low effort (the lead stays at medium).
+  OL3)
+    split="$(make_split 3 opus)" || exit 1
+    prompt="Use the model-router skill. use opus. $split
+Start each of the 3 subagents at low effort: pass effort \"low\" on every Agent call.
+
+Task: $prompt" ;;
   # C<N> and O<N> (v3 Parts 2 and 3, data/tasks-v15.md): the skill with a tier override, plus a fixed
   # split of the pages into N groups read from data/splits-v15.txt, one subagent per group.
   C[0-9]*|O[0-9]*)
@@ -168,7 +176,7 @@ Task: $prompt" ;;
     prompt="Use the model-router skill. use $tier. $split
 
 Task: $prompt" ;;
-  *) echo "run must be A, B, C, D, E, F, G, H, R, S, C<N>, O<N>, CH16, CO16, H16, HV16, CL16, CM16, MS16, MG16, MH16, MK16, KH16 or KX16" >&2; exit 1 ;;
+  *) echo "run must be A, B, C, D, E, F, G, H, R, S, C<N>, O<N>, CH16, CO16, H16, HV16, CL16, CM16, MS16, MG16, MH16, MK16, KH16, KX16 or OL3" >&2; exit 1 ;;
 esac
 
 if [ -n "${PRINT_ONLY:-}" ]; then

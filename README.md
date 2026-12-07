@@ -65,9 +65,11 @@ This repo is an experiment to find out. It has two parts:
 
 v4 tests ideas people suggested on Reddit, one part at a time, each designed and committed before any run. **Parts 1 to 2 are done.** Next on my list:
 
+- **A small Opus team instead of a Haiku swarm:** one Opus lead with 2-3 Opus helpers at lower effort, against 16 Haiku helpers on the big review (suggested on Reddit).
 - **A Haiku review loop:** on the coding tasks, does a few rounds of Haiku reviewing Haiku cut what the one Opus review has to fix, and the cost?
 - **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks it hasn't seen, bug fixes included, with a retry on a stronger model when the tests fail.
 - **Bigger coding where the pieces depend on each other,** with a written plan, where merging the helpers' work is the hard part.
+- **The merge sentence on a second task:** "drop what you can't confirm" cut false claims a lot on one big review. Before it counts as proven, I check it on a different review task.
 - **A hand check of the judge:** I check a sample of the blind verdicts myself, since Opus did the judging.
 
 **Part 1: a check step, no Opus at all, and lean helpers.** Three ideas tested on the same 85-page docs check with 16 Haiku helpers. 30 runs, 5 per setup, scored blind, with the decision rules fixed before any run.
