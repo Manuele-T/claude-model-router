@@ -12,6 +12,7 @@
 #   scripts/run_bench.sh 07 S    # run S: F with Sonnet as the main model, no Opus at all
 #   scripts/run_bench.sh 57 G r1 # run G: F plus one system-prompt line Claude Code dropped (data/tasks-v14.md, Part 1d)
 #   scripts/run_bench.sh 07 R    # run R: H, then a fresh Opus session in the same clone reviews and fixes
+#   scripts/run_bench.sh 56 RL   # run RL: H, 2 Haiku review rounds, then R's Opus review
 #   scripts/run_bench.sh 43 C8 r1 # run C<N>: C with the pages split into N fixed groups, one Haiku subagent each (data/tasks-v15.md)
 #   scripts/run_bench.sh 43 O8 r1 # run O<N>: the same split with Opus subagents (data/tasks-v15.md)
 #   scripts/run_bench.sh 07 B v2 # optional tag: a repeat run in its own clone, ~/bench/t07-Bv2
@@ -43,6 +44,7 @@ extra=()
 model=opus
 effort=medium
 review=
+hloop=0
 # make_split N TIER prints the v15 split wording for the N fixed page groups in data/splits-v15.txt.
 make_split() {
   python3 - "$repo/data/splits-v15.txt" "$1" "$2" <<'EOF'
@@ -96,6 +98,9 @@ case "$run" in
   # R is H followed by a review: step 1 is exactly H, then a fresh Opus session (Agent and Skill
   # blocked) in the same clone checks the work against the task and fixes it (data/tasks-v13.md).
   R) model=haiku; extra=(--disallowedTools Agent,Skill); review=1 ;;
+  # RL (v4 Part 4, data/tasks-v21.md): R with a Haiku review loop. Step 1 is exactly H, then 2 fresh
+  # Haiku sessions review in turn with R's review prompt, then R's Opus review of the result.
+  RL) model=haiku; extra=(--disallowedTools Agent,Skill); review=1; hloop=2 ;;
   # v4 Part 1 (data/tasks-v16.md), all on the 16 groups of C16:
   #   CH16 / CO16: C16 plus 16 Haiku / Opus verifiers that re-check each group's claims before the merge.
   #   H16: Haiku as the main model, Skill blocked, the same split wording without the skill line (no Opus).
@@ -176,7 +181,7 @@ Task: $prompt" ;;
     prompt="Use the model-router skill. use $tier. $split
 
 Task: $prompt" ;;
-  *) echo "run must be A, B, C, D, E, F, G, H, R, S, C<N>, O<N>, CH16, CO16, H16, HV16, CL16, CM16, MS16, MG16, MH16, MK16, KH16, KX16 or OL3" >&2; exit 1 ;;
+  *) echo "run must be A, B, C, D, E, F, G, H, R, S, C<N>, O<N>, CH16, CO16, H16, HV16, CL16, CM16, MS16, MG16, MH16, MK16, KH16, KX16, OL3 or RL" >&2; exit 1 ;;
 esac
 
 if [ -n "${PRINT_ONLY:-}" ]; then
@@ -219,7 +224,25 @@ if [ -n "$review" ]; then
   git add -A -N
   git diff --binary "$base" > "${out%.json}-step1.patch"
   git reset -q
-  answer="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("result") or "(no final answer)")' "$out")"
+  last="$out"
+  # RL only: Haiku review rounds before the Opus review, each with R's prompt and the previous answer.
+  for i in $(seq 1 "$hloop"); do
+    answer="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("result") or "(no final answer)")' "$last")"
+    rprompt="Another session was given the task below and has finished working on it in this directory. It started from commit $base. Review its work: check its changes against that commit (git status, git diff $base) and its final answer, against what the task asks. Fix anything that is wrong or missing, then give your own final answer to the task.
+
+Task:
+$prompt
+
+The other session's final answer:
+$answer"
+    echo "== t${task}-${run}${tag} Haiku review $i"
+    claude -p "$rprompt" --model haiku --effort medium --permission-mode auto --output-format json \
+      --disallowedTools Agent,Skill > "${out%.json}-hr$i.json"
+    summary "${out%.json}-hr$i.json"
+    git add -A -N; git diff --binary "$base" > "${out%.json}-hr$i.patch"; git reset -q
+    last="${out%.json}-hr$i.json"
+  done
+  answer="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("result") or "(no final answer)")' "$last")"
   rprompt="Another session was given the task below and has finished working on it in this directory. It started from commit $base. Review its work: check its changes against that commit (git status, git diff $base) and its final answer, against what the task asks. Fix anything that is wrong or missing, then give your own final answer to the task.
 
 Task:
@@ -231,6 +254,8 @@ $answer"
   claude -p "$rprompt" --model opus --effort medium --permission-mode auto --output-format json \
     --disallowedTools Agent,Skill > "${out%.json}-review.json"
   summary "${out%.json}-review.json"
+  # The final state as a patch too, so the Opus review's own changes can be measured.
+  git add -A -N; git diff --binary "$base" > "${out%.json}-final.patch"; git reset -q
 fi
 
 # Long answers often land in the child session's scratchpad under /tmp, which a reboot wipes.
