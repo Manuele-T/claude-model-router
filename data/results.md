@@ -1096,11 +1096,32 @@ Paired, real / false per report set (live C16, MK16, KH16, KX16, U16): n1 81/7, 
 - **What it shows:** the bullet roughly halves Haiku's false claims (15.2 with the gentle wording, 6.6 with the bullet), against nine tenths for Opus (1.4). xhigh kept more real errors and more false claims. Without the thin KH16 n5 (52 real), KH16 is 103.3 real / 7.3 false, still failing. Which merge to use on this review: MK16 (fresh Opus merge) for the cleanest list, KH16 (Haiku, medium) as a cheap middle ground; KX16 isn't worth it (more false claims at 2.3 times KH16's cost and time).
 - **Judge consistency (labelled, found while spot-checking):** a claim that ShellArg's `command=None` default is really required was judged false in Part 1d and in Part 1b batch 3, but folded into known error T15 as correct by the Part 1c judge (MK16 n1 and n4). Counted as false there, MK16's false claims go from 1.4 to 1.8; no rule result changes. The batch 2 judge again disputed T30 (third time); kept as scored in Part 1.
 
+## v4, Part 2: a fresh Opus merge step, live (task 43; 2026-12-07)
+
+Design in `data/tasks-v19.md`, committed before any run (`99c6144`, with Part 1d). Arm **CM16**: C16 (the skill, `use haiku`, 16 fixed page groups) except the lead writes the 16 helper reports unchanged to `helper-reports.md` and starts one Opus merge subagent with MK16's prompt, word for word; its report is the final answer. 5 runs, Claude Code 2.1.331, $24.56 counted. All 5 ran on 7 December, against the design's at most 2 per day (my call, labelled). One r4 try hit the usage limit during the merge ($2.50: Opus $2.14, Haiku $0.36, no answer); its files were moved to `data/runs/dead/` and r4 was run again. Every counted run: 16 Haiku helpers plus 1 Opus merge, merge prompt identical to the design, `helper-reports.md` with 16 sections and the helpers' own text plus about 250 characters of headings, final answer 0.99 similar to the merge report. The check script was fixed after r1 (labelled): it read subagent reports as text, but they come back through the hand-back tool. Two runs ran one read-only command outside the clone (where buildbot's dependency is installed). Scored blind in one batch of 5 against the known list at the end of Part 1d; 624 claims, 3 new finds (F01-F03, all borderline; F01 confirmed against the unmodified code).
+
+| Run | Real | Strict | Planted /20 | False | Claims | Whole cost (Opus lead / Opus merge / Haiku) | Wall time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CM16 r1 | 105 | 79 | 20 | 3 | 128 | $5.09 ($2.05 / $2.60 / $0.44) | 11.1 min |
+| CM16 r2 | 103 | 79 | 20 | 4 | 127 | $4.78 ($1.79 / $2.54 / $0.45) | 10.5 min |
+| CM16 r3 | 103 | 80 | 20 | 4 | 128 | $5.41 ($1.72 / $3.34 / $0.35) | 11.0 min |
+| CM16 r4 | 86 | 66 | 20 | 2 | 108 | $5.00 ($2.07 / $2.57 / $0.36) | 11.5 min |
+| CM16 r5 | 110 | 87 | 20 | 3 | 133 | $4.28 ($1.30 / $2.51 / $0.47) | 9.0 min |
+
+| Mean per run | Real | Strict | False | Whole cost (cheapest-dearest) | Wall time |
+| --- | --- | --- | --- | --- | --- |
+| C16, live (Part 1) | 84.8 | 69.8 | 5.4 | $1.88 (Opus $1.50, Haiku $0.38) | 4.3 min |
+| MK16 (Part 1c, saved reports) | 99.4 | 78.4 | 1.4 | $2.53 (Opus $2.15, Haiku $0.38) | 3.9 min (merge) |
+| **CM16** | **101.4** | **78.2** | **3.2** | **$4.91 ($4.28-5.41): Opus $4.50 (lead $1.79, merge $2.71), Haiku $0.41** | **10.6 min** |
+
+- **Decision rule 4** (fixed in the design): the fresh merge step goes into the skill's mode 2 if CM16's false claims are at most 2.7, real errors at least 84.8 and whole cost at most $3.76. **Fails:** real 101.4 passes, false 3.2 and cost $4.91 fail. No change to the skill.
+- **What it shows:** live, the fresh merge keeps most of its quality (about a fifth more real errors than C16, 40% fewer false claims; not as clean as on saved reports). The cost is 2.6 times C16's: the lead alone ($1.79) costs more than C16's whole Opus share, since it still reads all 16 reports and then writes them out again (45-55k output tokens in 4 of 5 runs, against C16's 23-29k), and the merge ($2.51-3.34) runs on reports only 6% longer than the saved ones. Merging saved reports afterwards (MK16, $2.53) is the cheaper way to the clean list.
+
 ## What I'm working on next
 
 The skill now picks one of three ways to run a task: Opus alone, Opus with Haiku helpers, or a Haiku session followed by one Opus review. A skill can't switch the session itself to Haiku, so for the third one it hands you a ready-to-paste Haiku command (or, with an API key, starts Haiku itself) and reviews the work when Haiku is done.
 
-v4 tests ideas from Reddit, one part at a time, each designed and committed before any run. Parts 1 to 1d are above. Next on my list:
+v4 tests ideas from Reddit, one part at a time, each designed and committed before any run. Parts 1 to 2 are above. Next on my list:
 
 - **A Haiku review loop:** on the coding tasks, a few rounds of Haiku reviewing Haiku before the one Opus review. Does it cut what Opus has to fix, and the cost?
 - **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks, bug fixes included, with a retry on a stronger model when the tests fail.

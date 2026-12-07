@@ -1,4 +1,4 @@
-# v4.0 results and discussion (Parts 1 to 1d)
+# v4.0 results and discussion (Parts 1 to 2)
 
 [Back to the README](../README.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md)
 
@@ -203,10 +203,36 @@ One medium run was much thinner than the rest: 52 real errors in a short report.
 
 **Limits.** Same as Part 1c's. The judges don't all count borderline claims the same way. One example: a claim that a parameter defaulting to None is in fact required was counted as correct inside a known error by the Part 1c judge, and as false here. Counted as false in Part 1c too, the Opus merge's false claims go from 1.4 to 1.8. No rule result changes. One known error (trigger.rst:58) was disputed by a judge again, the third time; it stays scored as in Part 1.
 
-**Which merge to use.** For the cleanest list, the fresh Opus merge with the sentence. For a cheap middle ground, Haiku at medium. Haiku at xhigh isn't worth it here: it finds more, but makes more false claims, for more than twice medium's cost and time.
-
-<p align="center">
-  <img src="../charts/v4-merge-options.png" alt="85-page docs check on buildbot, v4 Parts 1 to 1d, which merge to use, mean of 5 runs, all with the skill's sentence: drop what you can't confirm. Live baseline, the Opus lead merges as it goes: 85 real errors, 5.4 false claims, $1.88 (Opus $1.50 + Haiku $0.38), about 4 minutes. Fresh Opus merge: 99 real errors, 1.4 false claims, $2.53 (Opus $2.15 + Haiku $0.38), about 4 minutes. Haiku merge at medium effort: 93, 6.6, $0.68, about 5 minutes. Haiku merge at xhigh effort: 108, 8.4, $1.59, about 11 minutes" width="800">
-</p>
+**Which merge to use.** For the cleanest list, the fresh Opus merge with the sentence (Part 2 below tests it live). For a cheap middle ground, Haiku at medium. Haiku at xhigh isn't worth it here: it finds more, but makes more false claims, for more than twice medium's cost and time.
 
 **Takeaway: the same sentence halves Haiku's false claims but doesn't get it to Opus's level. More effort buys more finds, not a cleaner list. Haiku at medium is a cheap middle ground ($0.68), not a replacement for the Opus merge.**
+
+## Part 2: the fresh Opus merge, live
+
+Part 1c's fresh Opus merge worked on saved reports. Part 2 asks: **does it hold up inside one live run?** Design and rules committed before any run ([`data/tasks-v19.md`](../data/tasks-v19.md)).
+
+Same as the live baseline (the skill, `use haiku`, 16 fixed page groups, one Haiku helper each), except the Opus lead doesn't merge. It writes the 16 reports unchanged to a file and starts one fresh Opus subagent with Part 1c's merge prompt, word for word. That subagent's report is the answer. 5 runs, all on 7 December, scored blind in one batch.
+
+All 5 runs did what the design asked: 16 Haiku helpers, one Opus merge with the exact prompt, and the reports copied in full (the file was the helpers' text plus the 16 headings). One try of run 4 hit the usage limit during the merge ($2.50, no answer). I moved it aside and ran run 4 again.
+
+| Mean per run (5 runs) | Real errors | Excluding borderline | False claims | Whole cost (cheapest-dearest) | Time |
+| --- | --- | --- | --- | --- | --- |
+| Live baseline (Part 1) | 85 | 70 | 5.4 | $1.88 (Opus $1.50, Haiku $0.38) | 4.3 min |
+| Fresh Opus merge, saved reports (Part 1c) | 99 | 78 | 1.4 | $2.53 (Opus $2.15, Haiku $0.38) | 3.9 min (merge) |
+| **Fresh Opus merge, live** | **101** | **78** | **3.2** | **$4.91 ($4.28-5.41): Opus $4.50 (lead $1.79, merge $2.71), Haiku $0.41** | **10.6 min** |
+
+Per run, real / false: 105 / 3, 103 / 4, 103 / 4, 86 / 2, 110 / 3.
+
+**Against the rule fixed before the runs:** the merge step would go into the skill if false claims were at most 2.7 (half the baseline's), real errors at least 84.8, and the whole cost at most $3.76 (twice the baseline's). **It fails.** Real errors pass easily (101). False claims miss narrowly (3.2). Cost misses by a lot ($4.91). No change to the skill.
+
+**What it shows.** The quality mostly holds up live. 101 real errors and 3.2 false claims, against the baseline's 85 and 5.4: about a fifth more finds and 40% fewer false claims. That's not quite as clean as on saved reports (1.4), but every run had 4 or fewer.
+
+The cost is the problem. The lead alone cost $1.79, more than the baseline's whole Opus share ($1.50), even though it merged nothing. It still reads all 16 reports as they come back, then writes them all out again to the file: in 4 of 5 runs it wrote about twice the baseline lead's output (45-55k tokens against 23-29k). The merge cost $2.71, a bit more than on saved reports ($2.15). The live reports were only 6% longer, so that's mostly run-to-run spread: Part 1c's merges already ranged from $1.74 to $2.62, and here from $2.51 to $3.34. Together that's 2.6 times the baseline, and the run took 2.5 times as long.
+
+**Limits.** One task, 5 runs. All 5 ran on one day, against a design that said at most 2 a day (my call, to save time; it's labelled in the handover). The baseline ran 2-4 December, on the same Claude Code version. The live helpers are new runs, so there's no paired comparison with the baseline's report sets. While checking run 1 I fixed my own check script (it read the subagents' reports from the wrong place). That changed nothing in the runs or the scoring.
+
+<p align="center">
+  <img src="../charts/v4-merge-options.png" alt="85-page docs check on buildbot, v4 Parts 1 to 2, which merge to use, mean of 5 runs, all with the skill's sentence: drop what you can't confirm. Live baseline, the Opus lead merges as it goes: 85 real errors, 5.4 false claims, $1.88 (Opus $1.50 + Haiku $0.38), about 4 minutes. Fresh Opus merge on saved reports: 99 real errors, 1.4 false claims, $2.53 (Opus $2.15 + Haiku $0.38), about 4 minutes. Haiku merge at medium effort: 93, 6.6, $0.68, about 5 minutes. Haiku merge at xhigh effort: 108, 8.4, $1.59, about 11 minutes. Live, fresh Opus merge in one run: 101, 3.2, $4.91 (Opus $4.50 + Haiku $0.41), about 11 minutes" width="800">
+</p>
+
+**Takeaway: a fresh Opus merge gives a cleaner list live too (101 real errors, 3.2 false claims, against 85 and 5.4), but in one run it costs 2.6 times as much and takes 2.5 times as long. Not worth it as the default. If you want the clean list, merging saved reports afterwards ($2.53) is the cheaper way to get it.**
