@@ -1,4 +1,4 @@
-# v4.0 results and discussion (Parts 1 to 2)
+# v4.0 results and discussion (Parts 1 to 3)
 
 [Back to the README](../README.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md)
 
@@ -236,3 +236,35 @@ The cost is the problem. The lead alone cost $1.79, more than the baseline's who
 </p>
 
 **Takeaway: a fresh Opus merge gives a cleaner list live too (101 real errors, 3.2 false claims, against 85 and 5.4), but in one run it costs 2.6 times as much and takes 2.5 times as long. Not worth it as the default. If you want the clean list, merging saved reports afterwards ($2.53) is the cheaper way to get it.**
+
+## Part 3: a small Opus team instead of a Haiku swarm
+
+A Reddit comment argued that Haiku swarms lose on cleanup and review, and that one Opus lead with 2-3 Opus helpers at lower effort would do better. Design and rules committed before any run ([`data/tasks-v20.md`](../data/tasks-v20.md)).
+
+Same task and wording as the live baseline, with `use opus`, 3 page groups of about 28 pages each instead of 16 of about 5, and one added sentence: start each helper at low effort. The lead stays at medium. Every transcript confirmed it: 3 Opus helpers, every helper turn at low effort. 5 runs on 7 December, all counted, scored blind in one batch.
+
+| Mean per run (5 runs) | Real errors | Excluding borderline | Planted found | False claims | Whole cost (cheapest-dearest) | Time |
+| --- | --- | --- | --- | --- | --- | --- |
+| 16 Haiku helpers, live baseline (Part 1) | 85 | 70 | 20 of 20 | 5.4 | $1.88 (Opus $1.50, Haiku $0.38) | 4.3 min |
+| **Small Opus team** | **33** | **31** | **20 of 20** | **0.4** | **$3.59 ($3.15-3.95), all Opus: lead $0.70, helpers $2.89** | **3.2 min** |
+| Opus alone (v2, 2 runs, re-scored on the same list) | 37 and 40 | | | | $4.11 | 6.7 min |
+
+Per run, real / false: 37 / 0, 28 / 1, 36 / 1, 33 / 0, 33 / 0.
+
+**Against the rules fixed before the runs:**
+
+1. **Not a better default.** It needed at least 84.8 real errors, at most 5.4 false claims and at most $3.76. It found 33.
+2. **Not a quality option either:** real errors fail, so the cost question doesn't come up.
+3. **The cleanup claim holds.** 0.4 false claims per run against 5.4. Three of the five runs made none.
+
+**What it shows.** The commenter was right about cleanup and wrong about the trade. The small Opus team's reports are very clean, but they hold about 40% of the real errors the Haiku swarm finds, at almost twice the cost. That's about 9 real errors per dollar against 45.
+
+It found all 20 planted errors in every run. Those are the obvious ones: a default flipped, a name changed. What it missed were the subtler real errors, the kind 16 helpers reading 5 pages each dig out. It lands where Opus alone did in v2 (37 and 40). With about 28 pages each and low effort, each helper skims like Opus alone does.
+
+**Limits.** One task, 5 runs, one day. Only low effort was tested: helpers at medium effort, or more of them, might find more. That's not tested here, and the design left it out unless the result came close to a rule line, which it didn't. The Opus alone row is from older runs (v2), re-scored on the same list, so it's for reference only.
+
+<p align="center">
+  <img src="../charts/v4-opus-team.png" alt="85-page docs check on buildbot, v4 Part 3, an idea from Reddit, mean of 5 runs. 16 Haiku helpers, live baseline: 85 real errors, 5.4 false claims, $1.88 (Opus $1.50 + Haiku $0.38), about 4 minutes. 16 Haiku helpers plus a fresh Opus merge on saved reports: 99, 1.4, $2.53 (Opus $2.15 + Haiku $0.38), about 4 minutes. Small Opus team, Opus lead with 3 Opus helpers at low effort: 33, 0.4, $3.59 (lead $0.70 + helpers $2.89), about 3 minutes. Opus alone, 2 earlier runs re-scored: 37 and 40, $4.11, about 7 minutes" width="800">
+</p>
+
+**Takeaway: a small Opus team gives the cleanest list so far (0.4 false claims), but finds less than half of what 16 Haiku helpers find, for almost twice the cost. On a big review, many small helpers still win. If you want a clean list, add a fresh Opus merge to the Haiku swarm (99 real errors, 1.4 false claims, $2.53).**

@@ -1117,13 +1117,32 @@ Design in `data/tasks-v19.md`, committed before any run (`99c6144`, with Part 1d
 - **Decision rule 4** (fixed in the design): the fresh merge step goes into the skill's mode 2 if CM16's false claims are at most 2.7, real errors at least 84.8 and whole cost at most $3.76. **Fails:** real 101.4 passes, false 3.2 and cost $4.91 fail. No change to the skill.
 - **What it shows:** live, the fresh merge keeps most of its quality (about a fifth more real errors than C16, 40% fewer false claims; not as clean as on saved reports). The cost is 2.6 times C16's: the lead alone ($1.79) costs more than C16's whole Opus share, since it still reads all 16 reports and then writes them out again (45-55k output tokens in 4 of 5 runs, against C16's 23-29k), and the merge ($2.51-3.34) runs on reports only 6% longer than the saved ones. Merging saved reports afterwards (MK16, $2.53) is the cheaper way to the clean list.
 
+## v4, Part 3: a small Opus team (task 43; 2026-12-07)
+
+Design in `data/tasks-v20.md`, committed before any run (`b9a315e`). Arm **OL3**: C16's wording with `use opus`, 3 fixed page groups (N=3 in `data/splits-v15.txt`: 24, 31 and 30 pages) and one added sentence starting each helper at low effort; the lead at medium. 5 runs, Claude Code 2.1.331, $17.96, all Opus. All counted: 3 Opus helpers, every helper turn at `perTurnEffort: low`, every Agent call `opus/low`. Three runs read one of their own saved tool outputs from the session folder (outside the clone, harmless). Pre-check before the design: a one-subagent probe ($0.44) confirmed per-subagent effort. Scored blind in one batch against the known list at the end of Part 2; 269 claims, no new finds.
+
+| Run | Real | Strict | Planted /20 | False | Claims | Cost, all Opus (lead / helpers) | Wall time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| OL3 r1 | 37 | 33 | 20 | 0 | 57 | $3.95 ($0.72 / $3.23) | 3.4 min |
+| OL3 r2 | 28 | 27 | 20 | 1 | 49 | $3.15 ($0.58 / $2.57) | 2.8 min |
+| OL3 r3 | 36 | 32 | 20 | 1 | 57 | $3.74 ($0.66 / $3.08) | 3.1 min |
+| OL3 r4 | 33 | 31 | 20 | 0 | 53 | $3.73 ($0.76 / $2.97) | 3.4 min |
+| OL3 r5 | 33 | 30 | 20 | 0 | 53 | $3.39 ($0.77 / $2.62) | 3.2 min |
+
+| Mean per run | Real | Strict | False | Whole cost (cheapest-dearest) | Real per $ | Wall time |
+| --- | --- | --- | --- | --- | --- | --- |
+| C16, live (Part 1) | 84.8 | 69.8 | 5.4 | $1.88 (Opus $1.50, Haiku $0.38) | 45.1 | 4.3 min |
+| **OL3** | **33.4** | **30.6** | **0.4** | **$3.59 ($3.15-3.95), all Opus: lead $0.70, helpers $2.89** | **9.3** | **3.2 min** |
+
+- **Decision rules** (fixed in the design): (1) better default if real >= 84.8, false <= 5.4, cost <= $3.76: **fails** on real errors. (2) Quality option if only cost fails: no. (3) Fewer false claims than C16 (at most 4.3): **yes**, 0.4. No change to the skill.
+- **What it shows:** very clean but thin. All 20 planted errors in every run, about 40% of the baseline's real errors, at 1.9 times its cost. It lands near v2's Opus alone on the same list (37 and 40 for $4.11). Only low effort with 3 helpers was tested.
+
 ## What I'm working on next
 
 The skill now picks one of three ways to run a task: Opus alone, Opus with Haiku helpers, or a Haiku session followed by one Opus review. A skill can't switch the session itself to Haiku, so for the third one it hands you a ready-to-paste Haiku command (or, with an API key, starts Haiku itself) and reviews the work when Haiku is done.
 
-v4 tests ideas from Reddit, one part at a time, each designed and committed before any run. Parts 1 to 2 are above. Next on my list:
+v4 tests ideas from Reddit, one part at a time, each designed and committed before any run. Parts 1 to 3 are above. Next on my list:
 
-- **A small Opus team instead of a Haiku swarm:** one Opus lead with 2-3 Opus helpers at lower effort, against 16 Haiku helpers on the big review (suggested on Reddit).
 - **A Haiku review loop:** on the coding tasks, a few rounds of Haiku reviewing Haiku before the one Opus review. Does it cut what Opus has to fix, and the cost?
 - **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks, bug fixes included, with a retry on a stronger model when the tests fail.
 - **Bigger coding where the pieces depend on each other,** with a written plan, where merging the helpers' work is the hard part.

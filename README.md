@@ -63,9 +63,8 @@ This repo is an experiment to find out. It has two parts:
 
 ### v4 (in progress): testing ideas from Reddit
 
-v4 tests ideas people suggested on Reddit, one part at a time, each designed and committed before any run. **Parts 1 to 2 are done.** Next on my list:
+v4 tests ideas people suggested on Reddit, one part at a time, each designed and committed before any run. **Parts 1 to 3 are done.** Next on my list:
 
-- **A small Opus team instead of a Haiku swarm:** one Opus lead with 2-3 Opus helpers at lower effort, against 16 Haiku helpers on the big review (suggested on Reddit).
 - **A Haiku review loop:** on the coding tasks, does a few rounds of Haiku reviewing Haiku cut what the one Opus review has to fix, and the cost?
 - **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks it hasn't seen, bug fixes included, with a retry on a stronger model when the tests fail.
 - **Bigger coding where the pieces depend on each other,** with a written plan, where merging the helpers' work is the hard part.
@@ -94,6 +93,16 @@ v4 tests ideas people suggested on Reddit, one part at a time, each designed and
 
 <p align="center">
   <img src="charts/v4-merge-options.png" alt="85-page docs check on buildbot, v4 Parts 1 to 2, which merge to use, mean of 5 runs, all with the skill's sentence: drop what you can't confirm. Live baseline, the Opus lead merges as it goes: 85 real errors, 5.4 false claims, $1.88 (Opus $1.50 + Haiku $0.38), about 4 minutes. Fresh Opus merge on saved reports: 99 real errors, 1.4 false claims, $2.53 (Opus $2.15 + Haiku $0.38), about 4 minutes. Haiku merge at medium effort: 93, 6.6, $0.68, about 5 minutes. Haiku merge at xhigh effort: 108, 8.4, $1.59, about 11 minutes. Live, fresh Opus merge in one run: 101, 3.2, $4.91 (Opus $4.50 + Haiku $0.41), about 11 minutes" width="800">
+</p>
+
+**Part 3: a small Opus team instead of a Haiku swarm.** Someone on Reddit argued that one Opus lead with 2-3 Opus helpers at lower effort would beat a Haiku swarm on cleanup. I tested an Opus lead with 3 Opus helpers at low effort, 5 runs, scored blind.
+
+- **Right about cleanup:** 0.4 false claims per run, the cleanest list so far, against the Haiku swarm's 5.4.
+- **But thin and dear:** 33 real errors per run against 85, for $3.59 (all Opus) against $1.88. It found every planted error but missed most of the subtler real ones, about where Opus alone lands.
+- **So many small helpers still win on a big review.** For a clean list, add a fresh Opus merge to the Haiku swarm (99 real errors, 1.4 false claims, $2.53).
+
+<p align="center">
+  <img src="charts/v4-opus-team.png" alt="85-page docs check on buildbot, v4 Part 3, an idea from Reddit, mean of 5 runs. 16 Haiku helpers, live baseline: 85 real errors, 5.4 false claims, $1.88 (Opus $1.50 + Haiku $0.38), about 4 minutes. 16 Haiku helpers plus a fresh Opus merge on saved reports: 99, 1.4, $2.53 (Opus $2.15 + Haiku $0.38), about 4 minutes. Small Opus team, Opus lead with 3 Opus helpers at low effort: 33, 0.4, $3.59 (lead $0.70 + helpers $2.89), about 3 minutes. Opus alone, 2 earlier runs re-scored: 37 and 40, $4.11, about 7 minutes" width="800">
 </p>
 
 **[Read the v4.0 results and discussion](docs/v4-results.md)**
