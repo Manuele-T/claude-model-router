@@ -67,7 +67,8 @@ def esc(s):
     return html.escape(s)
 
 
-def section(title, note, rows, base="forced Opus", cost_label="Est. API cost", time_label="Wall time per run", scale=None):
+def section(title, note, rows, base="forced Opus", cost_label="Est. API cost", time_label="Wall time per run", scale=None,
+            quality_label="Quality (higher is better)"):
     """If every row has "time" (minutes), the section gets a wall-time column.
     A row with "split" [(model, cost), ...] draws one bar segment per model (COLORS key) and lists them under the bar.
     scale (pixels per dollar) puts several sections on one bar scale."""
@@ -76,7 +77,7 @@ def section(title, note, rows, base="forced Opus", cost_label="Est. API cost", t
     t = " t" if timed else ""
     top_t = max(r["time"] for r in rows) if timed else 0
     out = [f"<h2>{esc(title)} <span>· {esc(note)}</span></h2>",
-           f'<div class="thead{t}"><div>Run</div><div>Models used</div><div>Quality (higher is better)</div>'
+           f'<div class="thead{t}"><div>Run</div><div>Models used</div><div>{esc(quality_label)}</div>'
            f'<div>{esc(cost_label)}</div><div>vs {esc(base)}</div>'
            + (f"<div>{esc(time_label)}</div>" if timed else "") + "</div>"]
     for r in rows:
@@ -573,9 +574,32 @@ CHARTS = {
          "<b>Cost split:</b> blue is Opus, green is Haiku. With Opus checkers, $5.38 of the $7.69 Opus cost is the checkers. Wall time is minutes per run, start to end."],
         [],
         "Costs are API list prices, a proxy for subscription usage · Percentages compare with the baseline · One task, 5 runs per setup", EXPL), 3080),
+    "v4-merge-options": (page(
+        "Big review: which merge to use",
+        "buildbot 85-page doc check, v4 Parts 1-1d · 16 Haiku helpers check the pages, then one merge · mean of 5 runs",
+        [section("Who merges the 16 helper reports", "all with the skill's sentence: drop what you can't confirm", [
+            {"name": "Live baseline", "models": "Opus + Haiku", "small": "the lead merges as it goes", "kind": "haiku", "time": 4.3,
+             "cost": 1.88, "split": [("opus", 1.50), ("haiku", 0.38)],
+             "quality": ["Real errors: 85 per run", "False claims: 5.4"]},
+            {"name": "Fresh Opus merge", "models": "Opus + Haiku", "small": "cleanest list", "kind": "haiku", "time": 3.9,
+             "cost": 2.53, "split": [("opus", 2.15), ("haiku", 0.38)], "delta": "+35%",
+             "quality": ["Real errors: 99 per run", "False claims: 1.4"]},
+            {"name": "Haiku merge, medium", "models": "Haiku only", "small": "cheap middle ground", "kind": "haiku", "time": 4.9,
+             "cost": 0.68, "split": [("haiku", 0.68)], "delta": "−64%",
+             "quality": ["Real errors: 93 per run", "False claims: 6.6"]},
+            {"name": "Haiku merge, xhigh", "models": "Haiku only", "small": "more finds, more noise", "kind": "haiku", "time": 11.2,
+             "cost": 1.59, "split": [("haiku", 1.59)], "delta": "−15%",
+             "quality": ["Real errors: 108 per run", "False claims: 8.4"]},
+         ], base="live baseline", time_label="Merge time", scale=80,
+         quality_label="Real errors ↑ · false claims ↓")],
+        ["<b>Real errors:</b> mean per run, judged blind claim by claim against the code. <b>False claims:</b> reported errors the blind check showed were wrong. Fewer is better: each one is a wild goose chase for whoever reads the report.",
+         "<b>Fresh merges</b> were run on the saved helper reports of the 5 live baseline runs, so every row starts from the same findings. Costs add the helpers' $0.38. A live version of the fresh Opus merge (Part 2) is still running.",
+         "<b>Cost split:</b> blue is Opus, green is Haiku. Merge time is the merge alone; the live baseline's is the whole run."],
+        [],
+        "Costs are API list prices, a proxy for subscription usage · Percentages compare with the live baseline · One task, 5 runs per setup", EXPL), 2350),
     "v4-part1b": (page(
         "Big review: one sentence in the merge cut false claims to 1.4",
-        "buildbot 85-page doc check, v4 Parts 1b and 1c · the same 16 saved Haiku reports per run, merged again · 5 runs each",
+        "buildbot 85-page doc check, v4 Parts 1b to 1d · the same 16 saved Haiku reports per run, merged again · 5 runs each",
         [section("Who merges the 16 helper reports, and how", "whole-setup cost: merge plus the helpers' $0.38", [
             {"name": "Live baseline", "models": "Opus + Haiku", "small": "Part 1: Opus merges as it goes", "kind": "haiku",
              "cost": 1.88, "split": [("opus", 1.50), ("haiku", 0.38)],
@@ -589,6 +613,12 @@ CHARTS = {
             {"name": "Opus, gentle wording", "models": "Opus + Haiku", "small": "keep what you can't disprove", "kind": "haiku",
              "cost": 1.19, "split": [("opus", 0.81), ("haiku", 0.38)], "delta": "−37%",
              "quality": ["Real errors: 109 per run", "Range 99-130 · false claims 13.2"]},
+            {"name": "Haiku + the sentence", "models": "Haiku only", "small": "medium effort", "kind": "solo",
+             "cost": 0.68, "split": [("haiku", 0.68)], "split_label": "Haiku $0.38 helpers + $0.30 merge", "delta": "−64%",
+             "quality": ["Real errors: 93 per run", "Range 52-125 · false claims 6.6"]},
+            {"name": "Haiku + the sentence", "models": "Haiku only", "small": "xhigh effort", "kind": "solo",
+             "cost": 1.59, "split": [("haiku", 1.59)], "split_label": "Haiku $0.38 helpers + $1.21 merge", "delta": "−15%",
+             "quality": ["Real errors: 108 per run", "Range 95-127 · false claims 8.4"]},
             {"name": "Haiku, gentle wording", "models": "Haiku only", "small": "same saved reports", "kind": "solo",
              "cost": 0.46, "split": [("haiku", 0.46)], "split_label": "Haiku $0.38 helpers + $0.08 merge", "delta": "−76%",
              "quality": ["Real errors: 106 per run", "Range 93-126 · false claims 15.2"]},
@@ -599,10 +629,10 @@ CHARTS = {
         ["<b>Setup:</b> in Part 1, 16 Haiku helpers checked 16 groups of pages and an Opus lead merged their reports, with my skill loaded. Here a fresh session merges the saved reports of one of those runs, with no helpers, so every setup starts from exactly the same findings.",
          "<b>The skill's sentence:</b> \"Check each finding against the code before keeping it, and drop what you can't confirm.\" The live lead had it from the skill; the other saved-report merges didn't.",
          "<b>Real errors:</b> mean per run, judged blind claim by claim against the code. Higher is better. <b>False claims:</b> errors a run reported that the blind check showed were wrong. Lower is better.",
-         "<b>What it shows:</b> without a filter instruction, a merge keeps nearly everything the helpers reported. With the skill's sentence, a fresh Opus merge kept 99 real errors and only 1.4 false claims, beating the live merge on both counts in all 5 report sets, for about a third more cost.",
+         "<b>What it shows:</b> without a filter instruction, a merge keeps nearly everything the helpers reported. With the skill's sentence, a fresh Opus merge kept 99 real errors and only 1.4 false claims, beating the live merge on both counts in all 5 report sets, for about a third more cost. Haiku with the same sentence filtered about half its false claims (6.6 at medium effort, 8.4 at xhigh): a cheap middle ground, not a replacement.",
          "<b>Cost split:</b> blue is Opus, green is Haiku. The helpers' $0.38 is Part 1's mean; these runs reused their reports."],
         [],
-        "Costs are API list prices, a proxy for subscription usage · Percentages compare with the live baseline · One task, 5 runs per setup", EXPL), 3000),
+        "Costs are API list prices, a proxy for subscription usage · Percentages compare with the live baseline · One task, 5 runs per setup", EXPL), 3400),
 }
 
 

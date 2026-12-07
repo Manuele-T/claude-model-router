@@ -1073,11 +1073,34 @@ Paired, real / false per report set (live C16, MS16, MK16, U16): n1 81/7, 95/5, 
 - **What it shows:** the bullet cut false claims from 9.4 (MS16) to 1.4 on the same reports, with real errors down from 107.0 to 99.4. Against live C16, MK16 has more real errors and fewer false claims in all 5 pairs, for 35% more whole-setup cost. Tool calls per run: MS16 37-78, MK16 39-102; the live C16 leads made 14-43 after the last helper report. So the bullet changes what the merge does with claims it can't confirm, and a fresh merge session checks more than the live lead did. Why the live lead checks less isn't tested.
 - **Secondary, compared after the fact:** against MK16, MG16 has +9.5% real and 9.4 times the false claims, MH16 +7.0% and 10.9 times.
 
+## v4, Part 1d: a Haiku merge with the skill's bullet (task 43; 2026-12-06 to 07)
+
+Design in `data/tasks-v19.md`, committed before any run (`99c6144`, with Part 2). Arms **KH16** (MK16's prompt on Haiku, medium effort) and **KX16** (the same at xhigh effort), the same 5 saved report sets, Agent and Skill blocked. 10 runs, Claude Code 2.1.331, $7.58. All clean (0 subagents, whole report in every answer). One KH16 n5 try hit the usage limit after 20 s ($0.01, no answer); its files were moved to `data/runs/dead/` and n5 was run again. The re-run hit 3 transient failures of auto mode's safety check in its first 8 commands, carried on (153 tool calls) and finished normally. KX16 n1 had one refused `rm -rf` inside its own scratchpad; KH16 n3 ran one read-only command outside the clone (where buildbot is installed). Scored blind in 2 batches of 5 mixing both arms, against the known list at the end of Part 1c; 1,283 claims, 1 new find (J01, confirmed against the unmodified code).
+
+| Run | Real | Strict | Planted /20 | False | Claims | Merge cost (Haiku) | Output tokens | Wall time |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| KH16 n1-n5 | 89 / 125 / 103 / 96 / 52 | 73 / 92 / 74 / 78 / 39 | 20 in all 5 | 3 / 12 / 9 / 5 / 4 | 112 / 158 / 132 / 122 / 76 | 0.35 / 0.42 / 0.27 / 0.40 / 0.08 | 61k / 88k / 68k / 68k / 31k | 5.0 / 6.6 / 4.9 / 5.5 / 2.5 min |
+| KX16 n1-n5 | 99 / 127 / 110 / 109 / 95 | 79 / 93 / 77 / 85 / 72 | 20 in all 5 | 6 / 12 / 5 / 8 / 11 | 125 / 159 / 135 / 138 / 126 | 1.26 / 1.11 / 1.36 / 1.17 / 1.16 | 137k / 163k / 143k / 158k / 146k | 10.6 / 12.0 / 11.0 / 11.4 / 11.0 min |
+
+| Mean per run | Real | Strict | False | Merge cost (cheapest-dearest) | Whole setup | Wall time (merge) |
+| --- | --- | --- | --- | --- | --- | --- |
+| C16, live (Part 1) | 84.8 | 69.8 | 5.4 | | $1.88 (Opus $1.50, Haiku $0.38) | 4.3 min (whole run) |
+| MK16 (Part 1c, Opus) | 99.4 | 78.4 | 1.4 | $2.15 ($1.74-2.62) | $2.53 (Opus $2.15, Haiku $0.38) | 3.9 min |
+| **KH16** | **93.0** | **71.2** | **6.6** | **$0.30 ($0.08-0.42)** | **$0.68 (Haiku)** | **4.9 min** |
+| **KX16** | **108.0** | **81.2** | **8.4** | **$1.21 ($1.11-1.36)** | **$1.59 (Haiku)** | **11.2 min** |
+| MH16 (Part 1b, Haiku, gentle) | 106.4 | 79.0 | 15.2 | $0.08 | $0.46 (Haiku) | 2.5 min |
+
+Paired, real / false per report set (live C16, MK16, KH16, KX16, U16): n1 81/7, 97/4, 89/3, 99/6, 92/14; n2 103/10, 112/1, 125/12, 127/12, 126/21; n3 85/5, 101/0, 103/9, 110/5, 107/13; n4 82/3, 99/1, 96/5, 109/8, 104/9; n5 73/2, 88/1, 52/4, 95/11, 101/19.
+
+- **Decision rules** (fixed in the design): (1) a Haiku merge with the bullet is a cheap option if real errors are at least 89.5 (within 10% of MK16's 99.4) and false claims at most 5.4: **both fail** on false claims (KH16 93.0 / 6.6, KX16 108.0 / 8.4). (2) Effort made a visible difference: KX16 used 2.36 times KH16's output tokens. No change to the skill.
+- **What it shows:** the bullet roughly halves Haiku's false claims (15.2 with the gentle wording, 6.6 with the bullet), against nine tenths for Opus (1.4). xhigh kept more real errors and more false claims. Without the thin KH16 n5 (52 real), KH16 is 103.3 real / 7.3 false, still failing. Which merge to use on this review: MK16 (fresh Opus merge) for the cleanest list, KH16 (Haiku, medium) as a cheap middle ground; KX16 isn't worth it (more false claims at 2.3 times KH16's cost and time).
+- **Judge consistency (labelled, found while spot-checking):** a claim that ShellArg's `command=None` default is really required was judged false in Part 1d and in Part 1b batch 3, but folded into known error T15 as correct by the Part 1c judge (MK16 n1 and n4). Counted as false there, MK16's false claims go from 1.4 to 1.8; no rule result changes. The batch 2 judge again disputed T30 (third time); kept as scored in Part 1.
+
 ## What I'm working on next
 
 The skill now picks one of three ways to run a task: Opus alone, Opus with Haiku helpers, or a Haiku session followed by one Opus review. A skill can't switch the session itself to Haiku, so for the third one it hands you a ready-to-paste Haiku command (or, with an API key, starts Haiku itself) and reviews the work when Haiku is done.
 
-v4 tests ideas from Reddit, one part at a time, each designed and committed before any run. Parts 1, 1b and 1c are above. Next on my list:
+v4 tests ideas from Reddit, one part at a time, each designed and committed before any run. Parts 1 to 1d are above. Next on my list:
 
 - **A Haiku review loop:** on the coding tasks, a few rounds of Haiku reviewing Haiku before the one Opus review. Does it cut what Opus has to fix, and the cost?
 - **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks, bug fixes included, with a retry on a stronger model when the tests fail.
