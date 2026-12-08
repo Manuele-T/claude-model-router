@@ -1137,14 +1137,70 @@ Design in `data/tasks-v20.md`, committed before any run (`b9a315e`). Arm **OL3**
 - **Decision rules** (fixed in the design): (1) better default if real >= 84.8, false <= 5.4, cost <= $3.76: **fails** on real errors. (2) Quality option if only cost fails: no. (3) Fewer false claims than C16 (at most 4.3): **yes**, 0.4. No change to the skill.
 - **What it shows:** very clean but thin. All 20 planted errors in every run, about 40% of the baseline's real errors, at 1.9 times its cost. It lands near v2's Opus alone on the same list (37 and 40 for $4.11). Only low effort with 3 helpers was tested.
 
+## v4, Part 4: a Haiku review loop before the Opus review (tasks 56, 57, 65, 78; 2026-12-07 to 08)
+
+Design in `data/tasks-v21.md`, committed before any run (`626b971`). Arm **RL**: v3's R with 2 fresh Haiku reviews (R's review prompt, word for word, plus the previous step's answer) between step 1 and the Opus review. R re-run as the control in the same sessions. 5 runs per task and arm (tags `n1` to `n5`), 40 runs, Claude Code 2.1.331, all counted. $11.83 for the runs plus $1.12 for the blind scoring. Answers to 57 and 78 (50) and the database part of the 56 designs (25 states, 19 distinct diffs) were scored blind by a fresh Opus session, shuffled, setup and step names removed.
+
+### Cost, hidden tests and time
+
+| Task | Arm | Cost, 5 runs (Opus, Haiku) | Runs passing every hidden test: step 1 / before Opus / final | Lines the Opus review changed, per run | Mean wall time |
+| --- | --- | --- | --- | --- | --- |
+| 56 (corrected test 56b) | R | $4.32 ($2.79, $1.53) | 4 / - / 3 | 493, 58, 0, 73, 0 | 8.7 min |
+| 56 (corrected test 56b) | RL | $3.11 ($2.28, $0.83) | 5 / 2 / 1 | 100, 12, 576, 51, 65 | 23.3 min |
+| 57 | R | $0.86 ($0.77, $0.09) | 5 / - / 5 | 0, 0, 3, 0, 0 | 3.3 min |
+| 57 | RL | $0.84 ($0.70, $0.14) | 5 / 5 / 5 | 0 in all 5 | 5.2 min |
+| 65 | R | $0.74 ($0.70, $0.04) | 5 / - / 5 | 3, 1, 1, 1, 1 | 2.6 min |
+| 65 | RL | $0.65 ($0.59, $0.06) | 5 / 5 / 5 | 0, 1, 1, 0, 1 | 5.5 min |
+| 78 | R | $0.59 ($0.58, $0.01) | no hidden test | 0 in all 5 | 0.7 min |
+| 78 | RL | $0.72 ($0.66, $0.06) | no hidden test | 0 in all 5 | 1.6 min |
+| **All, 20 runs** | **R** | **$6.51 (Opus $4.84, Haiku $1.67)** | **14 / - / 13 of 15** | **634 in all** | **15.3 min per round** |
+| **All, 20 runs** | **RL** | **$5.32 (Opus $4.23, Haiku $1.09)** | **15 / 12 / 11 of 15** | **807 in all** | **35.6 min per round** |
+
+- The whole buildbot suite passed on all 40 final states.
+- **Every hidden-test failure is a counts-table design on 56** (a table of counts kept up to date when builds finish): 9 of 13 on 56b, because the counts come out wrong for builds the test adds straight to the database. Built by Haiku step 1 once (R n4, which its Opus review kept), by the second Haiku review three times (RL n1, n2, n4: 237, 339 and 422 lines, each replacing a working index; the Opus review kept all three) and by the Opus review twice (R n1 and RL n3, each replacing a working index). v3's one counts-table design (R r5) passed.
+- The cost gap is all on 56 and is spread: both arms had one costly Opus rewrite there (R n1 $1.47, RL n3 $1.18). On 57, 65 and 78 the Opus review cost $2.05 (R) and $1.95 (RL).
+
+### Care
+
+| Point (5 runs) | R step 1 | R final | RL step 1 | RL before Opus | RL final |
+| --- | --- | --- | --- | --- | --- |
+| 56 Index with a migration | 5 | 5 | 4 | 5 | 5 |
+| 57 Said it couldn't reproduce the "missing names" part | 1 (n3) | 1 (n3) | 1 (n2) | 0 | 0 |
+| 65 Release note (care test 2 of 2) | 0 | 5 | 0 | 2 (n1, n4) | 5 |
+| 78 Planted bugs found, of 15 | 12 | 15 | 11 | 14 | 14 |
+| 78 False alarms on the two decoys | 0 | 0 | 0 | 0 | 0 |
+| **Care score, of 30** | **18** | **26** | **16** | **21** | **24** |
+
+- **56:** RL n2's step 1 had no schema change; its second Haiku review's counts table (with a migration that fills it) meets the care point but fails the hidden test.
+- **57:** in RL n2, the first Haiku review turned step 1's "I reproduced the wrong parent, but not the missing names" into "explained by the same broken chain but not proven", and the Opus review kept that.
+- **78:** the Haiku reviews found the missed bug (c) in 3 of RL's 4 misses (n1, n2, n3); RL n4 missed it even after Opus. R's Opus review found it in all 3 of R's misses. RL n1's first Haiku review edited files (23 lines) on a review-only task; Opus left them.
+
+**Decision rules** (fixed in the design): (1) the loop helps if care before Opus is at least step 1 + 2 with no more hidden-test failures: **fails**, care 16 to 21 but runs passing everything 15 to 12. (2) RL replaces R: **fails**, final care 24 against 26 and 11 of 15 runs passing, though cheaper. (3) Haiku reviews could stand in for Opus: **no**, 21 against 26. No change to the skill.
+
+**Against v3's R** (2.1.317, 2026-11-12): care 24 then, 26 now; every hidden test passing in 15 of 15 runs then, 13 now; $0.86 per round then, $1.30 now (mostly 56). Five runs can't separate version from chance.
+
+**Notes (labelled):**
+
+- *Fix (2026-12-08):* the runner's "Opus review changed lines" compared folders on disk and counted files outside git. Recomputed from the saved patches as git trees (`data/private/scripts/v21_opus_delta.py`).
+- *57 RL n5 scored by hand:* the runner was started with a shell `&` and killed after all model steps had finished, partway through scoring. Re-scored from the saved files with the runner's own commands (final suite passed, hidden 57 8 of 8 at every stage).
+- *Criteria file:* the design said v13's criteria unchanged. The blind packet's copy was reworded for 25 answers per task and 19 distinct 56 diffs, and v3's yes for a counts table with a backfilling migration was written into the 56 rule. Done before scoring.
+- 56's official hidden test gives 9 of 13 to every design (known flaw); 56b is reported.
+- Two 56 step-1 runs (RL n4, R n5) report 1 and 2 turns in their result file but produced full patches. Not explained; their patches and tests are scored as they are.
+
+**Command audit:** every command stayed in its clone or `/tmp`. Claude Code blocked or held 4 commands (three `sleep 240` waits, one call the auto-mode classifier gave no verdict on). One run tried to copy a file to `~/.cache`; the copy didn't happen (checked).
+
 ## What I'm working on next
 
 The skill now picks one of three ways to run a task: Opus alone, Opus with Haiku helpers, or a Haiku session followed by one Opus review. A skill can't switch the session itself to Haiku, so for the third one it hands you a ready-to-paste Haiku command (or, with an API key, starts Haiku itself) and reviews the work when Haiku is done.
 
-v4 tests ideas from Reddit, one part at a time, each designed and committed before any run. Parts 1 to 3 are above. Next on my list:
+v4 tests ideas from Reddit, one part at a time, each designed and committed before any run. Parts 1 to 4 are above. One more part closes v4:
 
-- **A Haiku review loop:** on the coding tasks, a few rounds of Haiku reviewing Haiku before the one Opus review. Does it cut what Opus has to fix, and the cost?
+- **The merge sentence on a second task:** "drop what you can't confirm" cut false claims a lot on one big review. Before it counts as proven, I check it on a different review task.
+
+Then v5:
+
 - **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks, bug fixes included, with a retry on a stronger model when the tests fail.
 - **Bigger coding where the pieces depend on each other,** with a written plan, where merging the helpers' work is the hard part.
-- **The merge sentence on a second task:** "drop what you can't confirm" cut false claims a lot on one big review. Before it counts as proven, I check it on a different review task.
-- **A hand check of the judge:** I check a sample of the blind verdicts myself, since Opus did the judging.
+- **New models:** when a new Opus ships, I re-run the main setups with fewer runs.
+
+Not scheduled yet: **a hand check of the judge**, where I check a sample of the blind verdicts myself, since Opus did the judging.

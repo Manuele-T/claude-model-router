@@ -623,6 +623,23 @@ CHARTS = {
          "<b>Cost split:</b> blue is Opus, green is Haiku. The fresh merge's time is the merge alone."],
         [],
         "Costs are API list prices, a proxy for subscription usage · Percentages compare with the live baseline · One task", EXPL), 2350),
+    "v4-review-loop": (page(
+        "Coding: a Haiku review loop didn't pay",
+        "4 buildbot coding tasks, v4 Part 4 · Haiku does the work, Opus reviews it once · 5 runs per task, same days",
+        [section("Haiku reviewing Haiku before the Opus review", "per round of the four tasks", [
+            {"name": "Haiku, then Opus review", "models": "Haiku + Opus", "small": "v3's setup, re-run", "kind": "haiku", "time": 15.3,
+             "cost": 1.30, "split": [("haiku", 0.33), ("opus", 0.97)],
+             "quality": ["Care points: 26 of 30", "Tests all pass: 13 of 15 runs"]},
+            {"name": "+ 2 Haiku reviews first", "models": "Haiku + Opus", "small": "then the same Opus review", "kind": "haiku", "time": 35.6,
+             "cost": 1.06, "split": [("haiku", 0.22), ("opus", 0.85)], "delta": "−18%",
+             "quality": ["Care points: 24 of 30", "Tests all pass: 11 of 15 runs"]},
+         ], base="baseline", time_label="Time per round", scale=200,
+         quality_label="Care ↑ · tests ↑")],
+        ["<b>Care points:</b> what the hidden tests don't check (a database index, flagging a symptom that couldn't be reproduced, a release note, the bugs found in a code review), judged blind. <b>Tests all pass:</b> runs passing every hidden test on the three coding tasks.",
+         "<b>What the Haiku reviews did:</b> they added the missing release note in 2 of 5 runs and found a missed review bug in 3 of 4, but they also rewrote a working endpoint in 3 of 5 runs, which then failed the hidden test (9 of 13 checks), and once turned an honest \"couldn't reproduce\" into a confident cause.",
+         "<b>Cost split:</b> green is Haiku, blue is Opus. The whole cost gap is on one task (56) and is run-to-run spread: both setups had one very costly Opus rewrite there."],
+        [],
+        "Costs are API list prices, a proxy for subscription usage · Percentages compare with Haiku, then Opus review · 20 runs per setup", EXPL), 2150),
     "v4-part1b": (page(
         "Big review: one sentence in the merge cut false claims to 1.4",
         "buildbot 85-page doc check, v4 Parts 1b to 1d · the same 16 saved Haiku reports per run, merged again · 5 runs each",

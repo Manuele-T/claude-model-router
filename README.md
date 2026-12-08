@@ -63,13 +63,11 @@ This repo is an experiment to find out. It has two parts:
 
 ### v4 (in progress): testing ideas from Reddit
 
-v4 tests ideas people suggested on Reddit, one part at a time, each designed and committed before any run. **Parts 1 to 3 are done.** Next on my list:
+v4 tests ideas people suggested on Reddit, one part at a time, each designed and committed before any run. **Parts 1 to 4 are done.** One more part closes v4:
 
-- **A Haiku review loop:** on the coding tasks, does a few rounds of Haiku reviewing Haiku cut what the one Opus review has to fix, and the cost?
-- **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks it hasn't seen, bug fixes included, with a retry on a stronger model when the tests fail.
-- **Bigger coding where the pieces depend on each other,** with a written plan, where merging the helpers' work is the hard part.
 - **The merge sentence on a second task:** "drop what you can't confirm" cut false claims a lot on one big review. Before it counts as proven, I check it on a different review task.
-- **A hand check of the judge:** I check a sample of the blind verdicts myself, since Opus did the judging.
+
+Then v5: does the skill pick right on fresh tasks, bigger coding where the pieces depend on each other, and re-runs when a new Opus ships.
 
 **Part 1: a check step, no Opus at all, and lean helpers.** Three ideas tested on the same 85-page docs check with 16 Haiku helpers. 30 runs, 5 per setup, scored blind, with the decision rules fixed before any run.
 
@@ -103,6 +101,18 @@ v4 tests ideas people suggested on Reddit, one part at a time, each designed and
 
 <p align="center">
   <img src="charts/v4-opus-team.png" alt="85-page docs check on buildbot, v4 Part 3, an idea from Reddit, mean of 5 runs. 16 Haiku helpers, live baseline: 85 real errors, 5.4 false claims, $1.88 (Opus $1.50 + Haiku $0.38), about 4 minutes. 16 Haiku helpers plus a fresh Opus merge on saved reports: 99, 1.4, $2.53 (Opus $2.15 + Haiku $0.38), about 4 minutes. Small Opus team, Opus lead with 3 Opus helpers at low effort: 33, 0.4, $3.59 (lead $0.70 + helpers $2.89), about 3 minutes. Opus alone, 2 earlier runs re-scored: 37 and 40, $4.11, about 7 minutes" width="800">
+</p>
+
+**Part 4: a Haiku review loop.** Someone on Reddit asked whether a few rounds of Haiku reviewing Haiku would cut what the one Opus review has to fix. On v3's four coding tasks, I added 2 Haiku reviews before the Opus review and re-ran v3's setup alongside it, 5 runs per task each, 40 runs, scored blind.
+
+- **It didn't pay.** Care points ended at 24 of 30 against 26, and every hidden test passed in 11 of 15 runs against 13.
+- **The Haiku reviews helped a bit:** they added a missing release note in 2 of 5 runs and found a missed review bug in 3 of 4.
+- **They also broke things.** In 3 of 5 runs on the endpoint task, a Haiku review threw out a working design for one that failed the hidden test, and the Opus review kept it. Once, a Haiku review turned an honest "couldn't reproduce" into a confident cause.
+- **It cost 18% less ($1.06 against $1.30 per round), but that's spread on one task, and it took more than twice as long** (36 against 15 minutes).
+- **The Opus review can break things too:** it rewrote a working design the same way once in each setup.
+
+<p align="center">
+  <img src="charts/v4-review-loop.png" alt="4 buildbot coding tasks, v4 Part 4, 5 runs per task, mean per round of the four tasks. Haiku, then Opus review: care points 26 of 30, every hidden test passing in 13 of 15 runs, $1.30 (Haiku $0.33 + Opus $0.97), about 15 minutes. Plus 2 Haiku reviews before the Opus review: care points 24 of 30, 11 of 15 runs passing, $1.06 (Haiku $0.22 + Opus $0.85), about 36 minutes" width="800">
 </p>
 
 **[Read the v4.0 results and discussion](docs/v4-results.md)**

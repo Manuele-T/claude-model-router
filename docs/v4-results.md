@@ -1,4 +1,4 @@
-# v4.0 results and discussion (Parts 1 to 3)
+# v4.0 results and discussion (Parts 1 to 4)
 
 [Back to the README](../README.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md)
 
@@ -268,3 +268,66 @@ It found all 20 planted errors in every run. Those are the obvious ones: a defau
 </p>
 
 **Takeaway: a small Opus team gives the cleanest list so far (0.4 false claims), but finds less than half of what 16 Haiku helpers find, for almost twice the cost. On a big review, many small helpers still win. If you want a clean list, add a fresh Opus merge to the Haiku swarm (99 real errors, 1.4 false claims, $2.53).**
+
+## Part 4: a Haiku review loop before the Opus review
+
+A Reddit comment asked whether a few rounds of Haiku reviewing Haiku would cut what the Opus review has to fix, and the cost. This goes back to v3's best coding setup: Haiku does the task, then one fresh Opus session reviews it. Design and rules committed before any run ([`data/tasks-v21.md`](../data/tasks-v21.md)).
+
+**The two setups**, on v3's four coding tasks (same prompts, sources, hidden tests and care points):
+
+- **Haiku, then Opus review:** exactly v3's setup, re-run on the same days so both run on the same version (Claude Code 2.1.331).
+- **+ 2 Haiku reviews first:** the same Haiku step, then 2 fresh Haiku sessions review in turn with the same review prompt, then the same Opus review.
+
+5 runs per task and setup, 40 runs, 7-8 December. All 40 counted. Answers to 57 and 78 and the database part of each 56 design were scored blind by a fresh Opus session.
+
+| Per round of the four tasks (mean of 5) | Care points (of 6) | Runs passing every hidden test (of 15) | Cost | Time |
+| --- | --- | --- | --- | --- |
+| Haiku alone (step 1 of both) | 3.6 and 3.2 | 14 and 15 | | |
+| **Haiku, then Opus review** | **5.2** | **13** | **$1.30 (Haiku $0.33, Opus $0.97)** | **15 min** |
+| + 2 Haiku reviews, before Opus | 4.2 | 12 | | |
+| **+ 2 Haiku reviews, after Opus** | **4.8** | **11** | **$1.06 (Haiku $0.22, Opus $0.85)** | **36 min** |
+
+Care points: 56 index with a migration, 57 says the "missing names" part couldn't be reproduced, 65 release note, 78 planted bugs found (of 3) minus false alarms. The whole buildbot suite passed on every final state.
+
+**Per task, care points over 5 runs:**
+
+| Task | Haiku, then Opus review: step 1 → final | + 2 Haiku reviews: step 1 → before Opus → final |
+| --- | --- | --- |
+| 56 Index with a migration | 5 → 5 | 4 → 5 → 5 |
+| 57 Said it couldn't reproduce | 1 → 1 | 1 → 0 → 0 |
+| 65 Release note | 0 → 5 | 0 → 2 → 5 |
+| 78 Bugs found, of 15 (no false alarms anywhere) | 12 → 15 | 11 → 14 → 14 |
+
+**Against the rules fixed before the runs:**
+
+1. **The loop doesn't help.** Care went up 5 points before the Opus review (16 to 21), which passes that half, but runs passing every hidden test fell from 15 to 12. The rule needed no more failures.
+2. **It doesn't replace the current setup.** Final care 24 against 26, and 11 of 15 runs passing every hidden test, not 15. It was cheaper, but that was one condition of three.
+3. **Haiku reviews can't stand in for the Opus review.** Before Opus, care was 21 against 26.
+
+**What the Haiku reviews did:**
+
+- **Good:** they added the missing release note in 2 of 5 runs (65) and found the review bug Haiku had missed in 3 of 4 runs (78).
+- **Bad, 56:** in 3 of 5 runs the second Haiku review threw out a working index and rewrote the endpoint as a counts table kept up to date when builds finish (237 to 422 lines). Those designs failed the hidden test, 9 of 13 checks: the counts came out wrong for builds the test adds straight to the database. The Opus review didn't undo any of them.
+- **Bad, 57:** in the one loop run where Haiku had said "I reproduced the wrong parent, but not the missing names", the first Haiku review turned that into "explained by the same broken chain", and Opus kept it.
+- **Bad, 78:** one Haiku review edited files on a task that asked for a review only (23 lines). Opus left them.
+
+**What the Opus review had to do.** Not less. It changed 807 lines after the loop against 634 without it, almost all on 56. Its cost fell from $4.84 to $4.23 over 20 runs, but that gap is all on 56: both setups had one very costly Opus rewrite there ($1.47 and $1.18). On the three smaller tasks the Opus review cost about the same ($2.05 and $1.95). The loop also more than doubled the wall time.
+
+**The Opus review isn't safe either.** It too rewrote a working 56 design as a counts table, once in each setup, and that broke the hidden test both times. In v3, every R run passed every hidden test. Every hidden-test failure in Part 4 is the same thing: a counts table on 56, built by Haiku step 1 once, by a Haiku review three times and by the Opus review twice. v3's one counts-table design passed, so the design can work; these didn't.
+
+**Haiku, then Opus review, re-run.** On today's version it did a bit better on care than in v3 (26 against 24 of 30) and worse on tests (13 against 15 of 15), and cost more ($1.30 per round against $0.86, mostly 56). Five runs per task can't tell a version change from chance.
+
+**Notes (labelled):**
+
+- *The runner's count of lines the Opus review changed was wrong:* it compared folders on disk and picked up files outside git. I recounted it from the saved patches. Fixed 2026-12-08, before writing this up.
+- *One run's scoring (57, loop, run 5) was redone by hand:* I started it the wrong way and the runner was killed after every model step had finished, partway through scoring. I re-scored it from the saved files with the runner's own commands.
+- *The blind scorer's criteria file wasn't word for word v3's,* as the design said: it was reworded for 25 answers per task and 19 distinct 56 diffs instead of one, and v3's yes for a counts table with a migration that fills it from existing builds was written into the 56 rule. Done before scoring, not after.
+- Task 56's official hidden test is flawed (9 of 13 for everyone, as in v3); the corrected one is used throughout.
+
+**Limits.** Four tasks, chosen because Opus was known to add something there, 5 runs each. The review prompt tells every reviewer to look for problems, which pushes a Haiku reviewer to change things. Step 1 is random, so the two setups started from different Haiku work (care 18 and 16 of 30). Claude Opus wrote the tests and criteria and did the blind scoring. Command audit: every command stayed in its clone or `/tmp`; Claude Code's permission checks blocked or held 4 commands, three of them a `sleep 240` wait. Cost of Part 4: $11.83 for 40 runs plus $1.12 for the blind scoring.
+
+<p align="center">
+  <img src="../charts/v4-review-loop.png" alt="4 buildbot coding tasks, v4 Part 4, 5 runs per task, mean per round of the four tasks. Haiku, then Opus review: care points 26 of 30, every hidden test passing in 13 of 15 runs, $1.30 (Haiku $0.33 + Opus $0.97), about 15 minutes. Plus 2 Haiku reviews before the Opus review: care points 24 of 30, 11 of 15 runs passing, $1.06 (Haiku $0.22 + Opus $0.85), about 36 minutes" width="800">
+</p>
+
+**Takeaway: more Haiku reviews didn't make the work better. They fixed a few omissions, but they broke a working design in 3 of 20 runs and the Opus review didn't catch it. Haiku once, then one Opus review, is still the setup to use.**
