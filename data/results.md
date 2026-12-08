@@ -1189,15 +1189,50 @@ Design in `data/tasks-v21.md`, committed before any run (`626b971`). Arm **RL**:
 
 **Command audit:** every command stayed in its clone or `/tmp`. Claude Code blocked or held 4 commands (three `sleep 240` waits, one call the auto-mode classifier gave no verdict on). One run tried to copy a file to `~/.cache`; the copy didn't happen (checked).
 
+## v4, Part 5: the merge sentence on a second task (task 33, beets; 2026-12-08)
+
+Design in `data/tasks-v22.md`, committed before any run (`03fbcdc`). Task 33 (beets `docs/plugins/`, 80 pages, beets at `ab4bdfd`), page groups in `data/splits-v22.txt`. Arms: **C16** live (Opus lead, skill, `use haiku`, 16 Haiku helpers), then **MS16** and **MK16** merging that run's 16 saved helper reports (standard wording; plus the skill's merge bullet). **U16** = the saved reports joined, judged, no run. 4 rounds `p1`-`p4`, 12 runs 07:23-08:11 UTC, Claude Code 2.1.331, all counted (16 Haiku helpers, 0 mismatches; merges 0 subagents). $22.40 (Opus $20.87, Haiku $1.53). Scored blind, one batch of 4 answers per report set, known list `t33-real.md` (V01-V61) plus new finds W01-W42; judging $8.64.
+
+| Run | Real | Strict | False | Claims | Cost (Opus / Haiku) | Wall time |
+| --- | --- | --- | --- | --- | --- | --- |
+| C16 p1 | 39 | 28 | 2 | 41 | $1.66 ($1.34 / $0.32) | 3.9 min |
+| C16 p2 | 51 | 30 | 11 | 62 | $1.81 ($1.43 / $0.38) | 3.9 min |
+| C16 p3 | 51 | 32 | 4 | 55 | $1.82 ($1.42 / $0.40) | 4.2 min |
+| C16 p4 | 42 | 28 | 3 | 45 | $2.07 ($1.64 / $0.43) | 4.6 min |
+| MS16 p1 | 40 | 28 | 3 | 43 | $1.39 ($1.07 / $0.32) | 2.3 min |
+| MS16 p2 | 55 | 31 | 10 | 65 | $1.89 ($1.51 / $0.38) | 3.5 min |
+| MS16 p3 | 61 | 38 | 9 | 70 | $2.70 ($2.30 / $0.40) | 4.5 min |
+| MS16 p4 | 54 | 31 | 10 | 64 | $2.80 ($2.37 / $0.43) | 4.6 min |
+| MK16 p1 | 39 | 28 | 2 | 41 | $1.28 ($0.96 / $0.32) | 2.3 min |
+| MK16 p2 | 52 | 29 | 12 | 64 | $2.47 ($2.09 / $0.38) | 4.4 min |
+| MK16 p3 | 51 | 36 | 4 | 55 | $2.77 ($2.37 / $0.40) | 4.3 min |
+| MK16 p4 | 52 | 31 | 5 | 57 | $2.80 ($2.37 / $0.43) | 4.3 min |
+| U16 p1-p4 | 39, 55, 66, 55 | 28, 31, 36, 31 | 3, 16, 29, 14 | 42, 71, 97, 69 | (the helpers' Haiku) | |
+
+Merge costs are whole setup: merge Opus plus that round's helper Haiku. Merge wall time is the merge alone.
+
+| Mean per run | Real | Strict | False | Whole cost (cheapest-dearest) | Real per $ | Wall time |
+| --- | --- | --- | --- | --- | --- | --- |
+| C16, live | 45.8 | 29.5 | 5.0 | $1.84 (Opus $1.46, Haiku $0.38), $1.66-2.07 | 24.9 | 4.1 min |
+| MS16 | 52.5 | 32.0 | 8.0 | $2.20 (Opus $1.81, Haiku $0.38), $1.39-2.80 | 23.9 | 3.7 min |
+| **MK16** | **48.5** | **31.0** | **5.8** | **$2.33 (Opus $1.95, Haiku $0.38), $1.28-2.80** | **20.8** | **3.8 min** |
+| U16 | 53.8 | 31.5 | 15.5 | $0.38 (Haiku) | | |
+
+- **Decision rules** (fixed in the design), MK16 against MS16: false claims at most half: **fails** (5.75 / 8.0 = 72%); fewer false claims in at least 3 of 4 pairs: yes (3); real errors at least 85%: yes (92%). **Rule 3: the task 43 result doesn't carry over.** Rule 4 doesn't apply (MS16 8.0 false per run, above 3). No skill change in this part.
+- **Reference, task 43:** MK16 had 15% of MS16's false claims and 93% of its real errors.
+- **MK16 against live C16:** more real errors (48.5 against 45.8), a bit more false claims (5.8 against 5.0), 27% more cost. On task 43 the fresh merge beat the live one on both.
+- **What the merges drop from U16:** of U16's 53.8 real errors, MS16 keeps 51.5, MK16 48.2, C16 45.8. False claims fall from 15.5 to 8.0, 5.8 and 5.0.
+- **Observation (after scoring, not a pre-set measure):** by a keyword count of the judge's reasons, 13 of MK16's 23 false claims (and 14 of MS16's 32) are omissions, such as an option list that leaves an option out. They are true in the code, but the criteria count a missing detail as false. The sentence barely changed those (14 to 13). It cut the factually wrong ones from 18 to 10. The live lead kept only 4 omission-type claims.
+- **Corrections (labelled):** the judges showed two known errors were wrong: V29 (importadded: `Album.store()` copies `added` to the items) and V58 (subsonicplaylist `-d`: same end state as the doc says). I checked both in the code; claims matched to them count as false in every batch. Before this fix the ratio was 69%, same verdict. New-find IDs were numbered on across batches (W01-W42), not one letter per batch.
+- **Spot checks:** 4 new finds (W05 web 404, W27 duplicates `-k` example, W32 rewrite prefix match, W40 playlist `auto` on remove) and 5 random false verdicts, all held. The command audit found only read-only searches for two installed Python packages outside the clones, and one temporary file in `/tmp`.
+
 ## What I'm working on next
 
 The skill now picks one of three ways to run a task: Opus alone, Opus with Haiku helpers, or a Haiku session followed by one Opus review. A skill can't switch the session itself to Haiku, so for the third one it hands you a ready-to-paste Haiku command (or, with an API key, starts Haiku itself) and reviews the work when Haiku is done.
 
-v4 tests ideas from Reddit, one part at a time, each designed and committed before any run. Parts 1 to 4 are above. One more part closes v4:
+v4 tested ideas from Reddit, one part at a time, each designed and committed before any run. All five parts are above, and v4 is done.
 
-- **The merge sentence on a second task:** "drop what you can't confirm" cut false claims a lot on one big review. Before it counts as proven, I check it on a different review task.
-
-Then v5:
+Next, v5:
 
 - **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks, bug fixes included, with a retry on a stronger model when the tests fail.
 - **Bigger coding where the pieces depend on each other,** with a written plan, where merging the helpers' work is the hard part.

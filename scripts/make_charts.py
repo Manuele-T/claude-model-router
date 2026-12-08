@@ -676,6 +676,29 @@ CHARTS = {
          "<b>Cost split:</b> blue is Opus, green is Haiku. The helpers' $0.38 is Part 1's mean; these runs reused their reports."],
         [],
         "Costs are API list prices, a proxy for subscription usage · Percentages compare with the live baseline · One task, 5 runs per setup", EXPL), 3400),
+    "v4-merge-task33": (page(
+        "Big review, second task: the merge sentence helped less",
+        "beets 80-page plugin docs check, v4 Part 5 · the same 16 saved Haiku reports per run, merged again · 4 runs each",
+        [section("Who merges the 16 helper reports, and how", "whole-setup cost: merge plus that run's helpers ($0.38 mean)", [
+            {"name": "Live baseline", "models": "Opus + Haiku", "small": "the Opus lead merges as it goes", "kind": "haiku",
+             "cost": 1.84, "split": [("opus", 1.46), ("haiku", 0.38)],
+             "quality": ["Real errors: 46 per run", "Range 39-51 · false claims 5.0"]},
+            {"name": "Opus + the skill's sentence", "models": "Opus + Haiku", "small": "drop what you can't confirm", "kind": "haiku",
+             "cost": 2.33, "split": [("opus", 1.95), ("haiku", 0.38)], "delta": "+27%",
+             "quality": ["Real errors: 49 per run", "Range 39-52 · false claims 5.8"]},
+            {"name": "Opus, same wording", "models": "Opus + Haiku", "small": "without that sentence", "kind": "haiku",
+             "cost": 2.20, "split": [("opus", 1.81), ("haiku", 0.38)], "delta": "+20%",
+             "quality": ["Real errors: 53 per run", "Range 40-61 · false claims 8.0"]},
+            {"name": "No merge", "models": "Haiku only", "small": "the 16 reports joined as they are", "kind": "solo",
+             "cost": 0.38, "split": [("haiku", 0.38)], "delta": "−79%",
+             "quality": ["Real errors: 54 per run", "Range 39-66 · false claims 15.5"]},
+         ], base="live baseline", scale=120, quality_label="Real errors ↑ · false claims ↓")],
+        ["<b>Setup:</b> 16 Haiku helpers checked 16 groups of beets' plugin docs and an Opus lead merged their reports, with my skill loaded (live baseline). Then a fresh Opus session merged the same saved reports twice, with and without the skill's sentence: \"Check each finding against the code before keeping it, and drop what you can't confirm.\"",
+         "<b>Real errors:</b> mean per run, judged blind claim by claim against the code. Higher is better. <b>False claims:</b> errors a run reported that the blind check showed were wrong. Lower is better.",
+         "<b>What it shows:</b> on the buildbot docs check, the sentence cut false claims from 9.4 to 1.4 per run. Here it cut them from 8.0 to 5.8, and kept 92% of the real errors. Fewer false claims in 3 of 4 report sets, but not the half my rule asked for. Many of the false claims left were options the docs leave out: true, so they pass a code check, but the scoring counts a missing detail as false.",
+         "<b>Cost split:</b> blue is Opus, green is Haiku."],
+        [],
+        "Costs are API list prices, a proxy for subscription usage · Percentages compare with the live baseline · One task, 4 runs per setup", EXPL), 2350),
 }
 
 

@@ -1,4 +1,4 @@
-# v4.0 results and discussion (Parts 1 to 4)
+# v4.0 results and discussion (Parts 1 to 5)
 
 [Back to the README](../README.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md)
 
@@ -331,3 +331,62 @@ Care points: 56 index with a migration, 57 says the "missing names" part couldn'
 </p>
 
 **Takeaway: more Haiku reviews didn't make the work better. They fixed a few omissions, but they broke a working design in 3 of 20 runs and the Opus review didn't catch it. Haiku once, then one Opus review, is still the setup to use.**
+
+## Part 5: the merge sentence on a second task
+
+Part 1c's best result came from one sentence in the merge prompt. On the buildbot docs check, it cut false claims from 9.4 to 1.4 per run and kept 93% of the real errors. That was one task on one codebase. Part 5 asks: **does it work the same way on a different review task, in a different codebase?** Design and rules committed before any run ([`data/tasks-v22.md`](../data/tasks-v22.md)).
+
+**The task:** task 33 from v1. Check every page in beets' plugin docs against the code. 80 pages, 8,331 lines, only real errors, nothing planted. Same shape as the buildbot task, so the merge gets the same kind of input.
+
+**The setups**, 4 rounds on 8 December, 12 runs, all counted:
+
+- **Live baseline:** an Opus lead with my skill and 16 Haiku helpers, one per fixed group of pages. Its helpers' reports are saved.
+- **Opus, same wording:** a fresh Opus session merges those saved reports with the standard wording.
+- **Opus, with the skill's sentence:** the same, plus the sentence word for word: "Read every result. Check each finding against the code before keeping it, and drop what you can't confirm. Many small helpers find more but also make more false claims."
+
+The reports joined as they are (no merge) were judged too. Scored blind, one batch per report set holding all 4 answers, against the known list from v1 (61 errors) plus 42 new finds.
+
+| Mean per run (4 runs) | Real errors | Excluding borderline | False claims | Whole-setup cost (cheapest-dearest) | Time |
+| --- | --- | --- | --- | --- | --- |
+| Live baseline | 46 | 30 | 5.0 | $1.84 (Opus $1.46, Haiku $0.38), $1.66-2.07 | 4.1 min (whole run) |
+| Opus, same wording | 53 | 32 | 8.0 | $2.20 (Opus $1.81, Haiku $0.38), $1.39-2.80 | 3.7 min (merge) |
+| **Opus, with the skill's sentence** | **49** | **31** | **5.8** | **$2.33 (Opus $1.95, Haiku $0.38), $1.28-2.80** | **3.8 min (merge)** |
+| No merge | 54 | 32 | 15.5 | $0.38 (Haiku) | |
+
+Per report set, real errors / false claims:
+
+| Report set | Live baseline | Opus, same wording | Opus, with the sentence | No merge |
+| --- | --- | --- | --- | --- |
+| 1 | 39 / 2 | 40 / 3 | 39 / 2 | 39 / 3 |
+| 2 | 51 / 11 | 55 / 10 | 52 / 12 | 55 / 16 |
+| 3 | 51 / 4 | 61 / 9 | 51 / 4 | 66 / 29 |
+| 4 | 42 / 3 | 54 / 10 | 52 / 5 | 55 / 14 |
+
+<p align="center">
+  <img src="../charts/v4-merge-task33.png" alt="80-page plugin docs check on beets, v4 Part 5, the same 16 saved Haiku helper reports per run merged again, mean over 4 runs. Live baseline, the Opus lead merges as it goes: 46 real errors, 5.0 false claims, $1.84 (Opus $1.46 + Haiku $0.38). Opus plus the skill's sentence, drop what you can't confirm: 49, 5.8, $2.33 (Opus $1.95 + Haiku $0.38). Opus, same wording without that sentence: 53, 8.0, $2.20 (Opus $1.81 + Haiku $0.38). No merge: 54, 15.5, $0.38" width="800">
+</p>
+
+**Against the rules fixed before the runs:** the sentence holds on a second task only if all three are true:
+
+- **At most half the false claims:** 5.8 against 8.0, so 72%. **Fails.**
+- **Fewer false claims in at least 3 of 4 report sets:** 3 of 4. Passes.
+- **At least 85% of the real errors:** 92%. Passes.
+
+So by rule 3, **the task 43 result didn't repeat.** MS16 made 8 false claims per run, well above rule 4's floor of 3, so the task could show an effect. Nothing in the skill changes in this part. Whether the sentence stays is a separate call, below.
+
+**What it shows.** The sentence still filtered, just much less. On buildbot it dropped 85% of the false claims the standard merge kept; here 28%. Report set 2 is the odd one: every merge kept 10-12 false claims, and the sentence kept one more than the standard wording.
+
+**Why, as far as I can tell.** I read the false claims the sentence merge kept. About half (13 of 23) are omissions: "the option list leaves out `ignore_fields`", "the auth steps skip pasting the URL". They're true, so a merge that checks them against the code confirms them and keeps them. The scoring counts a missing detail as false, as on buildbot. The standard merge kept about as many of those (14). The difference is in the factually wrong ones: 18 with the standard wording, 10 with the sentence. That's my own keyword count after the scoring, not a measure set beforehand. Buildbot's helper reports simply had fewer omission claims for a merge to keep.
+
+**Against the live baseline.** On buildbot, the fresh merge with the sentence beat the live lead on both counts. Here it found a few more real errors (49 against 46) and a few more false claims (5.8 against 5.0), for 27% more. The live lead drops more: it kept only 4 omission-type false claims over 4 runs.
+
+**What each merge drops from the reports.** The 16 reports on their own hold 54 real errors and 15.5 false claims. The standard merge keeps 51.5 of those real errors, the sentence merge 48, the live lead 46. The standard merge cuts false claims by about half, the sentence merge and the live lead by about two thirds.
+
+**Notes (labelled):**
+
+- *Two errors on the known list were wrong,* and the judges caught them. V29 (importadded): album items do get `added`, because saving the album copies it down to the items. V58 (subsonicplaylist `-d`): the code ends in the same state the doc describes. I checked both in the code. Claims matched to either now count as false, in every batch. Before this fix the false-claim ratio was 69%, not 72%, so the verdict is the same either way.
+- *The design said new find IDs start with W.* I numbered them on across the 4 batches (W01-W42) instead of a new letter per batch.
+
+**Limits.** 4 runs per setup, one judge batch per report set. The judge is Claude Opus, and it can tell the joined reports apart by their group headings. 48 of the 101 errors on the list (61 known, 42 new, minus the two wrong ones) are borderline, so the counts that leave them out sit close together (30-32). Still docs checks, two codebases. Command audit: every command stayed in its clone, apart from read-only searches for two installed Python packages and one temporary file in `/tmp`. Cost of Part 5: $22.40 for 12 runs (Opus $20.87, Haiku $1.53) plus $8.64 for the 4 judge batches.
+
+**Takeaway: "drop what you can't confirm" helped on a second docs check, but far less: false claims fell 28%, not 85%. It can't drop claims that are true but don't count, like options the docs leave out. Keep it as a filter for wrong facts, not as a promise of a clean list.**

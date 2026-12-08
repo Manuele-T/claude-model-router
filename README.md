@@ -61,13 +61,11 @@ This repo is an experiment to find out. It has two parts:
 
 **[Read the v3.0 results and discussion](docs/v3-results.md)**
 
-### v4 (in progress): testing ideas from Reddit
+### v4: testing ideas from Reddit
 
-v4 tests ideas people suggested on Reddit, one part at a time, each designed and committed before any run. **Parts 1 to 4 are done.** One more part closes v4:
+v4 tested ideas people suggested on Reddit, one part at a time, each designed and committed before any run. **All five parts are done.**
 
-- **The merge sentence on a second task:** "drop what you can't confirm" cut false claims a lot on one big review. Before it counts as proven, I check it on a different review task.
-
-Then v5: does the skill pick right on fresh tasks, bigger coding where the pieces depend on each other, and re-runs when a new Opus ships.
+Next, v5: does the skill pick right on fresh tasks, bigger coding where the pieces depend on each other, and re-runs when a new Opus ships.
 
 **Part 1: a check step, no Opus at all, and lean helpers.** Three ideas tested on the same 85-page docs check with 16 Haiku helpers. 30 runs, 5 per setup, scored blind, with the decision rules fixed before any run.
 
@@ -87,7 +85,7 @@ Then v5: does the skill pick right on fresh tasks, bigger coding where the piece
 - **It costs more:** $2.53 for the whole setup (Opus $2.15, Haiku $0.38) against $1.88, because a fresh merge session re-checks the code the live lead skipped. By the rules set beforehand nothing changes in the skill yet: a separate merge step needs a live test first.
 - **Haiku with the same sentence filters, but less:** 6.6 false claims at medium effort (93 real errors, $0.68 for the whole setup, all Haiku), 8.4 at xhigh (108 real, $1.59). Neither reached the rule's 5.4. More effort bought more finds, not a cleaner list.
 - **Live, in one run, it costs too much (Part 2):** the lead hands the 16 reports to a fresh Opus merge subagent. That gave 101 real errors and 3.2 false claims, but $4.91 per run (Opus $4.50, Haiku $0.41) and 2.5 times the time. It missed the rule on cost and, narrowly, on false claims, so it doesn't go in the skill.
-- **Which merge to use:** the fresh Opus merge on saved reports for the cleanest list; Haiku at medium for a cheap middle ground. Haiku at xhigh isn't worth it here: more finds, but more false claims, at more than twice medium's cost and time.
+- **Which merge to use:** the fresh Opus merge on saved reports for the cleanest list (on this task; on a second one, Part 5, it helped much less); Haiku at medium for a cheap middle ground. Haiku at xhigh isn't worth it here: more finds, but more false claims, at more than twice medium's cost and time.
 
 <p align="center">
   <img src="charts/v4-merge-options.png" alt="85-page docs check on buildbot, v4 Parts 1 to 2, which merge to use, mean of 5 runs, all with the skill's sentence: drop what you can't confirm. Live baseline, the Opus lead merges as it goes: 85 real errors, 5.4 false claims, $1.88 (Opus $1.50 + Haiku $0.38), about 4 minutes. Fresh Opus merge on saved reports: 99 real errors, 1.4 false claims, $2.53 (Opus $2.15 + Haiku $0.38), about 4 minutes. Haiku merge at medium effort: 93, 6.6, $0.68, about 5 minutes. Haiku merge at xhigh effort: 108, 8.4, $1.59, about 11 minutes. Live, fresh Opus merge in one run: 101, 3.2, $4.91 (Opus $4.50 + Haiku $0.41), about 11 minutes" width="800">
@@ -113,6 +111,16 @@ Then v5: does the skill pick right on fresh tasks, bigger coding where the piece
 
 <p align="center">
   <img src="charts/v4-review-loop.png" alt="4 buildbot coding tasks, v4 Part 4, 5 runs per task, mean per round of the four tasks. Haiku, then Opus review: care points 26 of 30, every hidden test passing in 13 of 15 runs, $1.30 (Haiku $0.33 + Opus $0.97), about 15 minutes. Plus 2 Haiku reviews before the Opus review: care points 24 of 30, 11 of 15 runs passing, $1.06 (Haiku $0.22 + Opus $0.85), about 36 minutes" width="800">
+</p>
+
+**Part 5: the merge sentence on a second task.** On the buildbot review, "drop what you can't confirm" cut false claims from 9.4 to 1.4 per run. I checked it on a different docs check: beets' 80 plugin pages, 16 Haiku helpers, then the same saved reports merged by Opus with and without the sentence. 4 rounds, 12 runs, scored blind.
+
+- **It didn't carry over.** False claims fell from 8.0 to 5.8 per run (28%, against 85% on buildbot), with 92% of the real errors kept and fewer false claims in 3 of 4 report sets. My rule needed at least half gone.
+- **Why, as far as I can tell:** about half the false claims left were options the docs leave out. They're true, so checking the code confirms them, but my scoring counts a missing detail as false. The sentence did cut the factually wrong ones, from 18 to 10 over the 4 runs.
+- **The fresh merge didn't beat the live one here:** 49 real errors and 5.8 false claims, against the live lead's 46 and 5.0, for 27% more ($2.33 against $1.84, Opus $1.95 + Haiku $0.38).
+
+<p align="center">
+  <img src="charts/v4-merge-task33.png" alt="80-page plugin docs check on beets, v4 Part 5, the same 16 saved Haiku helper reports per run merged again, mean over 4 runs. Live baseline, the Opus lead merges as it goes: 46 real errors, 5.0 false claims, $1.84 (Opus $1.46 + Haiku $0.38). Opus plus the skill's sentence, drop what you can't confirm: 49, 5.8, $2.33 (Opus $1.95 + Haiku $0.38). Opus, same wording without that sentence: 53, 8.0, $2.20 (Opus $1.81 + Haiku $0.38). No merge: 54, 15.5, $0.38" width="800">
 </p>
 
 **[Read the v4.0 results and discussion](docs/v4-results.md)**
