@@ -102,6 +102,8 @@ def scan(since, project_filter):
     requested = {}      # prompt text -> (requested family, description, session file)
     subagents = []      # dicts describing each subagent transcript
     seen_msg_ids = set()
+    lead_msgs = []      # (session id, time, family, tokens) for every counted lead message
+    sub_windows = {}    # session id -> [first, last] time seen in any of its subagent transcripts
 
     if not PROJECTS_DIR.exists():
         sys.exit(f"No transcripts found at {PROJECTS_DIR}")
@@ -118,6 +120,13 @@ def scan(since, project_filter):
             continue
 
         sub = is_subagent_file(path, entries[:5])
+        # Subagents live in <session id>/subagents/agent-*.jsonl next to <session id>.jsonl.
+        session_id = path.parent.parent.name if "subagents" in path.parts else path.stem
+        if sub:
+            stamps = [t for t in (parse_ts(e.get("timestamp")) for e in entries) if t]
+            if stamps:
+                w = sub_windows.setdefault(session_id, [min(stamps), max(stamps)])
+                w[0], w[1] = min(w[0], min(stamps)), max(w[1], max(stamps))
         actual_models = set()
         first_prompt = None
         sub_tokens = {"in": 0, "out": 0, "cache_read": 0, "cache_write": 0}
@@ -168,6 +177,11 @@ def scan(since, project_filter):
             bucket["cache_read"] += u.get("cache_read_input_tokens", 0) or 0
             bucket["cache_write"] += u.get("cache_creation_input_tokens", 0) or 0
             bucket["calls"] += 1
+            if not sub:
+                lead_msgs.append((session_id, parse_ts(e.get("timestamp")), fam, {
+                    "in": u.get("input_tokens", 0) or 0, "out": u.get("output_tokens", 0) or 0,
+                    "cache_read": u.get("cache_read_input_tokens", 0) or 0,
+                    "cache_write": u.get("cache_creation_input_tokens", 0) or 0}))
             if sub:
                 sub_tokens["in"] += u.get("input_tokens", 0) or 0
                 sub_tokens["out"] += u.get("output_tokens", 0) or 0
@@ -182,7 +196,7 @@ def scan(since, project_filter):
                 "tokens": sub_tokens,
             })
 
-    return usage, requested, subagents
+    return usage, requested, subagents, lead_msgs, sub_windows
 
 
 def cost(fam, t, as_family=None):
@@ -206,7 +220,7 @@ def main():
     if args.since:
         since = datetime.strptime(args.since, "%Y-%m-%d").replace(tzinfo=timezone.utc)
 
-    usage, requested, subagents = scan(since, args.project)
+    usage, requested, subagents, lead_msgs, sub_windows = scan(since, args.project)
 
     # 1. Routing check
     rows, mismatches, fallbacks, unmatched = [], 0, 0, 0
@@ -255,6 +269,33 @@ def main():
         print(f"Saving vs all-Opus:             {100 * (1 - total / total_if_opus):.0f}%")
     print("(API prices used as a proxy for subscription limit usage. Assumes the same"
           " token counts on Opus, which is only approximate.)")
+
+    # 3. Cache reads: most tokens, but a smaller share of the cost. How a subscription weights
+    # them isn't public, so this share says how much the API-price proxy leans on that guess.
+    keys = ("in", "out", "cache_read", "cache_write")
+    all_tokens = sum(usage[f][k] for f in usage for k in keys)
+    cr_tokens = sum(usage[f]["cache_read"] for f in usage)
+    cr_cost = sum(usage[f]["cache_read"] * PRICES[f]["cache_read"] for f in usage if f in PRICES) / 1_000_000
+    if all_tokens and total:
+        print(f"\nCache reads: {100 * cr_tokens / all_tokens:.0f}% of tokens, "
+              f"{100 * cr_cost / total:.0f}% of estimated cost")
+
+    # 4. Lead cost by phase, for sessions with subagents: before the first helper started
+    # (reading, planning, splitting), while helpers ran, and after the last one finished
+    # (merging and checking their results: the two can't be told apart in one session).
+    phases = defaultdict(lambda: defaultdict(float))
+    for sid, ts, fam, t in lead_msgs:
+        w = sub_windows.get(sid)
+        if not w or ts is None:
+            continue
+        ph = "before helpers" if ts < w[0] else "after helpers" if ts > w[1] else "while helpers ran"
+        phases[ph][fam] += cost(fam, t)
+    if phases:
+        print("\nLead cost by phase (sessions with subagents):")
+        for ph in ("before helpers", "while helpers ran", "after helpers"):
+            split = ", ".join(f"{f} ${c:.2f}" for f, c in sorted(phases[ph].items()))
+            print(f"  {ph:<18} ${sum(phases[ph].values()):.2f}" + (f" ({split})" if split else ""))
+        print("  (after helpers = merging plus checking their claims)")
 
     if args.csv:
         with open(args.csv, "w", newline="", encoding="utf-8") as f:

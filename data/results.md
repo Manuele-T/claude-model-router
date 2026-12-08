@@ -1243,6 +1243,8 @@ Asked for in a GitHub review: how much of each run is cache reads, since that de
 
 Also from the transcripts, on the review's point that splits count only the pages: on the 85-page check (C16 n1-n3) and the beets check (C16 p1-p2), about 73-82% of the lines the helpers read were code, not docs. A typical helper read about 370 doc lines and 1,000-1,700 lines of code. The split rule counts only the docs. (Rough: lines returned by Read and Bash, classed by path.)
 
+And on what Haiku's extra false claims cost the lead: the checker now splits the lead's cost by phase (before the first helper started, while helpers ran, after the last one finished). Merging and checking can't be told apart inside one session, and most of the checking happens while helpers are still running, since results come back one at a time. So I count everything from the first helper on as handling the results. On the 85-page check, same days, 5 runs each (v3): $0.97 per run with 16 Haiku helpers, $0.83 with 16 Opus helpers. Handling Haiku's extra false claims costs the lead about $0.14 per run, against $6.57 saved on the helpers. (One Haiku run, C16 r4, logged no lead turns while helpers ran; its total is in the mean.)
+
 ## What I'm working on next
 
 The skill now picks one of three ways to run a task: Opus alone, Opus with Haiku helpers, or a Haiku session followed by one Opus review. A skill can't switch the session itself to Haiku, so for the third one it hands you a ready-to-paste Haiku command (or, with an API key, starts Haiku itself) and reviews the work when Haiku is done.

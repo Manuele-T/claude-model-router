@@ -12,7 +12,7 @@ A Claude Code skill experiment: Opus orchestrates and routes subagents to Haiku/
 
 ## Reporting cost per model
 
-From 2026-11-17 on, any setup that uses more than one model (Opus plus Haiku helpers, Haiku then an Opus review, and so on) is reported with its cost split per model, not only the total, in run reports, findings, docs text and charts (for example "$1.85: Opus $1.04, Haiku $0.81"). `scripts/verify_models.py --project bench-<run>/` prints the split (`haiku`, `haiku>100k`, `sonnet`, `opus` lines); count `haiku>100k` as Haiku. Results published before that date stay as published.
+From 2026-11-17 on, any setup that uses more than one model (Opus plus Haiku helpers, Haiku then an Opus review, and so on) is reported with its cost split per model, not only the total, in run reports, findings, docs text and charts (for example "$1.85: Opus $1.04, Haiku $0.81"). `scripts/verify_models.py --project bench-<run>/` prints the split (`haiku`, `haiku>100k`, `sonnet`, `opus` lines); count `haiku>100k` as Haiku. Results published before that date stay as published. From 2026-12-08 on, run reports also give the checker's cache-read share (tokens and estimated cost) and, for runs with subagents, the lead's cost by phase (before, while and after the helpers ran; while plus after = handling and checking their results). Asked for in GitHub issue 1.
 
 ## Private small project rules
 
