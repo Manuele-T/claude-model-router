@@ -45,9 +45,10 @@ model=opus
 effort=medium
 review=
 hloop=0
-# make_split N TIER prints the v15 split wording for the N fixed page groups in data/splits-v15.txt.
+# make_split N TIER prints the v15 split wording for the N fixed page groups in data/splits-v15.txt
+# (task 43). SPLITS=<file> picks another task's groups, same format (v4 Part 5: data/splits-v22.txt, task 33).
 make_split() {
-  python3 - "$repo/data/splits-v15.txt" "$1" "$2" <<'EOF'
+  python3 - "$repo/${SPLITS:-data/splits-v15.txt}" "$1" "$2" <<'EOF'
 import sys
 path, n, tier = sys.argv[1], sys.argv[2], sys.argv[3].capitalize()
 groups = {}
