@@ -1,6 +1,6 @@
 ---
 name: model-router
-description: Pick how to run a task, Opus alone, Opus with Haiku helpers, or a separate Haiku session followed by one Opus review (for that mode it hands the user a ready-to-paste Haiku command, or with `haiku api` on an API key starts Haiku itself, then reviews Haiku's work when it's done), and log the choice. Use at the start of any coding, reading or review task bigger than a quick fix, and always before spawning any Agent.
+description: Pick how to run a task, Opus alone, Opus with Haiku helpers, or a separate Haiku session followed by one Opus review (for that mode it hands the user a ready-to-paste Haiku command, or with `haiku api` on an API key starts Haiku itself, then reviews Haiku's work when it's done), and log the choice. Use when the user asks for it (`Use the model-router skill`, `use haiku`, `haiku only`, `haiku api`, `Follow <handoff folder>/review-prompt.md`, a coding plan to run in chunks), or at the start of a big reading or review job whose result is a report, not a code change (checking docs against code, auditing many files, summarising a whole package: more than about 3,000 lines to read). Don't load it just because you're about to spawn an Agent.
 ---
 
 # Model Router
@@ -51,6 +51,8 @@ You plan, split, brief and merge. Haiku helpers do the reading. Delegation is ex
 
 **Model:** every helper uses `model: "haiku"` unless the user forced another. Don't use Sonnet or Opus helpers for reading. An Opus helper is only for a subtask that needs Opus-level judgement in a fresh, separate context. Always pass `model` explicitly on every Agent call.
 
+**Agent types that pin a model:** if you use a custom agent type (not the built-in general-purpose one) and its definition sets `model:` to a model, keep that model unless the user forced one. Look for the definition in `.claude/agents/<name>.md` or `~/.claude/agents/<name>.md`. If it's there, pass its model explicitly and log reason `pinned in agent definition`. If you can't find the file (a plugin's agent, for example), leave `model` out so the definition applies, and log the model as `pinned`.
+
 **Brief each helper completely.** A helper sees only its prompt. Put in it:
 
 - its exact files or pages, and nothing else to read beyond what it must check against;
@@ -77,10 +79,10 @@ A skill can't switch this session to Haiku, so in this mode you don't do the tas
 2. Get the starting point and make the handoff folder, in one Bash call:
 
    ```bash
-   git rev-parse HEAD && git status --short && pwd && d=~/.claude/model-router/handoff/$(basename "$PWD")-$(date -u +%Y%m%dT%H%M%SZ) && mkdir -p "$d" && echo "$d"
+   pwd && d=~/.claude/model-router/handoff/$(basename "$PWD")-$(date -u +%Y%m%dT%H%M%SZ) && mkdir -p "$d" && echo "$d" && git rev-parse HEAD && git status --short && b=$(git stash create) && echo "base: ${b:-$(git rev-parse HEAD)}" && git ls-files --others --exclude-standard > "$d/untracked-at-start.txt"
    ```
 
-   If the folder isn't a git repo or has uncommitted changes, say so and suggest committing first, so the review can compare against a clean start. Use the printed folder path, written out in full, everywhere below as `<dir>`, and the printed working directory as `<project>`.
+   Use the printed folder path, written out in full, everywhere below as `<dir>`, the printed working directory as `<project>`, and the `base:` hash as `<base>`. If there are uncommitted changes, `<base>` is a snapshot of the project as it is now, user's edits included (`git stash create` stores it without touching the files, the index or the stash list), so the review sees only what Haiku changed. Tell the user in one line that their uncommitted changes are kept out of the review. If the folder isn't a git repo (no `base:` line), say the review will have only Haiku's answer to go on, and offer `do it here`.
 3. Write the **Haiku prompt**. It must be complete, since that session starts cold and sees only this prompt and the project's CLAUDE.md:
    - the user's task, word for word (for a plan chunk: the whole chunk plus the plan's shared rules);
    - what you already found: files, functions, conventions, how to run the tests;
@@ -89,7 +91,7 @@ A skill can't switch this session to Haiku, so in this mode you don't do the tas
 4. Write the **Opus review prompt**:
 
    ```
-   Another session was given the task below and has finished working on it in <project>. It started from commit <starting commit>. Its final answer is in <dir>/haiku-answer.md; if that file is missing, review from the diff alone. Review its work: check its changes against that commit (git status, git diff <starting commit>) and its final answer, against what the task asks. Fix anything that is wrong or missing, then give your own final answer to the task.
+   Another session was given the task below and has finished working on it in <project>. It started from <base>: a commit or, if the user had uncommitted changes, a snapshot that includes them, so those changes aren't its work. Files that were already untracked then are listed in <dir>/untracked-at-start.txt; they aren't its work either. Its final answer is in <dir>/haiku-answer.md; if that file is missing, review from the diff alone. Review its work: check its changes against that starting point (git status, git diff <base>) and its final answer, against what the task asks. Fix anything that is wrong or missing, then give your own final answer to the task.
 
    Task:
    <the user's task, word for word (for a plan chunk: the whole chunk plus the plan's shared rules)>
@@ -210,7 +212,7 @@ mkdir -p ~/.claude/model-router && echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) | $(base
 ```
 
 - `<mode>` is exactly `opus-alone`, `opus+haiku` or `haiku-only`.
-- `<model>` is `inline` for mode 1, `haiku-session` for the mode 3 handoff (`haiku-api` for an API run), `review` for the mode 3 review, and the helper's model (`haiku`, `sonnet` or `opus`) for each helper in mode 2.
+- `<model>` is `inline` for mode 1, `haiku-session` for the mode 3 handoff (`haiku-api` for an API run), `review` for the mode 3 review, and the helper's model (`haiku`, `sonnet` or `opus`, or `pinned` when an agent definition sets it and you couldn't read which) for each helper in mode 2.
 - `<short task description>` matches the Agent call's `description` field word for word.
 - `<reason>` is a few words: `small fix`, `85 pages, group 3 of 16`, `coding task`, `user override`, `escalated: empty result`.
 - Don't use the `|` character inside the description or reason.

@@ -10,7 +10,7 @@ Change the first path to wherever you cloned this repo. The skill itself is the 
 
 ## What it does
 
-Start your prompt with `Use the model-router skill.` and describe the task. Opus picks one of three modes and tells you which:
+Start your prompt with `Use the model-router skill.` and describe the task. Opus picks one of three modes and tells you which. Without that line it loads by itself only for big reading or review jobs (about 3,000 lines or more), not every time Opus spawns a subagent:
 
 - **Mode 1, Opus alone:** small jobs. It just does it.
 - **Mode 2, Opus with Haiku helpers:** big reading or review jobs. It just does it.
@@ -36,7 +36,7 @@ Manual is the default. API key is off until you turn it on.
 
 3. Haiku does the work there. Say yes when it asks to write `haiku-answer.md`. Type `/exit` when it's done.
 4. Go back to the first session and wait. Opus notices Haiku is done and reviews its work by itself (it waits up to 60 minutes).
-5. Commit. Before each mode 3 task the skill asks for a clean project (everything committed), so the review sees only Haiku's changes.
+5. Commit. You don't have to commit before a mode 3 task: if you have uncommitted changes, the skill snapshots them first (`git stash create`, which leaves your files and stash list alone), so the review sees only Haiku's changes.
 
 Using a Haiku chat in the desktop app instead of a terminal? Type `/clear` first if the chat isn't new, then paste the prompt the skill prints.
 

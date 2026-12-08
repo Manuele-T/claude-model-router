@@ -1226,6 +1226,23 @@ Merge costs are whole setup: merge Opus plus that round's helper Haiku. Merge wa
 - **Corrections (labelled):** the judges showed two known errors were wrong: V29 (importadded: `Album.store()` copies `added` to the items) and V58 (subsonicplaylist `-d`: same end state as the doc says). I checked both in the code; claims matched to them count as false in every batch. Before this fix the ratio was 69%, same verdict. New-find IDs were numbered on across batches (W01-W42), not one letter per batch.
 - **Spot checks:** 4 new finds (W05 web 404, W27 duplicates `-k` example, W32 rewrite prefix match, W40 playlist `auto` on remove) and 5 random false verdicts, all held. The command audit found only read-only searches for two installed Python packages outside the clones, and one temporary file in `/tmp`.
 
+## Cache reads and the price proxy (2026-12-08)
+
+Asked for in a GitHub review: how much of each run is cache reads, since that decides how well API prices stand in for subscription usage. Measured from the existing transcripts with `scripts/verify_models.py` (its `cache rd` column), priced with its `PRICES` table. No new runs.
+
+| Runs | Cache reads, share of tokens | Cache reads, share of estimated cost |
+| --- | --- | --- |
+| 85-page docs check, Opus lead + 16 Haiku helpers (v4 C16, 5 runs) | 85-87% | 25-30% |
+| Same check, Opus lead + 16 Opus helpers (v3 O16, 5 runs) | 87-91% | 18-23% |
+| Same check, Opus alone (F, 2 runs) | 98% | 55-60% |
+| 80-page beets check, Opus lead + 16 Haiku helpers (v4 Part 5 C16, 4 runs) | 85-89% | 24-35% |
+| 4 coding tasks, Haiku then Opus review (v4 R, 20 runs) | 86-97% | 16-54% |
+
+- Most tokens are cache reads in every setup, but they're a minority of the API cost, except for Opus alone, where they're more than half.
+- So if subscription usage counts cache reads for less than API prices do, Opus alone's real usage is lower than my cost column says, and the gap to the Haiku-helper setups is smaller than shown. I don't know how the subscription weights them.
+
+Also from the transcripts, on the review's point that splits count only the pages: on the 85-page check (C16 n1-n3) and the beets check (C16 p1-p2), about 73-82% of the lines the helpers read were code, not docs. A typical helper read about 370 doc lines and 1,000-1,700 lines of code. The split rule counts only the docs. (Rough: lines returned by Read and Bash, classed by path.)
+
 ## What I'm working on next
 
 The skill now picks one of three ways to run a task: Opus alone, Opus with Haiku helpers, or a Haiku session followed by one Opus review. A skill can't switch the session itself to Haiku, so for the third one it hands you a ready-to-paste Haiku command (or, with an API key, starts Haiku itself) and reviews the work when Haiku is done.
@@ -1237,5 +1254,7 @@ Next, v5:
 - **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks, bug fixes included, with a retry on a stronger model when the tests fail.
 - **Bigger coding where the pieces depend on each other,** with a written plan, where merging the helpers' work is the hard part.
 - **New models:** when a new Opus ships, I re-run the main setups with fewer runs.
+
+- **From a GitHub review:** a docs check where the code side is much bigger than the pages, to see whether about 400 lines per helper still holds; the 1/4/8/16 split sweep on a second codebase; and a judge that isn't Opus on part of the runs.
 
 Not scheduled yet: **a hand check of the judge**, where I check a sample of the blind verdicts myself, since Opus did the judging.

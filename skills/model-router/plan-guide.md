@@ -29,7 +29,7 @@ A Haiku session starts cold and sees only its prompt, so each piece of work has 
    - Every chunk gets a **Done** check that can be run. If you can't name one, the chunk is too vague: split it or ask the user.
 4. Put shared rules once at the top (project conventions, test command, things never to touch), so each handoff can copy them.
 5. If you're in plan mode, show the plan in this format and stop. After the user approves, save it as `PLAN.md` in the project root (or the path they name).
-6. Tell the user to commit `PLAN.md` before the first chunk, so mode 3's clean-start check passes. Then: `Use the model-router skill. Do chunk 1 of PLAN.md.`
+6. Tell the user to commit `PLAN.md` before the first chunk. Then: `Use the model-router skill. Do chunk 1 of PLAN.md.`
 
 ## How a chunk is run
 
