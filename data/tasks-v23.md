@@ -25,6 +25,14 @@ Nothing had been scored and no answer had been read for content. Manuele decided
 
 The prompts, page groups, arms, order, scoring and rules are unchanged. Tags in the sections below were changed from `s<k>` to `u<k>`; nothing else in them changed except the skill line under Setup and the hashes under Files.
 
+## Change to the order (2026-12-10, labelled, before round 3)
+
+The design allows at most 2 rounds per calendar day, so rounds 3 and 4 would run on 2026-12-11 or later. Manuele isn't available then and asked to run all 4 rounds on 2026-12-10. This was decided after rounds 1 and 2's run reports (cost, helper counts, audit) but before any scoring or reading of answers for content.
+
+- **What it costs:** the 2-rounds-a-day rule exists because Claude Code's behaviour has changed between days (v3 Part 1d), so runs from one day may not represent a setup. With all 16 runs on one day, this part's results speak for that day's Claude Code.
+- **What it doesn't change:** every round still runs all four arms, rotated, so the arms are compared under the same conditions. The rules, prompts and scoring are unchanged.
+- The write-up says all runs ran on one day, and names it as a limit.
+
 ## The task
 
 Task 33 from v1 (`data/tasks-v4.md`), prompt unchanged: check every page in beets' `docs/plugins/` against the code. beets at commit `ab4bdfd` (`~/bench-src/beets`, the copy v1 and v4 Part 5 used). 80 pages, 8,331 lines, about 1.4 times task 43's pages. No planted errors, only real ones.
@@ -65,7 +73,7 @@ Rounds k = 1 to 4, one run of each arm per round, order rotated by one place eac
 - Round 3: C8, C16, C1, C4
 - Round 4: C16, C1, C4, C8
 
-**At most 2 rounds per calendar day,** a round counting on the day it starts (this also keeps the live 16-helper arm to 2 runs a day). So at least 2 days. One run at a time, with `data/private/v23_one_run.sh ARM u<k>` and a short report after each: cost per model, cache-read share, the lead's cost before, while and after the helpers ran, and helper count and models.
+**At most 2 rounds per calendar day,** a round counting on the day it starts (this also keeps the live 16-helper arm to 2 runs a day). So at least 2 days. (Changed for this part: all 4 rounds on 2026-12-10, see the labelled note above.) One run at a time, with `data/private/v23_one_run.sh ARM u<k>` and a short report after each: cost per model, cache-read share, the lead's cost before, while and after the helpers ran, and helper count and models.
 
 **A run counts only if:**
 
