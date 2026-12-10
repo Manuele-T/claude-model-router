@@ -12,6 +12,19 @@ Written 2026-12-10 and committed before any run. The first part of v5.
 
 That's one task on one codebase, and the skill's "about 400 lines per helper" rule leans on it. A GitHub review (issue 1) asked for the sweep on a second codebase, and the reply said it's on the v5 list. **This part asks one question: does the same shape show up on a different docs check, in a different codebase?**
 
+## Change before scoring (2026-12-10, labelled)
+
+After the design was committed (`9c43eee`), the first two runs (C1 `s1`, C4 `s1`) showed a problem with the skill, not with the split. In C1, the single Haiku helper, handed about 8,300 lines, loaded the model-router skill itself: the trigger narrowed after GitHub issue 1 fires on any big reading job, helpers included. It picked mode 1, wrote a routing-log line saying `opus-alone`, and compared config keys with a script instead of reading the pages; its report covered 6 of 80 pages. C4's helpers (about 2,000 lines each) didn't load it.
+
+Nothing had been scored and no answer had been read for content. Manuele decided to fix the skill and restart, so that C1 measures the split rather than the skill misfiring. Changes:
+
+- **Skill** (`SKILL.md`, now `f789578...`): the description adds "never load it inside a subagent (a helper started with the Agent tool)"; a first line tells a subagent to stop and just do its brief; mode 2's helper brief adds "that it does its piece itself and doesn't load any skill". Nothing else in the skill changed.
+- **Tags:** the restart uses `u1`-`u4` (`u5`, `u6` for repeats). The two `s1` runs are kept as a pilot on the old skill, reported in the write-up, not scored or counted.
+- **Runner:** `data/private/v23_one_run.sh` now refuses to start unless `SKILL.md` matches the hash below, and reports how many times helpers called the Skill tool (want 0 in every run).
+- **Side comparison:** C16 now runs a slightly different skill from v4 Part 5's C16, so that comparison is reported with this caveat.
+
+The prompts, page groups, arms, order, scoring and rules are unchanged. Tags in the sections below were changed from `s<k>` to `u<k>`; nothing else in them changed except the skill line under Setup and the hashes under Files.
+
 ## The task
 
 Task 33 from v1 (`data/tasks-v4.md`), prompt unchanged: check every page in beets' `docs/plugins/` against the code. beets at commit `ab4bdfd` (`~/bench-src/beets`, the copy v1 and v4 Part 5 used). 80 pages, 8,331 lines, about 1.4 times task 43's pages. No planted errors, only real ones.
@@ -24,7 +37,7 @@ Four arms, all the existing runner arm `C<N>`, no runner change:
 
 | Arm | What runs | Runs |
 | --- | --- | --- |
-| **C1** | Opus lead with the model-router skill and `use haiku`, exactly 1 Haiku helper for all 80 pages, then the lead checks and merges | 4 (`s1`-`s4`) |
+| **C1** | Opus lead with the model-router skill and `use haiku`, exactly 1 Haiku helper for all 80 pages, then the lead checks and merges | 4 (`u1`-`u4`) |
 | **C4** | The same with exactly 4 Haiku helpers, one per fixed page group | 4 |
 | **C8** | The same with 8 | 4 |
 | **C16** | The same with 16 (the v4 Part 5 baseline, re-run on the same days as the others) | 4 |
@@ -36,11 +49,11 @@ Four arms, all the existing runner arm `C<N>`, no runner change:
 >
 > Task: (the task 33 prompt)
 
-`PRINT_ONLY=1 SRC=~/bench-src/beets TASKS=data/tasks-v4.md SPLITS=data/splits-v23.txt scripts/run_bench.sh 33 C4 s1` prints any arm's exact prompt and flags.
+`PRINT_ONLY=1 SRC=~/bench-src/beets TASKS=data/tasks-v4.md SPLITS=data/splits-v23.txt scripts/run_bench.sh 33 C4 u1` prints any arm's exact prompt and flags.
 
 - **Page groups:** `data/splits-v23.txt`. The 80 pages, sorted by path, cut into N contiguous groups of about equal line count; a page goes to the group holding its middle line. Same method as task 43's split; the script that made this file reproduces every N in `data/splits-v15.txt` (1, 3, 4, 8, 16) and `data/splits-v22.txt` (16) exactly. Group sizes: 8,331 lines for N = 1, 2,041 to 2,142 for N = 4, 934 to 1,107 for N = 8, 240 to 768 for N = 16. N = 16 is identical to v4 Part 5's groups, and C16 builds a byte-identical prompt to v4 Part 5's C16 (checked).
 - **Lines per helper:** about 8,331, 2,083, 1,041 and 521. The skill's own rule (total ÷ 400, at most 16) would pick 16 here.
-- **Skill:** the current skill (`ce3f5dd`, after the issue 1 fixes), so these are "new skill" runs. The prompt names the skill, so the narrower trigger doesn't matter here.
+- **Skill:** the current skill (`ce3f5dd`, after the issue 1 fixes, plus the subagent fix in the labelled change above), so these are "new skill" runs. The prompt names the skill, so the narrower trigger doesn't matter here.
 - Every run: headless, Opus lead, medium effort, `--permission-mode auto`, fresh clone, Claude Code version recorded.
 
 ## Order
@@ -52,14 +65,14 @@ Rounds k = 1 to 4, one run of each arm per round, order rotated by one place eac
 - Round 3: C8, C16, C1, C4
 - Round 4: C16, C1, C4, C8
 
-**At most 2 rounds per calendar day,** a round counting on the day it starts (this also keeps the live 16-helper arm to 2 runs a day). So at least 2 days. One run at a time, with `data/private/v23_one_run.sh ARM s<k>` and a short report after each: cost per model, cache-read share, the lead's cost before, while and after the helpers ran, and helper count and models.
+**At most 2 rounds per calendar day,** a round counting on the day it starts (this also keeps the live 16-helper arm to 2 runs a day). So at least 2 days. One run at a time, with `data/private/v23_one_run.sh ARM u<k>` and a short report after each: cost per model, cache-read share, the lead's cost before, while and after the helpers ran, and helper count and models.
 
 **A run counts only if:**
 
 - It used exactly N subagents, all on Haiku, with no mismatches or fallbacks (checker), and
 - its final answer is the whole report, not an addendum (checked by length and structure before judging, as in v3 Part 3).
 
-A run that misses is set aside (files moved to `data/runs/dead/`) and the round's run is repeated under the next free tag (`s5`, then `s6`). If 2 runs of one arm miss, stop and ask. A run that hits the usage limit is set aside and re-run under the same rules.
+A run that misses is set aside (files moved to `data/runs/dead/`) and the round's run is repeated under the next free tag (`u5`, then `u6`). If 2 runs of one arm miss, stop and ask. A run that hits the usage limit is set aside and re-run under the same rules.
 
 ## How runs are scored
 
@@ -130,10 +143,12 @@ Time: about 25 minutes per round, 2 days at least.
 ```
 92210ba02109ea067520599eff28632d8c7049736fab5871bb79fcc7fb49a7f1  scripts/run_bench.sh
 6a6640f375b4b4ebc99d3e947bab1be8614062466b4320903f47e90fa7410117  data/splits-v23.txt
-3c6460b4bf9bbe32356baf218c76be76490fb6df7a773e996fc184499901c21c  data/private/v23_one_run.sh
+41785888aeb0a4c581bbe04408198bf73ce69f50cc625a800ce00d1be9be91e9  data/private/v23_one_run.sh
 61c29ef5cfe6c2425226a53ef838ffb7c96f16df1e5479d0f93b11249c090042  data/private/scripts/v23_make_splits.py
 7c75078d4b19e63a8d9a09971fd45c5db20286c9ae5521c17d7a63191455d41d  data/ground-truth/t33-real.md
-0182819511b2d1f45a925ff15e45a3894d069989394a457329a24ab910d1dbfd  skills/model-router/SKILL.md
+f7895785176dfc67d9eb6a1bf9bae30a5528b2a5820253ce807d686e9f81a9e5  skills/model-router/SKILL.md
 ```
+
+Hashes as of the labelled change (2026-12-10). At commit `9c43eee` they were `3c6460b4...` for `v23_one_run.sh` and `01828195...` for `SKILL.md`.
 
 `t33-real.md` holds the 61 errors from v1; v4 Part 5's 42 new finds and its two corrections are kept in that part's private judge key, and both are used as the starting list here.

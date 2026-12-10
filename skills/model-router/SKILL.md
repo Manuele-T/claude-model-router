@@ -1,9 +1,11 @@
 ---
 name: model-router
-description: Pick how to run a task, Opus alone, Opus with Haiku helpers, or a separate Haiku session followed by one Opus review (for that mode it hands the user a ready-to-paste Haiku command, or with `haiku api` on an API key starts Haiku itself, then reviews Haiku's work when it's done), and log the choice. Use when the user asks for it (`Use the model-router skill`, `use haiku`, `haiku only`, `haiku api`, `Follow <handoff folder>/review-prompt.md`, a coding plan to run in chunks), or at the start of a big reading or review job whose result is a report, not a code change (checking docs against code, auditing many files, summarising a whole package: more than about 3,000 lines to read). Don't load it just because you're about to spawn an Agent.
+description: Pick how to run a task, Opus alone, Opus with Haiku helpers, or a separate Haiku session followed by one Opus review (for that mode it hands the user a ready-to-paste Haiku command, or with `haiku api` on an API key starts Haiku itself, then reviews Haiku's work when it's done), and log the choice. Use when the user asks for it (`Use the model-router skill`, `use haiku`, `haiku only`, `haiku api`, `Follow <handoff folder>/review-prompt.md`, a coding plan to run in chunks), or at the start of a big reading or review job whose result is a report, not a code change (checking docs against code, auditing many files, summarising a whole package: more than about 3,000 lines to read). Don't load it just because you're about to spawn an Agent, and never load it inside a subagent (a helper started with the Agent tool).
 ---
 
 # Model Router
+
+**If you're a subagent (a helper started with the Agent tool), stop here: don't follow this skill and don't log anything. Just do your brief.**
 
 You are Opus. Before doing the task, pick one of three modes, say which one and why in one line, log it, then follow that mode. These rules come from benchmark runs (v1 to v3 in this skill's repo), not from guesses about which model is "good enough".
 
@@ -58,7 +60,8 @@ You plan, split, brief and merge. Haiku helpers do the reading. Delegation is ex
 - its exact files or pages, and nothing else to read beyond what it must check against;
 - what to check or do, and what you already know (paths, names, facts you found), so it doesn't re-read what you read;
 - the exact format to return (for a review: file, line, the claim, what the code says, where in the code);
-- for reading jobs: report only, change nothing.
+- for reading jobs: report only, change nothing;
+- that it does its piece itself and doesn't load any skill.
 
 Start independent helpers in parallel, several Agent calls in one message.
 

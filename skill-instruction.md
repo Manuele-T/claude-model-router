@@ -10,7 +10,7 @@ Change the first path to wherever you cloned this repo. The skill itself is the 
 
 ## What it does
 
-Start your prompt with `Use the model-router skill.` and describe the task. Opus picks one of three modes and tells you which. Without that line it loads by itself only for big reading or review jobs (about 3,000 lines or more), not every time Opus spawns a subagent:
+Start your prompt with `Use the model-router skill.` and describe the task. Opus picks one of three modes and tells you which. Without that line it loads by itself only for big reading or review jobs (about 3,000 lines or more), not every time Opus spawns a subagent, and never inside a helper:
 
 - **Mode 1, Opus alone:** small jobs. It just does it.
 - **Mode 2, Opus with Haiku helpers:** big reading or review jobs. It just does it.
