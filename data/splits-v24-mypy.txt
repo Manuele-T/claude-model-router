@@ -1,0 +1,27 @@
+# Groups for v5 Part 2 (data/tasks-v24.md), mypy. Format: N<TAB>group<TAB>entry. 3 pages, 2294 lines, cut at page or section starts nearest to equal line counts (data/private/scripts/v24_make_splits.py).
+6	1	docs/source/error_code_list.rst lines 1-368
+6	2	docs/source/error_code_list.rst lines 369-762
+6	3	docs/source/error_code_list.rst lines 763-1153
+6	4	docs/source/error_code_list.rst lines 1154-1417
+6	4	docs/source/error_code_list2.rst lines 1-114
+6	5	docs/source/error_code_list2.rst lines 115-494
+6	6	docs/source/error_code_list2.rst lines 495-707
+6	6	docs/source/error_codes.rst
+16	1	docs/source/error_code_list.rst lines 1-150
+16	2	docs/source/error_code_list.rst lines 151-284
+16	3	docs/source/error_code_list.rst lines 285-432
+16	4	docs/source/error_code_list.rst lines 433-574
+16	5	docs/source/error_code_list.rst lines 575-714
+16	6	docs/source/error_code_list.rst lines 715-856
+16	7	docs/source/error_code_list.rst lines 857-999
+16	8	docs/source/error_code_list.rst lines 1000-1153
+16	9	docs/source/error_code_list.rst lines 1154-1289
+16	10	docs/source/error_code_list.rst lines 1290-1417
+16	10	docs/source/error_code_list2.rst lines 1-17
+16	11	docs/source/error_code_list2.rst lines 18-161
+16	12	docs/source/error_code_list2.rst lines 162-302
+16	13	docs/source/error_code_list2.rst lines 303-447
+16	14	docs/source/error_code_list2.rst lines 448-585
+16	15	docs/source/error_code_list2.rst lines 586-707
+16	15	docs/source/error_codes.rst lines 1-21
+16	16	docs/source/error_codes.rst lines 22-170
