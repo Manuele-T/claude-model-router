@@ -1226,6 +1226,46 @@ Merge costs are whole setup: merge Opus plus that round's helper Haiku. Merge wa
 - **Corrections (labelled):** the judges showed two known errors were wrong: V29 (importadded: `Album.store()` copies `added` to the items) and V58 (subsonicplaylist `-d`: same end state as the doc says). I checked both in the code; claims matched to them count as false in every batch. Before this fix the ratio was 69%, same verdict. New-find IDs were numbered on across batches (W01-W42), not one letter per batch.
 - **Spot checks:** 4 new finds (W05 web 404, W27 duplicates `-k` example, W32 rewrite prefix match, W40 playlist `auto` on remove) and 5 random false verdicts, all held. The command audit found only read-only searches for two installed Python packages outside the clones, and one temporary file in `/tmp`.
 
+## v5, Part 1: the split sweep on a second codebase (task 33, beets; 2026-12-10)
+
+Design in `data/tasks-v23.md`, committed before any run (`9c43eee`; labelled changes in `ddf96f1` and `48f59a9`). Task 33 (beets `docs/plugins/`, 80 pages, 8,331 lines, beets at `ab4bdfd`), page groups in `data/splits-v23.txt` (N = 1, 4, 8, 16; N = 16 is the same as `splits-v22.txt`). Arms **C1, C4, C8, C16**: Opus lead, skill, `use haiku`, exactly N Haiku helpers on the fixed groups. 4 rounds `u1`-`u4`, rotated, all on 2026-12-10 (labelled change), Claude Code 2.1.331. 16 runs counted: exact helper counts, all Haiku, 0 mismatches or fallbacks, 0 helper `Skill` calls, whole reports. Set aside: the pilot `s1` (C1 $0.95, C4 $1.12, a helper loaded the skill; fixed in `ddf96f1`) and C16 `u4` (usage limit, $0.72, re-run as `u5`). Scored blind, one batch of 4 answers per round, starting from v4 Part 5's final list (101 errors, V29 and V58 left out), new finds Y01-Y08; 488 claims; judging $5.10.
+
+| Run | Real | Strict | False | Claims | Cost (Opus / Haiku, of which past 100k) | Wall time |
+| --- | --- | --- | --- | --- | --- | --- |
+| C1 u1 | 11 | 8 | 0 | 11 | $1.14 ($0.80 / $0.34, $0.30) | 5.2 min |
+| C1 u2 | 22 | 11 | 0 | 22 | $1.62 ($0.48 / $1.14, $1.10) | 9.1 min |
+| C1 u3 | 23 | 13 | 0 | 23 | $1.22 ($0.48 / $0.74, $0.72) | 6.0 min |
+| C1 u4 | 9 | 9 | 0 | 9 | $1.19 ($0.52 / $0.67, $0.64) | 5.7 min |
+| C4 u1 | 22 | 15 | 1 | 23 | $1.44 ($0.86 / $0.58, $0.46) | 4.2 min |
+| C4 u2 | 24 | 14 | 3 | 27 | $1.44 ($0.81 / $0.63, $0.49) | 4.0 min |
+| C4 u3 | 16 | 11 | 1 | 17 | $1.29 ($0.76 / $0.53, $0.38) | 3.8 min |
+| C4 u4 | 27 | 17 | 0 | 27 | $2.00 ($0.91 / $1.09, $0.98) | 4.6 min |
+| C8 u1 | 30 | 19 | 0 | 30 | $1.59 ($1.13 / $0.46, $0.27) | 3.7 min |
+| C8 u2 | 36 | 22 | 1 | 37 | $1.56 ($1.15 / $0.41, $0.19) | 3.9 min |
+| C8 u3 | 29 | 21 | 1 | 30 | $1.41 ($0.92 / $0.49, $0.26) | 3.5 min |
+| C8 u4 | 40 | 25 | 2 | 42 | $1.41 ($1.00 / $0.41, $0.20) | 3.8 min |
+| C16 u1 | 45 | 34 | 3 | 48 | $1.85 ($1.43 / $0.42, $0.04) | 4.3 min |
+| C16 u2 | 45 | 29 | 5 | 50 | $1.54 ($1.23 / $0.31, $0.00) | 3.5 min |
+| C16 u3 | 44 | 25 | 4 | 49 | $1.69 ($1.40 / $0.29, $0.01) | 3.7 min |
+| C16 u5 | 39 | 29 | 4 | 43 | $1.68 ($1.32 / $0.36, $0.03) | 4.0 min |
+
+| Mean per run | Real (worst-best) | Strict | False | Cost (cheapest-dearest) | Real per $ | Wall time |
+| --- | --- | --- | --- | --- | --- | --- |
+| C1 | 16.2 (9-23) | 10.2 | 0.0 | $1.29 (Opus $0.57, Haiku $0.72), $1.14-1.62 | 12.6 | 6.5 min |
+| C4 | 22.2 (16-27) | 14.2 | 1.2 | $1.54 (Opus $0.83, Haiku $0.71), $1.29-2.00 | 14.4 | 4.2 min |
+| C8 | 33.8 (29-40) | 21.8 | 1.0 | $1.49 (Opus $1.05, Haiku $0.44), $1.41-1.59 | 22.6 | 3.7 min |
+| **C16** | **43.2 (39-45)** | **29.2** | **4.0** | **$1.69 (Opus $1.34, Haiku $0.34), $1.54-1.85** | **25.6** | **3.9 min** |
+
+- **Decision rules** (fixed in the design): 1. C16 real errors at least 1.5 times C1's: **holds** (2.66 times). 2. Best value, with a 10% tie to more real errors: **holds**, C16 (25.6 per $; C8 22.6, 12% behind). **Verdict: the sweep repeats on a second codebase.** No skill change.
+- **Reference, task 43 (v3):** C16 was 4.3 times C1; false claims 0.2, 3.2, 2.8, 10.0 for N = 1, 4, 8, 16.
+- **Distinct real errors found by any run of each arm:** C1 29, C4 38, C8 58, C16 73; 79 of the 108 on the final list across all 16 runs.
+- **Haiku cost past the 100k price step:** C1 96%, C4 82%, C8 52%, C16 6%.
+- **Lead cost by phase** (Opus, mean before / while / after helpers): C1 $0.20 / $0.00 / $0.37; C4 $0.28 / $0.39 / $0.18; C8 $0.31 / $0.54 / $0.20; C16 $0.38 / $0.66 / $0.31. **Cache reads:** 84-98% of tokens; 44-63% of estimated cost with C1, 41-50% C4, 32-37% C8, 21-32% C16.
+- **Next to v4 Part 5's live C16** (`p1`-`p4`, 2026-12-08, scored then on a smaller list): 45.8 real, 5.0 false, $1.84. **v1 Opus alone (A), context only:** 41 and 33 of the 61 then known.
+- **Corrections (labelled):** Y03 (importadded: only `album.added` set) is V29 again, not an error (`Album.store()` copies `added` to the items); it counts as false, and from batch 2 on known.md ended with a "checked and not errors" table. Batch 2 marked "mbsync looks albums up by the album's `data_source` first" false; batch 4 listed the same line as Y08 and the code agrees, so it counts as Y08 (C4 22.0 to 22.2, no rule changes).
+- **Spot checks:** all new finds (Y01, Y02, Y04-Y08 hold; all but Y02 borderline) and every false verdict (mostly omission claims, plus V29 and V58). C1 helpers skimmed with scripts; in `u1` the helper skipped about 25 pages and the lead redid them. Command audit: read-only `find` and package lookups, one read in another beets clone, one helper ran beets with a throwaway `BEETSDIR` in its scratchpad, a few temporary files (removed).
+- **Cost:** $24.07 for 16 runs (Opus $15.20, Haiku $8.87); $26.86 with the pilot and the limit run.
+
 ## Cache reads and the price proxy (2026-12-08)
 
 Asked for in a GitHub review: how much of each run is cache reads, since that decides how well API prices stand in for subscription usage. Measured from the existing transcripts with `scripts/verify_models.py` (its `cache rd` column), priced with its `PRICES` table. No new runs.
@@ -1257,6 +1297,6 @@ Next, v5:
 - **Bigger coding where the pieces depend on each other,** with a written plan, where merging the helpers' work is the hard part.
 - **New models:** when a new Opus ships, I re-run the main setups with fewer runs.
 
-- **From a GitHub review:** a docs check where the code side is much bigger than the pages, to see whether about 400 lines per helper still holds; the 1/4/8/16 split sweep on a second codebase; and a judge that isn't Opus on part of the runs.
+- **From a GitHub review:** a docs check where the code side is much bigger than the pages, to see whether about 400 lines per helper still holds (next). The 1/4/8/16 split sweep on a second codebase is done (v5 Part 1, above). A judge that isn't Opus was considered and set aside for now.
 
 Not scheduled yet: **a hand check of the judge**, where I check a sample of the blind verdicts myself, since Opus did the judging.

@@ -1,6 +1,6 @@
 # v4.0 results and discussion (Parts 1 to 5)
 
-[Back to the README](../README.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md)
+[Back to the README](../README.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md) · [v5.0 results](v5-results.md)
 
 v4 Part 1 goes back to the 85-page docs check from v3, where 16 Haiku helpers with an Opus lead did best. It asks three questions people raised on Reddit. The design, the wording and the decision rules were committed before any run ([`data/tasks-v16.md`](../data/tasks-v16.md)).
 

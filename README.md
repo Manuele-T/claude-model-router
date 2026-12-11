@@ -2,7 +2,7 @@
 
 Does delegating work to cheaper models actually save money?
 
-**Short answer: it depends on the job.** On big reviews, yes, a lot: Opus with 16 Haiku helpers found more than twice the errors Opus alone found, for 40% of the cost. On coding, Haiku plus one Opus review cost 61% less than Opus alone, with every hidden test passing. On small jobs, Opus alone is often cheaper and better.
+**Short answer: it depends on the job.** On big reviews, yes, a lot: Opus with 16 Haiku helpers found more than twice the errors Opus alone found, for 40% of the cost, and splitting the work into small pieces paid off again on a second codebase. On coding, Haiku plus one Opus review cost 61% less than Opus alone, with every hidden test passing. On small jobs, Opus alone is often cheaper and better.
 
 This repo is an experiment to find out. It has two parts:
 
@@ -65,8 +65,6 @@ This repo is an experiment to find out. It has two parts:
 
 v4 tested ideas people suggested on Reddit, one part at a time, each designed and committed before any run. **All five parts are done.**
 
-Next, v5: does the skill pick right on fresh tasks, bigger coding where the pieces depend on each other, and re-runs when a new Opus ships.
-
 **Part 1: a check step, no Opus at all, and lean helpers.** Three ideas tested on the same 85-page docs check with 16 Haiku helpers. 30 runs, 5 per setup, scored blind, with the decision rules fixed before any run.
 
 - **A check step didn't pay.** 16 verifiers re-checking every claim found a few more real errors (+8% with Haiku, +14% with Opus), but false claims didn't drop, and it cost 46% more with Haiku verifiers and 4.3 times as much with Opus ones.
@@ -125,6 +123,26 @@ Next, v5: does the skill pick right on fresh tasks, bigger coding where the piec
 
 **[Read the v4.0 results and discussion](docs/v4-results.md)**
 
+### v5: does it hold up elsewhere?
+
+v5 checks earlier results on new ground, one part at a time, each designed and committed before any run.
+
+**Part 1: the split sweep on a second codebase.** v3's 1/4/8/16-helper sweep, run again on beets' 80 plugin doc pages instead of buildbot's. 16 runs, 4 per setup, scored blind, with the rules fixed before any run.
+
+- **It repeated.** 16 Haiku helpers found 43 real errors per run against 16 for 1 helper (2.7 times), for $1.69 (Opus $1.34, Haiku $0.34) against $1.29 (Opus $0.57, Haiku $0.72).
+- **16 was the best value again:** 26 real errors per dollar, against 23 for 8 helpers and 13 for 1. Finds rose with every step up, and the worst 16-helper run beat the best 1-helper run.
+- **The gain was smaller than on buildbot** (4.3 times there), and false claims rose with 16 helpers: 4 per run against 0-1.2.
+- **Small pieces keep Haiku cheap:** with 1 helper, almost all of its cost was past the 100k-token price step; with 16, almost none.
+- **It also found a skill bug:** a Haiku helper loaded my skill itself. Fixed before any run was scored.
+
+<p align="center">
+  <img src="charts/v5-split-beets.png" alt="80-page plugin docs check on beets, v5 Part 1, mean per run over 4 runs, an Opus lead with a fixed split. 1 Haiku helper: 16 real errors, range 9-23, 0 false claims, $1.29 (Opus $0.57 + Haiku $0.72), about 7 minutes. 4 Haiku helpers: 22, range 16-27, 1.2 false claims, $1.54 (Opus $0.83 + Haiku $0.71), about 4 minutes. 8 Haiku helpers: 34, range 29-40, 1.0 false claims, $1.49 (Opus $1.05 + Haiku $0.44), about 4 minutes. 16 Haiku helpers: 43, range 39-45, 4.0 false claims, $1.69 (Opus $1.34 + Haiku $0.34), about 4 minutes" width="800">
+</p>
+
+Next: a docs check where the code is much bigger than the pages, bigger coding where the pieces depend on each other, and whether the skill picks right on fresh tasks.
+
+**[Read the v5.0 results and discussion](docs/v5-results.md)**
+
 ## What I'd use today
 
 | What you're doing | What I'd use | Why |
@@ -132,7 +150,7 @@ Next, v5: does the skill pick right on fresh tasks, bigger coding where the piec
 | A small, testable coding task you'll review yourself | **Haiku alone** | 1-12% of Opus alone's cost on five harder coding tasks, with working code in every run, in about 60% of the time |
 | Coding where care matters | **Opus delegating to Haiku** | 28% cheaper than Opus alone on those tasks, and Opus reviews the work, but a few minutes slower |
 | Coding where care matters, at a lower cost | **Haiku, then one Opus review** | 61% cheaper than Opus alone on four buildbot tasks, and the review caught most of what Haiku left out; a little less reliable than Opus delegating to Haiku, and about 40% slower |
-| A big review or audit | **Opus with many Haiku helpers, one small piece each** | On an 85-page docs check, 16 Haiku helpers found more than twice what Opus alone found, for 40% of the cost, and as much as 16 Opus helpers for a fifth of theirs |
+| A big review or audit | **Opus with many Haiku helpers, one small piece each** | On an 85-page docs check, 16 Haiku helpers found more than twice what Opus alone found, for 40% of the cost, and as much as 16 Opus helpers for a fifth of theirs. On a second codebase, 16 helpers were again the best value |
 | A big review on a budget | **A Haiku session with many Haiku helpers and Haiku verifiers** | On the same docs check, it found about 90% of what Opus with 16 Haiku helpers found, with about the same false claims, for about a quarter of the cost. It passed my rule by a hair, and you have to start the Haiku session yourself |
 | Reviewing code, or anything where every case has to be covered | **Keep Opus involved** | Found all 3 planted bugs in every review run, where Haiku alone found 2 of 3 both times |
 

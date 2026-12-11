@@ -699,6 +699,31 @@ CHARTS = {
          "<b>Cost split:</b> blue is Opus, green is Haiku."],
         [],
         "Costs are API list prices, a proxy for subscription usage · Percentages compare with the live baseline · One task, 4 runs per setup", EXPL), 2350),
+    "v5-split-beets": (page(
+        "Splitting a big review, second codebase: more helpers still win",
+        "beets 80-page plugin docs check, v5 Part 1 · estimated API cost per run, split by model · 4 runs each",
+        [section("Fixed split, Opus lead", "Opus checks and merges the helpers' findings", [
+            {"name": "1 Haiku helper", "models": "Opus + 1 Haiku", "small": "reads all 80 pages", "kind": "haiku", "time": 6.5,
+             "cost": 1.29, "split": [("opus", 0.57), ("haiku", 0.72)],
+             "quality": ["Real errors: 16 per run", "Range 9-23 · false claims 0"]},
+            {"name": "4 Haiku helpers", "models": "Opus + 4 Haiku", "small": "~20 pages each", "kind": "haiku", "time": 4.2,
+             "cost": 1.54, "split": [("opus", 0.83), ("haiku", 0.71)], "delta": "+19%",
+             "quality": ["Real errors: 22 per run", "Range 16-27 · false claims 1.2"]},
+            {"name": "8 Haiku helpers", "models": "Opus + 8 Haiku", "small": "~10 pages each", "kind": "haiku", "time": 3.7,
+             "cost": 1.49, "split": [("opus", 1.05), ("haiku", 0.44)], "delta": "+16%",
+             "quality": ["Real errors: 34 per run", "Range 29-40 · false claims 1.0"]},
+            {"name": "16 Haiku helpers", "models": "Opus + 16 Haiku", "small": "~5 pages each", "kind": "haiku", "time": 3.9,
+             "cost": 1.69, "split": [("opus", 1.34), ("haiku", 0.34)], "delta": "+31%",
+             "quality": ["Real errors: 43 per run", "Range 39-45 · false claims 4.0"]},
+         ], base="1 helper", scale=120, quality_label="Real errors ↑ · false claims ↓")],
+        ["<b>Doc check:</b> read beets' 80 plugin documentation pages and list where they disagree with the code, such as a wrong default value. Only real errors, nothing planted.",
+         "<b>Fixed split:</b> the pages are cut into groups of about equal size, the same groups in every run, and Opus is told to use exactly one helper per group, then check and merge their findings. Every counted run used exactly the helpers asked for.",
+         "<b>Real errors:</b> mean per run, judged blind claim by claim against the code, out of a list of 108 known errors. Higher is better. <b>False claims:</b> errors a run reported that the blind check showed were wrong. Lower is better.",
+         "<b>What it shows:</b> the same shape as on buildbot in v3. 16 helpers found 2.7 times what 1 helper found, for 31% more money, and the most real errors per dollar (26 against 23 for 8 helpers).",
+         "<b>Cost split:</b> each bar shows what went to each model. Blue is Opus, green is Haiku. Past 100k tokens per request Haiku costs 5 times more, which is almost all the Haiku cost with 1 helper and very little with 16.",
+         "<b>Wall time:</b> minutes from a run's first step to its last, from the transcripts, as a mean of 4 runs. All 16 runs ran on one day."],
+        [],
+        "Costs are API list prices, a proxy for subscription usage · Percentages compare with 1 helper · One task, 4 runs per setup", EXPL), 2680),
 }
 
 
