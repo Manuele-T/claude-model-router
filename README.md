@@ -9,6 +9,48 @@ This repo is an experiment to find out. It has two parts:
 - **A Claude Code skill** (`skills/model-router/SKILL.md`) that picks one of three ways to run a task (Opus alone, Opus with Haiku helpers, or a Haiku session then one Opus review) and logs every choice.
 - **A Python checker** (`scripts/verify_models.py`) that reads Claude Code's own transcripts to prove which model actually ran and how many tokens each one used.
 
+## Check your own transcripts
+
+You don't need the skill for this. The checker works on any Claude Code sessions on your machine, read-only, with plain Python 3.8+ and nothing to install:
+
+```bash
+python3 scripts/verify_models.py                       # every session
+python3 scripts/verify_models.py --since 2026-12-01    # sessions from this date on (UTC)
+python3 scripts/verify_models.py --project myrepo      # transcript paths containing this text
+python3 scripts/verify_models.py --csv subagents.csv   # also one row per subagent
+```
+
+It tells you:
+
+- **Which model actually ran.** For every subagent, the model Opus asked for against the model in the subagent's own transcript. Mismatches (asked for Haiku, got Opus) and fallbacks (switched model mid-run) are flagged.
+- **Tokens and estimated cost per model,** compared with the same tokens all on Opus. Haiku requests past 100k tokens get their own line, because they cost more.
+- **Where the money goes:** the cache-read share of tokens and cost, and for sessions with subagents, the lead's cost before, while and after the helpers ran.
+
+Here's one of my runs, an Opus lead with 16 Haiku helpers on a docs check:
+
+```
+=== Routing check ===
+Subagents found: 16   mismatches: 0   fallbacks: 0   could not pair with an Agent call: 0
+
+=== Tokens by model (all sessions in scope) ===
+model        calls       input      output     cache rd    cache wr    est. $
+haiku          204         408     259,989   12,515,951     997,801      0.38
+haiku>100k       3           6       6,596      300,460       8,385      0.04
+opus            25          56      21,596    2,243,852     110,064      1.43
+
+Estimated cost as routed:       $1.85
+Same tokens if all ran on Opus: $14.36
+
+Cache reads: 91% of tokens, 32% of estimated cost
+
+Lead cost by phase (sessions with subagents):
+  before helpers     $0.35 (opus $0.35)
+  while helpers ran  $0.69 (opus $0.69)
+  after helpers      $0.39 (opus $0.39)
+```
+
+Costs are API list prices, used as a stand-in for subscription usage, not a bill. If you see "everything ran on Opus", check that `CLAUDE_CODE_SUBAGENT_MODEL` isn't set: it silently overrides every subagent's model.
+
 ## The experiments
 
 ### v1: reading code
@@ -76,6 +118,8 @@ v4 tested ideas people suggested on Reddit, one part at a time, each designed an
   <img src="charts/v4-part1.png" alt="85-page docs check on buildbot, v4 Part 1, mean per run over 5 runs, 16 Haiku helpers in every setup. Baseline, Opus merges: 85 real errors, 5.4 false claims, $1.88 (Opus $1.50 + Haiku $0.38), about 4 minutes. Plus 16 Haiku checkers: 92, 6.4, $2.74 (Opus $2.29 + Haiku $0.45), about 7 minutes. Plus 16 Opus checkers: 97, 6.2, $8.05 (Opus $7.69 + Haiku $0.36), about 7 minutes. Lean helpers: 93, 8.4, $1.65 (Opus $1.40 + Haiku $0.25), about 4 minutes. Haiku only: 82, 9.4, $0.32, about 3 minutes. Haiku only plus Haiku checkers: 77, 6.4, $0.49, about 4 minutes" width="800">
 </p>
 
+Details: [Part 1](docs/v4-results.md)
+
 **Parts 1b to 2: how the merge is worded, and who does it.** Part 1 showed the Opus merge drops about a fifth of the real errors the helpers found. So I re-ran the merge alone on the saved helper reports of the 5 baseline runs, with different wordings and mergers. 30 runs, then 5 live runs of the best merge, scored blind.
 
 - **Without a filter instruction, the merge kept nearly everything:** Opus with the baseline's wording kept 107 real errors per run, all the reports hold on their own (106), and cut false claims only from 15 to 9.4. A gentler wording ("keep every claim you can't disprove") made it worse: 13.2 false claims. Haiku with that wording didn't filter at all.
@@ -89,6 +133,8 @@ v4 tested ideas people suggested on Reddit, one part at a time, each designed an
   <img src="charts/v4-merge-options.png" alt="85-page docs check on buildbot, v4 Parts 1 to 2, which merge to use, mean of 5 runs, all with the skill's sentence: drop what you can't confirm. Live baseline, the Opus lead merges as it goes: 85 real errors, 5.4 false claims, $1.88 (Opus $1.50 + Haiku $0.38), about 4 minutes. Fresh Opus merge on saved reports: 99 real errors, 1.4 false claims, $2.53 (Opus $2.15 + Haiku $0.38), about 4 minutes. Haiku merge at medium effort: 93, 6.6, $0.68, about 5 minutes. Haiku merge at xhigh effort: 108, 8.4, $1.59, about 11 minutes. Live, fresh Opus merge in one run: 101, 3.2, $4.91 (Opus $4.50 + Haiku $0.41), about 11 minutes" width="800">
 </p>
 
+Details: [Part 1b](docs/v4-results.md#part-1b-a-gentler-merge), [Part 1c](docs/v4-results.md#part-1c-the-skills-merge-sentence), [Part 1d](docs/v4-results.md#part-1d-can-haiku-do-that-merge), [Part 2](docs/v4-results.md#part-2-the-fresh-opus-merge-live)
+
 **Part 3: a small Opus team instead of a Haiku swarm.** Someone on Reddit argued that one Opus lead with 2-3 Opus helpers at lower effort would beat a Haiku swarm on cleanup. I tested an Opus lead with 3 Opus helpers at low effort, 5 runs, scored blind.
 
 - **Right about cleanup:** 0.4 false claims per run, the cleanest list so far, against the Haiku swarm's 5.4.
@@ -98,6 +144,8 @@ v4 tested ideas people suggested on Reddit, one part at a time, each designed an
 <p align="center">
   <img src="charts/v4-opus-team.png" alt="85-page docs check on buildbot, v4 Part 3, an idea from Reddit, mean of 5 runs. 16 Haiku helpers, live baseline: 85 real errors, 5.4 false claims, $1.88 (Opus $1.50 + Haiku $0.38), about 4 minutes. 16 Haiku helpers plus a fresh Opus merge on saved reports: 99, 1.4, $2.53 (Opus $2.15 + Haiku $0.38), about 4 minutes. Small Opus team, Opus lead with 3 Opus helpers at low effort: 33, 0.4, $3.59 (lead $0.70 + helpers $2.89), about 3 minutes. Opus alone, 2 earlier runs re-scored: 37 and 40, $4.11, about 7 minutes" width="800">
 </p>
+
+Details: [Part 3](docs/v4-results.md#part-3-a-small-opus-team-instead-of-a-haiku-swarm)
 
 **Part 4: a Haiku review loop.** Someone on Reddit asked whether a few rounds of Haiku reviewing Haiku would cut what the one Opus review has to fix. On v3's four coding tasks, I added 2 Haiku reviews before the Opus review and re-ran v3's setup alongside it, 5 runs per task each, 40 runs, scored blind.
 
@@ -111,6 +159,8 @@ v4 tested ideas people suggested on Reddit, one part at a time, each designed an
   <img src="charts/v4-review-loop.png" alt="4 buildbot coding tasks, v4 Part 4, 5 runs per task, mean per round of the four tasks. Haiku, then Opus review: care points 26 of 30, every hidden test passing in 13 of 15 runs, $1.30 (Haiku $0.33 + Opus $0.97), about 15 minutes. Plus 2 Haiku reviews before the Opus review: care points 24 of 30, 11 of 15 runs passing, $1.06 (Haiku $0.22 + Opus $0.85), about 36 minutes" width="800">
 </p>
 
+Details: [Part 4](docs/v4-results.md#part-4-a-haiku-review-loop-before-the-opus-review)
+
 **Part 5: the merge sentence on a second task.** On the buildbot review, "drop what you can't confirm" cut false claims from 9.4 to 1.4 per run. I checked it on a different docs check: beets' 80 plugin pages, 16 Haiku helpers, then the same saved reports merged by Opus with and without the sentence. 4 rounds, 12 runs, scored blind.
 
 - **It didn't carry over.** False claims fell from 8.0 to 5.8 per run (28%, against 85% on buildbot), with 92% of the real errors kept and fewer false claims in 3 of 4 report sets. My rule needed at least half gone.
@@ -120,6 +170,8 @@ v4 tested ideas people suggested on Reddit, one part at a time, each designed an
 <p align="center">
   <img src="charts/v4-merge-task33.png" alt="80-page plugin docs check on beets, v4 Part 5, the same 16 saved Haiku helper reports per run merged again, mean over 4 runs. Live baseline, the Opus lead merges as it goes: 46 real errors, 5.0 false claims, $1.84 (Opus $1.46 + Haiku $0.38). Opus plus the skill's sentence, drop what you can't confirm: 49, 5.8, $2.33 (Opus $1.95 + Haiku $0.38). Opus, same wording without that sentence: 53, 8.0, $2.20 (Opus $1.81 + Haiku $0.38). No merge: 54, 15.5, $0.38" width="800">
 </p>
+
+Details: [Part 5](docs/v4-results.md#part-5-the-merge-sentence-on-a-second-task)
 
 **[Read the v4.0 results and discussion](docs/v4-results.md)**
 
@@ -139,6 +191,8 @@ v5 checks earlier results on new ground, one part at a time, each designed and c
   <img src="charts/v5-split-beets.png" alt="80-page plugin docs check on beets, v5 Part 1, mean per run over 4 runs, an Opus lead with a fixed split. 1 Haiku helper: 16 real errors, range 9-23, 0 false claims, $1.29 (Opus $0.57 + Haiku $0.72), about 7 minutes. 4 Haiku helpers: 22, range 16-27, 1.2 false claims, $1.54 (Opus $0.83 + Haiku $0.71), about 4 minutes. 8 Haiku helpers: 34, range 29-40, 1.0 false claims, $1.49 (Opus $1.05 + Haiku $0.44), about 4 minutes. 16 Haiku helpers: 43, range 39-45, 4.0 false claims, $1.69 (Opus $1.34 + Haiku $0.34), about 4 minutes" width="800">
 </p>
 
+Details: [Part 1](docs/v5-results.md#part-1-the-split-sweep-on-a-second-codebase)
+
 **Part 2: does a huge code side need smaller pieces?** My skill gives each helper about 400 lines of docs, counting only the docs. A GitHub review asked whether that holds when each doc line needs far more code to check. So I ran 6 and 16 Haiku helpers on two docs checks of about the same size: 18 beets plugin pages (light code side) and mypy's 3 error-code pages (about 50 lines of code per doc line, with 20 errors I planted). 16 runs, scored blind.
 
 - **It holds.** 16 helpers found no more than 6 on either task: 25.5 against 25.8 real errors on beets, 33.8 against 32.0 on mypy, for 25% and 53% more money.
@@ -149,6 +203,8 @@ v5 checks earlier results on new ground, one part at a time, each designed and c
 <p align="center">
   <img src="charts/v5-code-side.png" alt="Two docs checks of about 2,200 lines, v5 Part 2, mean per run over 4 runs, an Opus lead with a fixed split. beets, first quarter of the plugin docs: 6 Haiku helpers 25.8 real errors, range 24-28, 1.5 false claims, $0.99 (Opus $0.86 + Haiku $0.13), about 3 minutes; 16 Haiku helpers 25.5, range 20-29, 2.8 false claims, $1.24 (Opus $1.06 + Haiku $0.17), about 3 minutes. mypy, the error-code pages: 6 Haiku helpers 32.0, range 29-37, 0.5 false claims, $1.18 (Opus $0.99 + Haiku $0.18), about 4 minutes; 16 Haiku helpers 33.8, range 32-35, 1.2 false claims, $1.81 (Opus $1.54 + Haiku $0.27), about 4 minutes" width="800">
 </p>
+
+Details: [Part 2](docs/v5-results.md#part-2-does-a-huge-code-side-need-smaller-pieces)
 
 Next: bigger coding where the pieces depend on each other, and whether the skill picks right on fresh tasks.
 
@@ -184,7 +240,7 @@ ln -s "$PWD/skills/model-router" ~/.claude/skills/model-router
 python3 scripts/verify_models.py
 ```
 
-The first line installs the skill as a link, so updates to the repo apply right away. The second runs the checker on all your transcripts; add `--since YYYY-MM-DD` to limit it to recent sessions.
+The first line installs the skill as a link, so updates to the repo apply right away. The second runs the checker on all your transcripts; see [Check your own transcripts](#check-your-own-transcripts) for the options.
 
 Start a prompt with `Use the model-router skill.` to trigger it, or `no routing.` to turn it off. Short how-to (modes, handy phrases, subscription or API key): [`skill-instruction.md`](skill-instruction.md). Since v3.0 the skill follows the v1-v3 results; tag `v3.0` has the version the benchmarks ran. Per-run numbers are in [`data/results.md`](data/results.md).
 
