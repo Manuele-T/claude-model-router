@@ -139,7 +139,18 @@ v5 checks earlier results on new ground, one part at a time, each designed and c
   <img src="charts/v5-split-beets.png" alt="80-page plugin docs check on beets, v5 Part 1, mean per run over 4 runs, an Opus lead with a fixed split. 1 Haiku helper: 16 real errors, range 9-23, 0 false claims, $1.29 (Opus $0.57 + Haiku $0.72), about 7 minutes. 4 Haiku helpers: 22, range 16-27, 1.2 false claims, $1.54 (Opus $0.83 + Haiku $0.71), about 4 minutes. 8 Haiku helpers: 34, range 29-40, 1.0 false claims, $1.49 (Opus $1.05 + Haiku $0.44), about 4 minutes. 16 Haiku helpers: 43, range 39-45, 4.0 false claims, $1.69 (Opus $1.34 + Haiku $0.34), about 4 minutes" width="800">
 </p>
 
-Next: a docs check where the code is much bigger than the pages, bigger coding where the pieces depend on each other, and whether the skill picks right on fresh tasks.
+**Part 2: does a huge code side need smaller pieces?** My skill gives each helper about 400 lines of docs, counting only the docs. A GitHub review asked whether that holds when each doc line needs far more code to check. So I ran 6 and 16 Haiku helpers on two docs checks of about the same size: 18 beets plugin pages (light code side) and mypy's 3 error-code pages (about 50 lines of code per doc line, with 20 errors I planted). 16 runs, scored blind.
+
+- **It holds.** 16 helpers found no more than 6 on either task: 25.5 against 25.8 real errors on beets, 33.8 against 32.0 on mypy, for 25% and 53% more money.
+- **6 helpers, the skill's own count, were the best value on both:** mypy $1.18 a run (Opus $0.99, Haiku $0.18) against $1.81 (Opus $1.54, Haiku $0.27).
+- **With Part 1 it draws a line:** splitting paid down to about 500 doc lines per helper there, and stopped paying below about 400 here.
+- **Helpers coped with the big code side by searching it,** not reading it: on mypy they read less code per helper than on beets.
+
+<p align="center">
+  <img src="charts/v5-code-side.png" alt="Two docs checks of about 2,200 lines, v5 Part 2, mean per run over 4 runs, an Opus lead with a fixed split. beets, first quarter of the plugin docs: 6 Haiku helpers 25.8 real errors, range 24-28, 1.5 false claims, $0.99 (Opus $0.86 + Haiku $0.13), about 3 minutes; 16 Haiku helpers 25.5, range 20-29, 2.8 false claims, $1.24 (Opus $1.06 + Haiku $0.17), about 3 minutes. mypy, the error-code pages: 6 Haiku helpers 32.0, range 29-37, 0.5 false claims, $1.18 (Opus $0.99 + Haiku $0.18), about 4 minutes; 16 Haiku helpers 33.8, range 32-35, 1.2 false claims, $1.81 (Opus $1.54 + Haiku $0.27), about 4 minutes" width="800">
+</p>
+
+Next: bigger coding where the pieces depend on each other, and whether the skill picks right on fresh tasks.
 
 **[Read the v5.0 results and discussion](docs/v5-results.md)**
 
@@ -150,7 +161,7 @@ Next: a docs check where the code is much bigger than the pages, bigger coding w
 | A small, testable coding task you'll review yourself | **Haiku alone** | 1-12% of Opus alone's cost on five harder coding tasks, with working code in every run, in about 60% of the time |
 | Coding where care matters | **Opus delegating to Haiku** | 28% cheaper than Opus alone on those tasks, and Opus reviews the work, but a few minutes slower |
 | Coding where care matters, at a lower cost | **Haiku, then one Opus review** | 61% cheaper than Opus alone on four buildbot tasks, and the review caught most of what Haiku left out; a little less reliable than Opus delegating to Haiku, and about 40% slower |
-| A big review or audit | **Opus with many Haiku helpers, one small piece each** | On an 85-page docs check, 16 Haiku helpers found more than twice what Opus alone found, for 40% of the cost, and as much as 16 Opus helpers for a fifth of theirs. On a second codebase, 16 helpers were again the best value |
+| A big review or audit | **Opus with many Haiku helpers, one small piece each** | On an 85-page docs check, 16 Haiku helpers found more than twice what Opus alone found, for 40% of the cost, and as much as 16 Opus helpers for a fifth of theirs. On a second codebase, 16 helpers were again the best value. About 400 doc lines per helper was enough, even with a huge code side |
 | A big review on a budget | **A Haiku session with many Haiku helpers and Haiku verifiers** | On the same docs check, it found about 90% of what Opus with 16 Haiku helpers found, with about the same false claims, for about a quarter of the cost. It passed my rule by a hair, and you have to start the Haiku session yourself |
 | Reviewing code, or anything where every case has to be covered | **Keep Opus involved** | Found all 3 planted bugs in every review run, where Haiku alone found 2 of 3 both times |
 

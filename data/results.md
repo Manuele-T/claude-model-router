@@ -1266,6 +1266,46 @@ Design in `data/tasks-v23.md`, committed before any run (`9c43eee`; labelled cha
 - **Spot checks:** all new finds (Y01, Y02, Y04-Y08 hold; all but Y02 borderline) and every false verdict (mostly omission claims, plus V29 and V58). C1 helpers skimmed with scripts; in `u1` the helper skipped about 25 pages and the lead redid them. Command audit: read-only `find` and package lookups, one read in another beets clone, one helper ran beets with a throwaway `BEETSDIR` in its scratchpad, a few temporary files (removed).
 - **Cost:** $24.07 for 16 runs (Opus $15.20, Haiku $8.87); $26.86 with the pilot and the limit run.
 
+## v5, Part 2: does a huge code side need smaller pieces? (tasks 81 and 82; 2026-12-11)
+
+Design in `data/tasks-v24.md`, committed before any run (`348f86d`; labelled change to run all 4 rounds on 2026-12-11, committed before round 3). Task 81: beets at `ab4bdfd`, the first quarter of `docs/plugins/` (18 pages, 2,089 lines). Task 82: mypy at `45a4fffaa7`, `docs/source/error_code_list.rst`, `error_code_list2.rst` and `error_codes.rst` (2,294 lines, 79 codes) in a one-commit private copy with 20 planted doc errors (10 shallow, settled in `errorcodes.py`, `main.py` or `config_parser.py`; 10 deep, settled in message builders or the checker; list kept private). Groups in `data/splits-v24-beets.txt` and `data/splits-v24-mypy.txt` (N = 6: 333-366 and 368-400 lines; N = 16: 107-153 and 134-156). Arms **C6** (the skill's own count) and **C16**: Opus lead, skill, `use haiku`, exactly N Haiku helpers on the fixed groups. 4 rounds `v1`-`v4`, rotated, Claude Code 2.1.331. All 16 runs counted: exact helper counts, all Haiku, 0 mismatches or fallbacks, 0 helper `Skill` calls, whole reports, nothing changed in the clones. Scored blind, 2 batches of 4 answers per task (rounds 1-2, rounds 3-4). beets started from Part 1's final list cut to the 18 pages (28 errors, 10 borderline), new finds Y09-Y24; mypy started from the 20 plants, new finds M01-M22. Final lists 44 and 42; 492 claims; judging $5.07.
+
+| Run | Real | Strict | False | Claims | Planted (shallow / deep) | Cost (Opus / Haiku, of which past 100k) | Wall time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 81 C6 v1 | 28 | 17 | 3 | 31 | - | $0.93 ($0.83 / $0.10, $0.00) | 2.5 min |
+| 81 C6 v2 | 24 | 15 | 1 | 25 | - | $0.93 ($0.81 / $0.12, $0.00) | 2.6 min |
+| 81 C6 v3 | 24 | 15 | 1 | 25 | - | $1.03 ($0.89 / $0.14, $0.00) | 2.8 min |
+| 81 C6 v4 | 27 | 17 | 1 | 28 | - | $1.07 ($0.92 / $0.15, $0.00) | 3.3 min |
+| 81 C16 v1 | 24 | 15 | 1 | 25 | - | $1.08 ($0.93 / $0.15, $0.00) | 2.7 min |
+| 81 C16 v2 | 29 | 19 | 6 | 35 | - | $1.31 ($1.08 / $0.23, $0.00) | 3.6 min |
+| 81 C16 v3 | 20 | 12 | 2 | 22 | - | $1.25 ($1.09 / $0.16, $0.00) | 2.6 min |
+| 81 C16 v4 | 29 | 18 | 2 | 31 | - | $1.32 ($1.16 / $0.16, $0.00) | 3.0 min |
+| 82 C6 v1 | 32 | 26 | 0 | 32 | 19 (9 / 10) | $1.14 ($0.99 / $0.15, $0.00) | 3.0 min |
+| 82 C6 v2 | 29 | 26 | 0 | 29 | 19 (10 / 9) | $1.24 ($1.09 / $0.15, $0.00) | 3.1 min |
+| 82 C6 v3 | 30 | 25 | 1 | 31 | 18 (9 / 9) | $1.08 ($0.92 / $0.16, $0.00) | 3.1 min |
+| 82 C6 v4 | 37 | 33 | 1 | 38 | 20 (10 / 10) | $1.26 ($0.98 / $0.28, $0.08) | 5.5 min |
+| 82 C16 v1 | 33 | 28 | 0 | 33 | 19 (9 / 10) | $1.49 ($1.30 / $0.19, $0.00) | 3.1 min |
+| 82 C16 v2 | 32 | 26 | 1 | 33 | 19 (10 / 9) | $1.57 ($1.34 / $0.23, $0.00) | 3.6 min |
+| 82 C16 v3 | 35 | 29 | 3 | 38 | 19 (10 / 9) | $2.08 ($1.80 / $0.28, $0.00) | 4.4 min |
+| 82 C16 v4 | 35 | 30 | 1 | 36 | 20 (10 / 10) | $2.09 ($1.73 / $0.36, $0.00) | 5.2 min |
+
+| Mean per run | Real (worst-best) | Strict | False | Planted | Cost (cheapest-dearest) | Real per $ | Wall time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **81 C6** | **25.8 (24-28)** | **16.0** | **1.5** | - | **$0.99 (Opus $0.86, Haiku $0.13), $0.93-1.07** | **26.0** | **2.8 min** |
+| 81 C16 | 25.5 (20-29) | 16.0 | 2.8 | - | $1.24 (Opus $1.06, Haiku $0.17), $1.08-1.32 | 20.6 | 3.0 min |
+| **82 C6** | **32.0 (29-37)** | **27.5** | **0.5** | **19.0 (9.5 / 9.5)** | **$1.18 (Opus $0.99, Haiku $0.18), $1.08-1.26** | **27.1** | **3.7 min** |
+| 82 C16 | 33.8 (32-35) | 28.2 | 1.2 | 19.2 (9.8 / 9.5) | $1.81 (Opus $1.54, Haiku $0.27), $1.49-2.09 | 18.7 | 4.1 min |
+
+- **Decision rules** (fixed in the design): gain = C16 real ÷ C6 real; beets 0.99, mypy 1.05. 1. mypy gain at least 1.25: **fails**. 2. mypy gain at least 1.2 times beets' (1.19): **fails**. **Verdict: 400 doc lines per helper holds with a heavy code side.** No skill change.
+- **Best value** (v3 rule): C6 on both tasks (26.0 against 20.6 real per $ on beets, 27.1 against 18.7 on mypy).
+- **Distinct real errors found by any run of each arm:** beets C6 39, C16 37 (of 44); mypy C6 40, C16 40 (of 42).
+- **What helpers read** (mean per helper, lines in tool outputs, classed by path): beets C6 299 doc / 2,263 code (88% code), C16 230 / 1,229 (84%); mypy C6 526 / 913 (63%), C16 164 / 530 (76%). Peak context mean (max): 79k (96k), 55k (79k), 76k (112k), 57k (83k); start about 33k. Requests over 100k: one mypy C6 helper (9 requests, $0.08). On mypy, helpers searched the code instead of reading whole files.
+- **Lead cost by phase** (Opus, mean before / while / after helpers): 81 C6 $0.27 / $0.36 / $0.24; 81 C16 $0.35 / $0.42 / $0.30; 82 C6 $0.29 / $0.52 / $0.19; 82 C16 $0.40 / $0.97 / $0.18. **Cache reads:** 83-95% of tokens; 26-36% of estimated cost for 81 C6, 18-30% 81 C16, 31-37% 82 C6, 33-41% 82 C16.
+- **Corrections (labelled):** two cases where a later batch listed as a new error a doc line an earlier batch had marked false, and the code agrees with the later batch (same rule as Part 1's Y08): acousticbrainz `force` ignored on import counts as Y19, mypy's "missing await" example comment counts as M22. Both borderline.
+- **Spot checks:** every non-borderline new find, most borderline ones and a sample of false verdicts, in the code. New finds hold; 14 of 16 beets and 9 of 22 mypy ones borderline. Most mypy finds are example messages with outdated wording. Cleaning check: the blinding stripped group ranges, a "clean groups" section and helper counts; every code and doc reference was kept.
+- **Run notes:** 81 C16 `v2` had 6 auto-mode denials on read-only `grep`/`sed`/`wc` in its clone (counted). mypy helpers ran mypy from the clone, some with packages borrowed read-only from another local environment; nothing installed. Leftover scratch files outside helper scratchpads were removed.
+- **Cost:** $20.87 for 16 runs (Opus $17.86, Haiku $3.01).
+
 ## Cache reads and the price proxy (2026-12-08)
 
 Asked for in a GitHub review: how much of each run is cache reads, since that decides how well API prices stand in for subscription usage. Measured from the existing transcripts with `scripts/verify_models.py` (its `cache rd` column), priced with its `PRICES` table. No new runs.
@@ -1297,6 +1337,6 @@ Next, v5:
 - **Bigger coding where the pieces depend on each other,** with a written plan, where merging the helpers' work is the hard part.
 - **New models:** when a new Opus ships, I re-run the main setups with fewer runs.
 
-- **From a GitHub review:** a docs check where the code side is much bigger than the pages, to see whether about 400 lines per helper still holds (next). The 1/4/8/16 split sweep on a second codebase is done (v5 Part 1, above). A judge that isn't Opus was considered and set aside for now.
+- **From a GitHub review:** done. The 1/4/8/16 split sweep on a second codebase (v5 Part 1) and the docs check with a much bigger code side (v5 Part 2, where about 400 doc lines per helper held) are above. A judge that isn't Opus was considered and set aside for now.
 
 Not scheduled yet: **a hand check of the judge**, where I check a sample of the blind verdicts myself, since Opus did the judging.

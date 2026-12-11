@@ -1,4 +1,4 @@
-# v5.0 results and discussion (Part 1)
+# v5.0 results and discussion (Parts 1 and 2)
 
 [Back to the README](../README.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md) · [v4.0 results](v4-results.md)
 
@@ -60,3 +60,69 @@ So **the sweep repeats on a second codebase.** Nothing in the skill changes: it 
 **Limits.** 4 runs per setup, all on one day. The judge is Claude Opus, and so is the lead. A non-Opus judge was considered for v5 and set aside. The known list comes from v1's runs and v4 Part 5's 16-helper runs, so it may lean toward what 16 helpers find, although new finds from any setup were judged and added. Still docs checks, the friendly case for splitting, since pages barely overlap. Command audit: every run stayed in its clone, apart from read-only searches for installed Python packages, one read of a file in another beets clone, one helper running beets with a throwaway config in its own scratch folder, and a few temporary files, which I removed. Cost of Part 1: $24.07 for 16 runs (Opus $15.20, Haiku $8.87), $26.86 with the pilot and the limit run, plus $5.10 for 4 judge batches.
 
 **Takeaway: on a second codebase, splitting a big review into small pieces helped again. 16 Haiku helpers found 2.7 times what 1 found, for 31% more money, and were the best value. The gain was smaller than on buildbot, but the shape held.**
+
+## Part 2: does a huge code side need smaller pieces?
+
+My skill splits a big docs check by counting only the doc lines: one helper per 400 lines, at most 16. The GitHub review pointed out that helpers mostly read code, not docs. On buildbot and beets each doc page sat on only 3-4 times as much code. **Part 2 asks: when each doc line needs far more code to check, do smaller pieces help more than they do on a light code side?** Design and rules committed before any run ([`data/tasks-v24.md`](../data/tasks-v24.md)).
+
+**The tasks:** two docs checks of about the same size, so the skill's rule picks 6 helpers for both.
+
+- **beets, light code side:** the first quarter of the plugin pages, 18 pages, 2,089 lines. Each page checks against its own plugin module. Only real errors.
+- **mypy, heavy code side:** the 3 error-code pages ([python/mypy](https://github.com/python/mypy), MIT), 2,294 lines and 79 error codes, checked against about 116,000 lines of code. That's about 50 lines of code per doc line. One code's behaviour can sit in a 9,000-line file. I planted 20 doc errors in a private copy, as on buildbot in v3: 10 shallow ones settled in the error-code list or the flag list, and 10 deep ones settled elsewhere (an example message's wording, what the checker does). Real errors count as well.
+
+**The setups:** an Opus lead with my skill and exactly 6 or 16 Haiku helpers, each on a fixed group of doc lines, the same groups in every run ([`data/splits-v24-beets.txt`](../data/splits-v24-beets.txt), [`data/splits-v24-mypy.txt`](../data/splits-v24-mypy.txt)). That's about 350-380 and 130-145 doc lines per helper.
+
+4 rounds, 16 runs, order rotated each round, Claude Code 2.1.331. Every counted run used exactly the helpers asked for, all on Haiku, and ended with the whole report. Scored blind as in Part 1: fresh Opus sessions, two batches of 4 answers per task, setup words and anything that gave the helper count away stripped, answers shuffled, each claim checked against the code. The beets list started from Part 1's final list cut to these 18 pages (28 errors). The mypy list started with the 20 plants. The judges added 16 new errors on beets and 22 on mypy, so the final lists have 44 and 42. 492 claims were judged.
+
+**Gain** is 16 helpers' mean real errors divided by 6 helpers'.
+
+| Mean per run (4 runs) | Real errors (worst-best) | Excluding borderline | False claims | Cost (cheapest-dearest) | Real errors per $ | Wall time |
+| --- | --- | --- | --- | --- | --- | --- |
+| **beets, 6 helpers** | **25.8 (24-28)** | **16.0** | **1.5** | **$0.99 (Opus $0.86, Haiku $0.13), $0.93-1.07** | **26.0** | **2.8 min** |
+| beets, 16 helpers | 25.5 (20-29) | 16.0 | 2.8 | $1.24 (Opus $1.06, Haiku $0.17), $1.08-1.32 | 20.6 | 3.0 min |
+| **mypy, 6 helpers** | **32.0 (29-37)** | **27.5** | **0.5** | **$1.18 (Opus $0.99, Haiku $0.18), $1.08-1.26** | **27.1** | **3.7 min** |
+| mypy, 16 helpers | 33.8 (32-35) | 28.2 | 1.2 | $1.81 (Opus $1.54, Haiku $0.27), $1.49-2.09 | 18.7 | 4.1 min |
+
+<p align="center">
+  <img src="../charts/v5-code-side.png" alt="Two docs checks of about 2,200 lines, v5 Part 2, mean per run over 4 runs, an Opus lead with a fixed split. beets, first quarter of the plugin docs: 6 Haiku helpers 25.8 real errors, range 24-28, 1.5 false claims, $0.99 (Opus $0.86 + Haiku $0.13), about 3 minutes; 16 Haiku helpers 25.5, range 20-29, 2.8 false claims, $1.24 (Opus $1.06 + Haiku $0.17), about 3 minutes. mypy, the error-code pages: 6 Haiku helpers 32.0, range 29-37, 0.5 false claims, $1.18 (Opus $0.99 + Haiku $0.18), about 4 minutes; 16 Haiku helpers 33.8, range 32-35, 1.2 false claims, $1.81 (Opus $1.54 + Haiku $0.27), about 4 minutes" width="800">
+</p>
+
+**Against the rules fixed before the runs:** the gain was 0.99 on beets and 1.05 on mypy.
+
+1. **Smaller pieces help on the heavy code side: fails.** The rule asked for a mypy gain of at least 1.25.
+2. **They help more than on the light side: fails.** It asked for at least 1.2 times beets' gain (1.19).
+
+So **400 doc lines per helper holds, even with a huge code side.** Nothing in the skill changes.
+
+**What it shows.**
+
+- **16 helpers found no more than 6 on either task,** for 25% more money on beets and 53% more on mypy. 6 helpers, the skill's own count, were the best value on both.
+- **It fits Part 1.** There, going from 8 to 16 helpers on 8,331 lines (about 1,000 to 520 lines each) still paid. Here 6 helpers already had about 350-380 lines each, and going smaller added nothing. So splitting pays until a helper has about the skill's 400 lines, then stops.
+- **Over all 4 runs, both setups found about the same errors:** 39 and 37 of the 44 on beets, 40 and 40 of the 42 on mypy.
+- **The plants hit a ceiling.** Both setups found 19 of the 20 in almost every run, and deep plants as often as shallow ones (6 helpers 9.5 and 9.5, 16 helpers 9.8 and 9.5). So the plants can't show a difference here. The real errors decide it, and those didn't move either.
+- **False claims rose a little with 16 helpers,** as in Part 1: 2.8 against 1.5 on beets, 1.2 against 0.5 on mypy.
+- **16 helpers cost much more on mypy,** mostly in the lead. While its helpers ran, the lead spent $0.97 a run against $0.52 with 6 helpers. 16 reports come back one at a time, and each claim about mypy takes the lead a search through a big checker to confirm. Rounds 3 and 4 cost $2.08 and $2.09, against $1.49 and $1.57 in rounds 1 and 2.
+
+**What the helpers read** (mean per helper, lines shown in tool outputs, from the transcripts):
+
+| Setup | Doc lines | Code lines | Code share | Peak context, mean (max) | Requests over 100k |
+| --- | --- | --- | --- | --- | --- |
+| beets, 6 helpers | 299 | 2,263 | 88% | 79k (96k) | 0 |
+| beets, 16 helpers | 230 | 1,229 | 84% | 55k (79k) | 0 |
+| mypy, 6 helpers | 526 | 913 | 63% | 76k (112k) | 9 |
+| mypy, 16 helpers | 164 | 530 | 76% | 57k (83k) | 0 |
+
+The surprise: **mypy's helpers read less code than beets' helpers, not more.** With a huge code side they search it (grep for the error code, then read a few lines around it) instead of reading whole files. On beets they read each plugin's module whole. So a big code side didn't fill their context: only one helper in all 16 runs went past 100k tokens per request. Each helper starts at about 33k, the system prompt and the task.
+
+**Where the lead's money goes** (Opus, mean per run). Before the first helper started: $0.27 and $0.35 on beets (6 and 16 helpers), $0.29 and $0.40 on mypy. While helpers ran: $0.36 and $0.42, $0.52 and $0.97. After the last one finished: $0.24 and $0.30, $0.19 and $0.18. Cache reads were 83-95% of tokens and 18-41% of the estimated cost.
+
+**Notes (labelled):**
+
+- *All 4 rounds ran on one day* (11 December), against the design's 2 rounds a day. I decided that after reading rounds 1 and 2's run reports, before any scoring, and labelled it in the design before round 3. Every round ran all four setups, rotated, so they're compared under the same conditions, but the results speak for that day's Claude Code.
+- *Two verdicts were made consistent.* Twice, a later judge listed as a new error a doc line that an earlier judge had marked false: acousticbrainz's `force` setting, which import ignores, and the "missing await" example comment in mypy, which isn't mypy's real message. Both times the code agrees with the later judge, so the earlier claims count as real, the same rule as Part 1. Both are borderline.
+- *Spot checks:* I checked in the code every new find that isn't borderline, most of the borderline ones, and a sample of the false verdicts. The new finds hold. 14 of the 16 beets ones are borderline, and 9 of the 22 mypy ones. Most of mypy's real errors are example messages the docs show with the wrong wording, such as `Revealed type is "builtins.str"` where mypy prints `"str"`, or a deprecation message without its "function" prefix.
+- *One beets run with 16 helpers had 6 permission denials* on read-only `grep` and `sed` commands inside its clone, a misfire of auto mode's checker. The helpers fell back to reading files. The run counts, but those helpers may have missed a few checks.
+
+**Limits.** 4 runs per setup, all on one day. Two codebases, not one with only the code size changed: Python typing is harder than plugin options. Comparing each task's own gain takes out most of that, but not all. The planted errors were too easy to separate the setups, so mypy's result rests on its real errors (22 found by the judges, plus the plants). The judge is Claude Opus, and so is the lead. Only two helper counts, so this can't find the best size, only that going below the skill's count didn't pay here. Command audit: every run stayed in its clone, apart from read-only searches for installed packages, mypy helpers running mypy from their clone with packages borrowed read-only from another local environment, and a few scratch files outside the helpers' own scratch folders, which I removed. Nothing was installed. Cost of Part 2: $20.87 for 16 runs (Opus $17.86, Haiku $3.01), plus $5.07 for 4 judge batches.
+
+**Takeaway: a huge code side didn't change the answer. At the skill's own count, about 400 doc lines per helper, 16 helpers found no more than 6 on either task, for 25-53% more money. The helpers coped by searching the code instead of reading it all.**

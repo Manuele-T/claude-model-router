@@ -724,6 +724,33 @@ CHARTS = {
          "<b>Wall time:</b> minutes from a run's first step to its last, from the transcripts, as a mean of 4 runs. All 16 runs ran on one day."],
         [],
         "Costs are API list prices, a proxy for subscription usage · Percentages compare with 1 helper · One task, 4 runs per setup", EXPL), 2680),
+    "v5-code-side": (page(
+        "A huge code side doesn't need smaller pieces",
+        "Two docs checks of about 2,200 lines, v5 Part 2 · estimated API cost per run, split by model · 4 runs each",
+        [section("beets, first quarter of the plugin docs", "light code side: each page checks against one plugin module", [
+            {"name": "6 Haiku helpers", "models": "Opus + 6 Haiku", "small": "the skill's own count", "kind": "haiku", "time": 2.8,
+             "cost": 0.99, "split": [("opus", 0.86), ("haiku", 0.13)],
+             "quality": ["Real errors: 25.8 per run", "Range 24-28 · false claims 1.5"]},
+            {"name": "16 Haiku helpers", "models": "Opus + 16 Haiku", "small": "the skill's cap", "kind": "haiku", "time": 3.0,
+             "cost": 1.24, "split": [("opus", 1.06), ("haiku", 0.17)], "delta": "+25%",
+             "quality": ["Real errors: 25.5 per run", "Range 20-29 · false claims 2.8"]},
+         ], base="6 helpers", scale=150, quality_label="Real errors ↑ · false claims ↓"),
+         section("mypy, the error-code pages", "heavy code side: about 50 lines of code per doc line", [
+            {"name": "6 Haiku helpers", "models": "Opus + 6 Haiku", "small": "the skill's own count", "kind": "haiku", "time": 3.7,
+             "cost": 1.18, "split": [("opus", 0.99), ("haiku", 0.18)],
+             "quality": ["Real errors: 32.0 per run", "Range 29-37 · false claims 0.5"]},
+            {"name": "16 Haiku helpers", "models": "Opus + 16 Haiku", "small": "the skill's cap", "kind": "haiku", "time": 4.1,
+             "cost": 1.81, "split": [("opus", 1.54), ("haiku", 0.27)], "delta": "+53%",
+             "quality": ["Real errors: 33.8 per run", "Range 32-35 · false claims 1.2"]},
+         ], base="6 helpers", scale=150, quality_label="Real errors ↑ · false claims ↓")],
+        ["<b>Doc check:</b> read a set of documentation pages and list where they disagree with the code. beets: 18 plugin pages, 2,089 lines, real errors only. mypy: the 3 error-code pages, 2,294 lines, with 20 errors I planted plus the real ones.",
+         "<b>The question:</b> my skill gives each helper about 400 lines of docs, counting only the docs. On mypy each doc line needs far more code to check. If that makes 400 lines too much for one helper, 16 helpers should beat 6 by more on mypy than on beets.",
+         "<b>Real errors:</b> mean per run, judged blind claim by claim against the code (planted errors count as real). Higher is better. <b>False claims:</b> errors a run reported that the blind check showed were wrong. Lower is better.",
+         "<b>What it shows:</b> 16 helpers found no more than 6 on either task: 1.0 times as many on beets, 1.05 times on mypy, for 25% and 53% more money. 6 helpers, the skill's own count, were the best value on both.",
+         "<b>Cost split:</b> each bar shows what went to each model. Blue is Opus, green is Haiku.",
+         "<b>Wall time:</b> minutes from a run's first step to its last, from the transcripts, as a mean of 4 runs. All 16 runs ran on one day."],
+        [],
+        "Costs are API list prices, a proxy for subscription usage · Percentages compare with 6 helpers · Two tasks, 4 runs per setup", EXPL), 2960),
 }
 
 
