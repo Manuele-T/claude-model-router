@@ -45,6 +45,7 @@ model=opus
 effort=medium
 review=
 hloop=0
+plan=
 # make_split N TIER prints the v15 split wording for the N fixed page groups in data/splits-v15.txt
 # (task 43). SPLITS=<file> picks another task's groups, same format (v4 Part 5: data/splits-v22.txt, task 33).
 make_split() {
@@ -89,6 +90,13 @@ case "$run" in
   E) prompt="no routing. $prompt"; extra=(--disallowedTools Skill) ;;
   # F is D with the Agent tool blocked as well: tests whether losing subagents alone makes Opus more thorough.
   F) extra=(--disallowedTools Agent,Skill) ;;
+  # P (v5 Part 3, data/tasks-v25.md): the skill writes PLAN.md with its plan guide, then each chunk
+  # runs as the skill's mode 3 would: a fresh Haiku session, then a fresh Opus review with the
+  # skill's own review prompt, against a git stash create snapshot. Nothing is committed.
+  P) prompt="Use the model-router skill. Write a coding plan for the task below, and save it as PLAN.md in the project root. Don't start the work.
+
+Task:
+$prompt"; plan=1 ;;
   # G is F plus one instruction that was in Claude Code's own system prompt on 2026-11-06 and gone by
   # 2026-11-12 with the same version number (data/tasks-v14.md, Part 1d).
   G) extra=(--disallowedTools Agent,Skill --append-system-prompt "Before you start, tell the user in a sentence or two what you plan to do. While you work, give the user a short update alongside your next tool call whenever you start a major new part of the work, change your plan, or launch something slow.") ;;
@@ -182,12 +190,12 @@ Task: $prompt" ;;
     prompt="Use the model-router skill. use $tier. $split
 
 Task: $prompt" ;;
-  *) echo "run must be A, B, C, D, E, F, G, H, R, S, C<N>, O<N>, CH16, CO16, H16, HV16, CL16, CM16, MS16, MG16, MH16, MK16, KH16, KX16, OL3 or RL" >&2; exit 1 ;;
+  *) echo "run must be A, B, C, D, E, F, G, H, P, R, S, C<N>, O<N>, CH16, CO16, H16, HV16, CL16, CM16, MS16, MG16, MH16, MK16, KH16, KX16, OL3 or RL" >&2; exit 1 ;;
 esac
 
 if [ -n "${PRINT_ONLY:-}" ]; then
   # Dry check: show what would run, then stop before cloning anything.
-  printf 'model: %s\n' "$model"; [ "$effort" = medium ] || printf 'effort: %s\n' "$effort"; printf 'extra:'; printf ' [%s]' "${extra[@]}"; printf '\nreview: %s\nprompt:\n%s\n' "${review:-no}" "$prompt"
+  printf 'model: %s\n' "$model"; [ "$effort" = medium ] || printf 'effort: %s\n' "$effort"; printf 'extra:'; printf ' [%s]' "${extra[@]}"; printf '\nreview: %s\nplan: %s\nprompt:\n%s\n' "${review:-no}" "${plan:-no}" "$prompt"
   exit 0
 fi
 
@@ -257,6 +265,56 @@ $answer"
   summary "${out%.json}-review.json"
   # The final state as a patch too, so the Opus review's own changes can be measured.
   git add -A -N; git diff --binary "$base" > "${out%.json}-final.patch"; git reset -q
+fi
+
+if [ -n "$plan" ]; then
+  # Split PLAN.md into shared rules (before the first chunk heading) and chunks; at most 10 run.
+  pdir="${out%.json}-plan"; mkdir -p "$pdir"
+  [ -f PLAN.md ] && cp PLAN.md "$pdir/PLAN-as-written.md"
+  n="$(python3 - "$dest/PLAN.md" "$pdir" <<'EOF'
+import re, sys, os
+path, pdir = sys.argv[1], sys.argv[2]
+if not os.path.isfile(path):
+    print(0); sys.exit()
+text = open(path).read()
+parts = re.split(r'(?m)^(?=#{2,3} Chunk \d+\b)', text)
+shared, chunks = parts[0].strip(), [c.strip() for c in parts[1:]]
+open(os.path.join(pdir, "shared.md"), "w").write(shared + "\n")
+for i, c in enumerate(chunks[:10], 1):
+    open(os.path.join(pdir, f"chunk{i}.md"), "w").write(c + "\n")
+print(f"{min(len(chunks), 10)} {len(chunks)}")
+EOF
+)"
+  set -- $n; nrun="${1:-0}"; nall="${2:-0}"
+  echo "== plan: $nall chunks${nall:+ (running $nrun)}"
+  [ "$nrun" -gt 0 ] || echo "PLAN FAILED: no PLAN.md or no chunk headings"
+  for i in $(seq 1 "$nrun"); do
+    hd="$pdir/handoff-$i"; mkdir -p "$hd"
+    b="$(git stash create)"; b="${b:-$(git rev-parse HEAD)}"
+    git ls-files --others --exclude-standard > "$hd/untracked-at-start.txt"
+    chunk="$(cat "$pdir/shared.md"; echo; cat "$pdir/chunk$i.md")"
+    hprompt="Do chunk $i of PLAN.md in this repository. Earlier chunks are already done. Read the plan's shared rules and chunk $i below, and do only that chunk. When you're done, run the chunk's Done check. Leave your changes uncommitted. Then give your final answer: what you changed, how you tested it, and anything you didn't do.
+
+$chunk"
+    echo "== chunk $i: haiku"
+    claude -p "$hprompt" --model haiku --effort medium --permission-mode auto --output-format json \
+      --disallowedTools Agent,Skill > "${out%.json}-c$i-haiku.json"
+    summary "${out%.json}-c$i-haiku.json"
+    python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("result") or "")' \
+      "${out%.json}-c$i-haiku.json" > "$hd/haiku-answer.md"
+    [ -s "$hd/haiku-answer.md" ] || rm -f "$hd/haiku-answer.md"
+    git add -A -N; git diff --binary "$b" > "${out%.json}-c$i-haiku.patch"; git reset -q
+    # The skill's review prompt (SKILL.md section 5, step 4), filled in.
+    rprompt="Another session was given the task below and has finished working on it in $dest. It started from $b: a commit or, if the user had uncommitted changes, a snapshot that includes them, so those changes aren't its work. Files that were already untracked then are listed in $hd/untracked-at-start.txt; they aren't its work either. Its final answer is in $hd/haiku-answer.md; if that file is missing, review from the diff alone. Review its work: check its changes against that starting point (git status, git diff $b) and its final answer, against what the task asks. Fix anything that is wrong or missing, then give your own final answer to the task.
+
+Task:
+$chunk"
+    echo "== chunk $i: opus review"
+    claude -p "$rprompt" --model opus --effort medium --permission-mode auto --output-format json \
+      --disallowedTools Agent,Skill > "${out%.json}-c$i-review.json"
+    summary "${out%.json}-c$i-review.json"
+    git add -A -N; git diff --binary "$b" > "${out%.json}-c$i-final.patch"; git reset -q
+  done
 fi
 
 # Long answers often land in the child session's scratchpad under /tmp, which a reboot wipes.
