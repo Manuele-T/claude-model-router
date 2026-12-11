@@ -8,6 +8,13 @@ Written 2026-12-11 and committed before any run. Nothing in it changes after tha
 
 **This part asks: when each doc line needs much more code to check, do smaller pieces help more than they do on a light code side?**
 
+## Change to the order (2026-12-11, labelled, before round 3)
+
+The design allows at most 2 rounds per calendar day, so rounds 3 and 4 would run on 2026-12-12 or later. Manuele asked to run them on 2026-12-11 as well, right after rounds 1 and 2. This was decided after rounds 1 and 2's run reports (cost, helper counts, audit) but before any scoring or reading of answers for content.
+
+- **What it costs:** the 2-rounds-a-day rule exists because Claude Code's behaviour has changed between days (v3 Part 1d). With all 16 runs on one day, this part's results speak for that day's Claude Code.
+- Nothing else changes: same round order, tags, arms, prompts, groups, plants and rules.
+
 ## The tasks
 
 Two docs sets of about 2,100-2,300 lines each, so the skill's rule picks 6 helpers for both.
@@ -53,7 +60,7 @@ Each round runs all four, order rotated by one place each round:
 - Round 3: 81 C6, 81 C16, 82 C6, 82 C16
 - Round 4: 81 C16, 82 C6, 82 C16, 81 C6
 
-**At most 2 rounds per calendar day,** so at least 2 days. One run at a time, with `data/private/v24_one_run.sh TASK ARM v<k>` and a short report after each: cost per model, cache-read share, the lead's cost before, while and after helpers, and helper count and models.
+**At most 2 rounds per calendar day,** so at least 2 days. (Changed for this part: all 4 rounds on 2026-12-11, see the labelled note above.) One run at a time, with `data/private/v24_one_run.sh TASK ARM v<k>` and a short report after each: cost per model, cache-read share, the lead's cost before, while and after helpers, and helper count and models.
 
 **A run counts only if** it used exactly N subagents, all on Haiku, no mismatches or fallbacks, no helper loaded the skill, and its final answer is the whole report. A run that misses is set aside to `data/runs/dead/` and repeated under the next free tag (`v5`, `v6`). If 2 runs of one arm miss, stop and ask. A usage-limit run is set aside and re-run.
 
