@@ -23,7 +23,7 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from verify_models import HAIKU_LONG_PROMPT, PROJECTS_DIR, cost, family, read_jsonl  # noqa: E402
+from verify_models import HAIKU_LONG_PROMPT, PROJECTS_DIR, cost, family, read_jsonl, token_counts  # noqa: E402
 
 BENCH = Path.home() / "bench"
 # Default below. 52 ran on the copy with one planted bug, 56 on buildbot. 57 isn't listed by hash:
@@ -209,9 +209,7 @@ def msg_cost(m: dict) -> float:
     prompt = sum(u.get(k, 0) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
     if fam == "haiku" and prompt > HAIKU_LONG_PROMPT:
         fam = "haiku>100k"
-    return cost(fam, {"in": u.get("input_tokens", 0) or 0, "out": u.get("output_tokens", 0) or 0,
-                      "cache_read": u.get("cache_read_input_tokens", 0) or 0,
-                      "cache_write": u.get("cache_creation_input_tokens", 0) or 0})
+    return cost(fam, token_counts(u))
 
 
 def transcript_metrics(run: str) -> dict:

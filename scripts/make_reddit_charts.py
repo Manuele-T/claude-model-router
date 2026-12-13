@@ -51,7 +51,7 @@ h1 {{ font-size: 76px; font-weight: 700; letter-spacing: -1px; line-height: 1.12
 .key i {{ display: inline-block; width: 40px; height: 40px; border-radius: 6px; }}
 .take {{ margin-top: 46px; font-size: 44px; line-height: 1.35; }}
 .foot {{ position: absolute; left: 120px; right: 120px; bottom: 70px; padding-top: 30px; border-top: 3px solid #ddd;
-         color: #777; font-size: 32px; display: flex; justify-content: space-between; }}
+         color: #777; font-size: 27px; display: flex; justify-content: space-between; gap: 40px; white-space: nowrap; }}
 """
 
 
@@ -105,7 +105,7 @@ def chart(title, sub, metrics, rows, take, foot, name_w=560, bar_w=330, h=1300):
 DOC = [("Real errors found ↑", "real", "real"), ("False claims ↓", "false", "false"), ("Cost per run", "cost", "cost")]
 FOOT43 = "API list prices · judged blind by Claude Opus · 5 runs per setup"
 BASE = {"name": "Opus lead + 16 Haiku helpers", "small": "baseline", "real": (85, "85"), "false": (5.4, "5.4"),
-        "cost": [("opus", 1.50), ("haiku", 0.38)]}
+        "cost": [("opus", 1.85), ("haiku", 0.38)], "total": 2.24}
 
 CHARTS = {
     "1-check-step": chart(
@@ -114,32 +114,32 @@ CHARTS = {
         DOC, [
             BASE,
             {"name": "+ 16 Haiku verifiers", "real": (92, "92"), "false": (6.4, "6.4"),
-             "cost": [("opus", 2.29), ("haiku", 0.45)], "total": 2.74},
+             "cost": [("opus", 2.76), ("haiku", 0.45)], "total": 3.21},
             {"name": "+ 16 Opus verifiers", "real": (97, "97"), "false": (6.2, "6.2"),
-             "cost": [("opus", 7.69), ("haiku", 0.36)]},
+             "cost": [("opus", 8.17), ("haiku", 0.36)]},
         ],
-        "<b>False claims didn't drop.</b> 8-14% more real errors, for 1.5x to 4.3x the cost.", FOOT43),
+        "<b>False claims didn't drop.</b> 8-14% more real errors, for 1.4x to 3.8x the cost.", FOOT43),
     "2-no-opus": chart(
         "Haiku all the way came close, for a quarter of the cost",
         "85-page docs check on buildbot · v4 Part 1 · a Haiku lead instead of Opus",
         DOC, [
             BASE,
             {"name": "Haiku lead + 16 Haiku helpers", "small": "no Opus", "real": (82, "82"), "false": (9.4, "9.4"),
-             "cost": [("haiku", 0.32)]},
+             "cost": [("haiku", 0.33)]},
             {"name": "+ 16 Haiku verifiers", "small": "no Opus", "real": (77, "77"), "false": (6.4, "6.4"),
-             "cost": [("haiku", 0.49)]},
+             "cost": [("haiku", 0.51)]},
         ],
-        "<b>Haiku with Haiku verifiers:</b> 90% of the real errors, about the same false claims, $0.49 vs $1.88.", FOOT43),
+        "<b>Haiku with Haiku verifiers:</b> 90% of the real errors, about the same false claims, $0.51 vs $2.24.", FOOT43),
     "3-merge-sentence": chart(
         "One merge sentence: a big cut, then a small one",
         "Fresh Opus merge of the same 16 saved Haiku reports · \"drop what you can't confirm\" · v4 Parts 1c and 5",
         DOC, [
             {"group": "buildbot docs, 85 pages · 5 runs"},
-            {"name": "Standard merge", "real": (107, "107"), "false": (9.4, "9.4"), "cost": [("opus", 1.71), ("haiku", 0.38)]},
-            {"name": "+ the sentence", "real": (99, "99"), "false": (1.4, "1.4"), "cost": [("opus", 2.15), ("haiku", 0.38)]},
+            {"name": "Standard merge", "real": (107, "107"), "false": (9.4, "9.4"), "cost": [("opus", 2.01), ("haiku", 0.38)]},
+            {"name": "+ the sentence", "real": (99, "99"), "false": (1.4, "1.4"), "cost": [("opus", 2.54), ("haiku", 0.38)]},
             {"group": "beets plugin docs, 80 pages · 4 runs"},
-            {"name": "Standard merge", "real": (52.5, "53"), "false": (8.0, "8.0"), "cost": [("opus", 1.81), ("haiku", 0.38)], "total": 2.20},
-            {"name": "+ the sentence", "real": (48.5, "49"), "false": (5.8, "5.8"), "cost": [("opus", 1.95), ("haiku", 0.38)]},
+            {"name": "Standard merge", "real": (52.5, "53"), "false": (8.0, "8.0"), "cost": [("opus", 2.09), ("haiku", 0.38)], "total": 2.47},
+            {"name": "+ the sentence", "real": (48.5, "49"), "false": (5.8, "5.8"), "cost": [("opus", 2.22), ("haiku", 0.38)]},
         ],
         "<b>False claims −85% on buildbot, −28% on beets.</b> On beets, many claims left were true but didn't count: options the docs leave out.",
         "API list prices · judged blind by Claude Opus · cost includes the helpers", h=1500),
@@ -149,11 +149,11 @@ CHARTS = {
         DOC, [
             BASE,
             {"name": "Opus lead + 3 Opus helpers", "small": "low effort", "real": (33, "33"), "false": (0.4, "0.4"),
-             "cost": [("opus", 3.59)]},
+             "cost": [("opus", 3.75)]},
             {"name": "Opus alone", "small": "earlier runs, re-scored", "real": (38.5, "37 and 40", "2 runs"),
-             "false": (0, "–"), "cost": [("opus", 4.11)]},
+             "false": (0, "–"), "cost": [("opus", 4.81)]},
         ],
-        "<b>0.4 false claims per run, but 33 real errors against 85,</b> at 1.9x the cost.",
+        "<b>0.4 false claims per run, but 33 real errors against 85,</b> at 1.7x the cost.",
         "API list prices · judged blind by Claude Opus · 5 runs per setup (Opus alone: 2)", h=1420),
     "5-review-loop": chart(
         "Haiku reviewing Haiku didn't pay",
@@ -161,11 +161,11 @@ CHARTS = {
         [("Care points ↑", "care", "care"), ("All tests pass ↑", "pass", "pass"),
          ("Cost per round", "cost", "cost"), ("Time per round", "time", "time")], [
             {"name": "Haiku, then Opus review", "care": (26, "26 of 30"), "pass": (13, "13 of 15"),
-             "cost": [("opus", 0.97), ("haiku", 0.33)], "time": (15.3, "15 min")},
+             "cost": [("opus", 1.20), ("haiku", 0.36)], "time": (15.3, "15 min")},
             {"name": "+ 2 Haiku reviews first", "small": "then the same Opus review", "care": (24, "24 of 30"),
-             "pass": (11, "11 of 15"), "cost": [("opus", 0.85), ("haiku", 0.22)], "total": 1.06, "time": (35.6, "36 min")},
+             "pass": (11, "11 of 15"), "cost": [("opus", 1.06), ("haiku", 0.25)], "total": 1.31, "time": (35.6, "36 min")},
         ],
-        "<b>18% cheaper, 2.4x slower, and worse.</b> In 3 of 20 runs a Haiku review broke a working design, and Opus kept it.",
+        "<b>16% cheaper, 2.4x slower, and worse.</b> In 3 of 20 runs a Haiku review broke a working design, and Opus kept it.",
         "API list prices · care judged blind by Claude Opus · 5 runs per task and setup", name_w=500, bar_w=170, h=1260),
 }
 

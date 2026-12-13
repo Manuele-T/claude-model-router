@@ -2,6 +2,8 @@
 
 [Back to the README](../README.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md)
 
+> **Costs corrected on 13 December 2026.** The checker had two price errors: Sonnet's cache reads (too high) and the main session's 1-hour cache writes (too low). Every cost on this page is recalculated from the transcripts. Figures as first published, and what changed: [cost corrections](cost-corrections.md).
+
 **The question:** does delegating from Opus to cheaper models save money when reading code? I ran 20 tasks on three codebases (~10k, ~22k and ~52k lines), almost all reading and reviewing existing code, plus a few small edits.
 
 **The four setups:**
@@ -15,29 +17,29 @@
 
 I wanted to see whether, and how, Claude Opus decides to spawn subagents, and whether pushing it one way or the other (no subagents at all, only Haiku subagents, or the subagents my skill picks) changes the results. The short version, per codebase:
 
-**Smaller codebase (~10k lines): let Opus work alone.** Forced Opus was the most accurate per run. Skill routing cost 14-30% more for no gain; forced Haiku broke even but had the weakest docs check (4 of 9 issues combined, against 8 for forced Opus). Spontaneous Opus matched forced Opus at 1-16% less.
+**Smaller codebase (~10k lines): let Opus work alone.** Forced Opus was the most accurate per run. Skill routing cost the same on everyday tasks and 14% more on reading-heavy ones, for no gain; forced Haiku was 4-5% cheaper but had the weakest docs check (4 of 9 issues combined, against 8 for forced Opus). Spontaneous Opus matched forced Opus at 5-18% less.
 
 <p align="center">
-  <img src="../charts/smaller-codebase.png" alt="Smaller codebase: spontaneous Opus cost 1% and 16% less than forced Opus; skill-routed runs cost 14% more on everyday tasks and 30% more on reading-heavy tasks; forced Haiku was 5% cheaper and break-even; the checker estimated savings of 44-77%" width="800">
+  <img src="../charts/smaller-codebase.png" alt="Smaller codebase: spontaneous Opus cost 5% and 18% less than forced Opus; skill-routed runs cost the same on everyday tasks and 14% more on reading-heavy tasks; forced Haiku was 4% and 5% cheaper; the checker estimated savings of 41-73%" width="800">
 </p>
 
-**Larger codebase (rich, ~22k lines): forced Haiku was the best value.** Same quality as forced Opus (11 of 12 doc issues combined, against 10) at 41% less. Skill routing sent most work to Sonnet and cost 11% more.
+**Larger codebase (rich, ~22k lines): forced Haiku was the best value.** Same quality as forced Opus (11 of 12 doc issues combined, against 10) at 43% less. Skill routing sent most work to Sonnet and saved only 8%.
 
 <p align="center">
-  <img src="../charts/larger-codebase.png" alt="Larger codebase: spontaneous Opus cost 14% less than forced Opus, skill-routed runs 11% more and forced Haiku 41% less; the checker estimated savings of 45% and 84%" width="800">
+  <img src="../charts/larger-codebase.png" alt="Larger codebase: spontaneous Opus cost 16% less than forced Opus, skill-routed runs 8% less and forced Haiku 43% less; the checker estimated savings of 47% and 82%" width="800">
 </p>
 
-**Largest codebase (beets, ~52k lines): delegation finally paid.** Forced Opus worked hardest and found the most on the 80-page docs check (44 of 61 issues combined after a re-check, against 35-39 for the others; first scored as 45 of 51 against 30-34), but one long session cost $9 per run. Forced Haiku cost 75% less overall and found the most on the reference docs (24 of 35 combined, against 17); skill routing cost 38% less.
+**Largest codebase (beets, ~52k lines): delegation finally paid.** Forced Opus worked hardest and found the most on the 80-page docs check (44 of 61 issues combined after a re-check, against 35-39 for the others; first scored as 45 of 51 against 30-34), but one long session cost $10 per run. Forced Haiku cost 75% less overall and found the most on the reference docs (24 of 35 combined, against 17); skill routing cost 49% less.
 
 <p align="center">
-  <img src="../charts/largest-codebase.png" alt="Largest codebase: spontaneous Opus cost 32% less than forced Opus, skill-routed runs 38% less and forced Haiku 75% less; on the 80-page docs check all three found fewer issues. Wall time per run, all three tasks: about 25 minutes for forced Opus, 17 spontaneous, 10 skill-routed and 13 forced Haiku; on the 80-page check about 15, 9, 3 and 4 minutes" width="800">
+  <img src="../charts/largest-codebase.png" alt="Largest codebase: spontaneous Opus cost 29% less than forced Opus, skill-routed runs 49% less and forced Haiku 75% less; on the 80-page docs check all three found fewer issues. Wall time per run, all three tasks: about 25 minutes for forced Opus, 17 spontaneous, 10 skill-routed and 13 forced Haiku; on the 80-page check about 15, 9, 3 and 4 minutes" width="800">
 </p>
 
 Across all three:
 
-- **Left alone, Opus never delegated**, not even on 80 pages. It cost 1-32% less than forced Opus because it put in less effort, and on beets it found clearly fewer issues.
-- **Sonnet helpers barely save**: their cached-context reads cost the same as Opus's, and the skill sent most comprehension work to Sonnet.
-- **The obvious savings estimate was misleading.** Re-pricing delegated tokens at Opus rates suggested 34-85% savings; head-to-head, results ranged from 30% more expensive to 75% cheaper. Delegation adds briefing, duplicated reading and re-checking, which only pays off once the job is big enough to split.
+- **Left alone, Opus never delegated**, not even on 80 pages. It cost 5-29% less than forced Opus because it put in less effort, and on beets it found clearly fewer issues.
+- **Sonnet helpers saved far less than Haiku ones**: Sonnet costs half as much per token as Opus, while Haiku costs a fortieth, and the skill sent most comprehension work to Sonnet. *(Corrected 2026-12-13. This first said Sonnet's cached-context reads cost the same as Opus's. They cost half as much.)*
+- **The obvious savings estimate was misleading.** Re-pricing delegated tokens at Opus rates suggested 40-84% savings; head-to-head, results ranged from 14% more expensive to 75% cheaper. Delegation adds briefing, duplicated reading and re-checking, which only pays off once the job is big enough to split.
 
 **Takeaway: cheaper tokens don't necessarily mean cheaper tasks. Measure the whole workflow, not just the price of each model.**
 
@@ -70,12 +72,12 @@ Cost is estimated from the token counts in the transcripts at API list prices (H
 | | Opus only, forced | Opus only, spontaneous | Skill-routed | Forced Haiku |
 | --- | --- | --- | --- | --- |
 | Tasks passed | 10/10 | 10/10 | 10/10 | 10/10 |
-| Estimated cost | $3.81 | $3.77 (-1%) | $4.34 (+14%) | $3.63 (-5%) |
+| Estimated cost | $5.01 | $4.76 (-5%) | $5.03 (0%) | $4.80 (-4%) |
 | Wall time | 776 s | 850 s (+10%) | 1186 s (+53%) | 1615 s (+108%) |
 | Subagents | 0 | 0 | 9 (3 Haiku, 6 Sonnet) | 14 Haiku |
 | Model mismatches | - | - | 0 | 0 |
 
-Spontaneous Opus did every task itself and matched forced Opus on cost and quality. Only one task came out cheaper in the skill-routed run (a mixed code job, by 17%). The orchestrator picked Haiku for the three lookup tasks, but the briefing and checking overhead still outweighed the cheaper tokens. Forced Haiku came out 5% cheaper overall: it lost on the small lookups and won on the bigger code jobs.
+Spontaneous Opus did every task itself and roughly matched forced Opus on cost and quality. Four of the ten tasks came out cheaper in the skill-routed run (a mixed code job the most, by 25%), and the total came out level. The orchestrator picked Haiku for the three lookup tasks, but the briefing and checking overhead used up what the cheaper tokens saved. Forced Haiku came out 4% cheaper overall: it lost on the small lookups and won on the bigger code jobs.
 
 #### Reading-heavy tasks
 
@@ -84,11 +86,11 @@ Spontaneous Opus did every task itself and matched forced Opus on cost and quali
 | | Opus only, forced | Opus only, spontaneous | Skill-routed | Forced Haiku |
 | --- | --- | --- | --- | --- |
 | Accuracy | all correct on the first four; docs check found 7 and 8 of 9 issues (8 combined) | one miscount in one run; docs check found 5 and 7 of 9 issues (7 combined) | the same miscount in both runs; docs check found 5 and 6 of 9 issues (9 combined) | one miscount in one run; docs check found 3 and 2 of 9 issues (4 combined) |
-| Estimated cost, mean per run | $1.80 | $1.50 (-16%) | $2.33 (+30%) | $1.79 (0%) |
+| Estimated cost, mean per run | $2.36 | $1.94 (-18%) | $2.69 (+14%) | $2.24 (-5%) |
 | Wall time, both runs | 662 s | 584 s (-12%) | 1222 s (+85%) | 1324 s (+100%) |
 | Runs that delegated | 0 of 10 | 0 of 10 | 10 of 10 (mostly Haiku) | 10 of 10 |
 
-Every skill-routed run delegated, mostly to Haiku, and every task cost more than doing it on Opus alone. Forced Opus mostly didn't read file by file: it wrote a short `ast` or grep script and answered from the output, which is cheaper than briefing any subagent. Forced Haiku broke even too, but its docs check was the weakest of any arm. Spontaneous Opus did the same as forced Opus, scripts included, in shorter sessions: 16% cheaper, with a slightly weaker docs check.
+Every skill-routed run delegated, mostly to Haiku. Four of the five tasks cost more than doing them on Opus alone, and the docs check came out level. Forced Opus mostly didn't read file by file: it wrote a short `ast` or grep script and answered from the output, which is cheaper than briefing any subagent. Forced Haiku came out 5% cheaper, but its docs check was the weakest of any arm. Spontaneous Opus did the same as forced Opus, scripts included, in shorter sessions: 18% cheaper, with a slightly weaker docs check.
 
 ### Larger codebase: rich (~22k lines)
 
@@ -98,13 +100,13 @@ Every skill-routed run delegated, mostly to Haiku, and every task cost more than
 | --- | --- | --- | --- | --- |
 | Module summaries | all modules covered, ~3.5k words | all modules covered, ~3k words | all modules covered, ~5-6k words | all modules covered, ~6k words |
 | Doc issues found (of 12 verified) | 10 and 10 (10 combined) | 8 and 9 (11 combined) | 6 and 9 (10 combined) | 9 and 10 (11 combined) |
-| Estimated cost, mean per run | $2.38 | $2.06 (-14%) | $2.64 (+11%) | $1.41 (-41%) |
+| Estimated cost, mean per run | $2.92 | $2.45 (-16%) | $2.68 (-8%) | $1.66 (-43%) |
 | Wall time, both runs | 806 s | 742 s (-8%) | 655 s (-19%) | not comparable* |
 | Subagents | 0 | 0 | 19 (3 Haiku, 16 Sonnet) | 21 Haiku |
 
 \* One forced-Haiku run finished early, then kept its session open about 25 minutes on a timer Opus set in case an agent hung.
 
-Spontaneous Opus still worked alone, 14% cheaper than forced Opus with similar quality. With the skill, routing worked as designed: every skill-routed run split the reading across 4-5 parallel subagents and finished faster. It still cost 11% more overall: the summaries cost nearly twice as much as on Opus alone, while the docs check came out 22% cheaper. The orchestrator sent most batches to Sonnet rather than Haiku, because summarising or checking code needs comprehension, then checked their work itself. Forced Opus found a few more doc problems. Forced Haiku was the surprise here: 41% cheaper than forced Opus, with a docs check almost as thorough.
+Spontaneous Opus still worked alone, 16% cheaper than forced Opus with similar quality. With the skill, routing worked as designed: every skill-routed run split the reading across 4-5 parallel subagents and finished faster. It was only 8% cheaper overall: the summaries cost 65% more than on Opus alone, while the docs check came out 38% cheaper. The orchestrator sent most batches to Sonnet rather than Haiku, because summarising or checking code needs comprehension, then checked their work itself. Forced Opus found a few more doc problems. Forced Haiku was the surprise here: 43% cheaper than forced Opus, with a docs check almost as thorough.
 
 ### Largest codebase: beets (~52k lines)
 
@@ -112,10 +114,10 @@ Spontaneous Opus still worked alone, 14% cheaper than forced Opus with similar q
 
 | | Opus only, forced | Opus only, spontaneous | Skill-routed | Forced Haiku |
 | --- | --- | --- | --- | --- |
-| Module summaries | $1.43 | $1.00 (-30%) | $2.31 (+62%) | $0.79 (-45%) |
-| Reference docs check | $2.86 | $2.19 (-23%) | $2.09 (-27%) | $1.06 (-63%) |
-| Plugin docs check (80 pages) | $9.20 | $6.01 (-35%) | $3.95 (-57%) | $1.49 (-84%) |
-| **All three, mean per run** | **$13.49** | **$9.20 (-32%)** | **$8.34 (-38%)** | **$3.33 (-75%)** |
+| Module summaries | $1.75 | $1.23 (-30%) | $2.36 (+35%) | $0.97 (-45%) |
+| Reference docs check | $3.35 | $2.62 (-22%) | $1.91 (-43%) | $1.20 (-64%) |
+| Plugin docs check (80 pages) | $10.27 | $7.00 (-32%) | $3.64 (-65%) | $1.69 (-84%) |
+| **All three, mean per run** | **$15.37** | **$10.86 (-29%)** | **$7.92 (-49%)** | **$3.86 (-75%)** |
 | Reference doc issues found (of 35 verified) | 10 and 16 (17 combined) | 10 and 9 (12 combined) | 18 and 13 (23 combined) | 20 and 11 (24 combined) |
 | Plugin doc issues found (of 61 verified, re-checked*) | 41 and 33 (44 combined) | 27 and 35 (36 combined) | 30 and 28 (35 combined) | 30 and 30 (39 combined) |
 | Plugin docs check, wall time per run | ~15 min | ~9 min | ~3 min | ~4 min |
@@ -123,9 +125,9 @@ Spontaneous Opus still worked alone, 14% cheaper than forced Opus with similar q
 
 \* First scored against 51 issues (38 and 34, 24 and 29, 27 and 27, 26 and 29). A reader pointed out that about 24 single-run or borderline claims, mostly from a Haiku run, had never been verified, so every claim from all 8 runs was re-checked against the code (details in [`data/results.md`](../data/results.md)). Haiku gained the most; the order didn't change.
 
-This is the first codebase where skill routing saved money. On the plugin docs, Opus alone had to read 80 pages in one long session; the delegated setups split them across 8 parallel subagents and finished in a quarter of the time. The cost was thoroughness: per run, both found roughly 10-30% fewer real problems than forced Opus. On the summaries and the reference docs, quality was level across the forced Opus and delegated setups.
+This is the first codebase where skill routing saved a lot of money. On the plugin docs, Opus alone had to read 80 pages in one long session; the delegated setups split them across 8 parallel subagents and finished in a quarter of the time. The cost was thoroughness: per run, both found roughly 10-30% fewer real problems than forced Opus. On the summaries and the reference docs, quality was level across the forced Opus and delegated setups.
 
-Spontaneous Opus still didn't delegate, even on 80 pages. It cost 32% less than forced Opus because its sessions were shorter, and it found less for the same reason: on the plugin docs, about as many issues as the delegated setups (36 combined, against 44), at four times forced Haiku's cost.
+Spontaneous Opus still didn't delegate, even on 80 pages. It cost 29% less than forced Opus because its sessions were shorter, and it found less for the same reason: on the plugin docs, about as many issues as the delegated setups (36 combined, against 44), at four times forced Haiku's cost.
 
 Left to choose, the orchestrator sent every batch to Sonnet. Forcing Haiku is what produced the big savings, at 75% less than forced Opus overall.
 
@@ -133,45 +135,45 @@ Left to choose, the orchestrator sent every batch to Sonnet. Forcing Haiku is wh
 
 The checker can also report a "saving vs forced Opus": it takes the skill-routed runs' tokens and asks what they would have cost if every token had been billed at Opus prices. On the everyday tasks (10 tasks, skill-routed run):
 
-- That skill-routed run's tokens cost **$4.34** at their real models' prices.
-- The same tokens billed at Opus prices would have cost **$7.69**, which suggests a **44% saving**.
-- But running the same 10 tasks on Opus alone cost **$3.81**. Routing actually cost **14% more**.
+- That skill-routed run's tokens cost **$5.03** at their real models' prices.
+- The same tokens billed at Opus prices would have cost **$8.55**, which suggests a **41% saving**.
+- But running the same 10 tasks on Opus alone cost **$5.01**. Routing actually saved **nothing**.
 
 The estimate assumes Opus would need the same tokens as the delegated workflow. It doesn't: on its own, Opus skips the briefs, the duplicated reading and the re-checking. The estimate overstated the saving on every set but one:
 
 | Task set | Checker's estimated saving | Real result vs forced Opus |
 | --- | --- | --- |
-| Everyday tasks, skill-routed | 44% | 14% more expensive |
-| Everyday tasks, forced Haiku | 68% | 5% cheaper |
-| Reading-heavy tasks, skill-routed | 52% | 30% more expensive |
-| Reading-heavy tasks, forced Haiku | 77% | break-even |
-| rich, skill-routed | 45% | 11% more expensive |
-| rich, forced Haiku | 84% | 41% cheaper |
-| beets, skill-routed | 34% | 38% cheaper |
-| beets, forced Haiku | 85% | 75% cheaper |
+| Everyday tasks, skill-routed | 41% | the same cost |
+| Everyday tasks, forced Haiku | 61% | 4% cheaper |
+| Reading-heavy tasks, skill-routed | 49% | 14% more expensive |
+| Reading-heavy tasks, forced Haiku | 73% | 5% cheaper |
+| rich, skill-routed | 47% | 8% cheaper |
+| rich, forced Haiku | 82% | 43% cheaper |
+| beets, skill-routed | 40% | 49% cheaper |
+| beets, forced Haiku | 84% | 75% cheaper |
 
 Only a head-to-head comparison measures the real effect. (Spontaneous Opus used no subagents, so the checker has nothing to re-price for it.)
 
-## Why skill routing cost more on the smaller codebases
+## Why skill routing didn't pay on the smaller codebases
 
-Opus 5.5 is not cheaper per token: it costs 2x Sonnet 5.5 and 40x Haiku 5.5. On my project and on rich, the forced Opus runs were cheaper than the skill-routed ones because they used fewer tokens in total. Forced Haiku only got ahead because Haiku's tokens cost a fortieth of Opus's, enough to absorb the same overheads:
+Opus 5.5 is not cheaper per token: it costs 2x Sonnet 5.5 and 40x Haiku 5.5. On my project the forced Opus runs cost the same as the skill-routed ones or less, and on rich only 8% more, because they used fewer tokens in total. Forced Haiku only got ahead because Haiku's tokens cost a fortieth of Opus's, enough to absorb the same overheads:
 
 - **No duplicated reading.** A subagent starts with an empty context and reads the files itself. Opus then reads its output and re-checks the important parts, so the same code is paid for on two models.
-- **No coordination overhead.** Loading the skill, writing a brief for each subagent and logging each decision all cost Opus tokens. On the rich module summaries, the coordinating Opus alone cost about as much as a whole forced Opus run ($0.83 and $0.58, against $0.88 and $0.50).
-- **Caching favours one long session.** Opus re-reads its own cached context cheaply ($0.20 per million tokens), while each new subagent has to build its own cache first, and cache writes cost 1.25x the input price.
+- **No coordination overhead.** Loading the skill, writing a brief for each subagent and logging each decision all cost Opus tokens. On the rich module summaries, the coordinating Opus alone cost about as much as a whole forced Opus run ($1.01 and $0.70, against $1.10 and $0.60).
+- **Caching favours one long session.** Opus re-reads its own cached context cheaply ($0.20 per million tokens), while each new subagent has to build its own cache first, and cache writes cost 1.25x the input price (2x in the main session, which writes a longer-lived cache).
 - **Opus took shortcuts**, like the scripts above.
 
 In some runs the cheaper models also used more tokens for their part of the work than Opus needed for the whole job: on the rich module summaries, the subagents wrote 30k and 52k output tokens, against 15-19k for an entire forced Opus run. My hypothesis is that Opus often solves these tasks with fewer total tokens, while delegation adds coordination and verification costs. The experiment supports this, but it doesn't separate the effect of model capability from workflow overhead.
 
 **Why forced Opus cost more than spontaneous Opus.** Both are Opus working alone on the same Claude Code version, yet forced Opus cost more on every task set and, on the 80-page beets check, found more (41 and 33 of 61 issues after the re-check, against 27 and 35; 44 against 36 combined). The transcripts show it put in more effort: every forced run produced more output, thinking included, than every spontaneous run on the same task (beets reference docs: 22-27k output tokens per run against 17-22k; plugin docs: 44-50k against 31-34k). On the plugin docs it worked one plugin at a time, reading each page and then that plugin's code, while one spontaneous run read 5-10 pages per command and thought about a third as much. Each extra turn also re-reads the whole context, so the extra effort costs more than its own tokens. The thinking itself is encrypted in the transcripts, so why it works harder is a guess. What every forced run had in common was the `no routing.` instruction with the router skill visible in its tool list (most forced runs could still have spawned subagents; only the later beets runs blocked them). Being told not to delegate seems to make Opus plan to cover everything itself. In a follow-up, the instruction without the skill visible, and blocking subagents without the instruction, both landed in between. With 2-4 runs per setup, the size of the effect is uncertain: forced Opus on its own found anywhere from 10 to 16 of 35 issues on the same task (details in [`data/results.md`](../data/results.md)).
 
-**Why it paid on beets.** On the 80-page plugin docs check, Opus alone ran one session of about 150 turns and re-read roughly 32 million cached tokens, so even cheap cache reads added up to $9 per run. The delegated runs split the pages across 8 subagents with small contexts each; the coordinating Opus cost about $1. Once the job is that big, the overhead of briefing and checking is small next to the reading it saves.
+**Why it paid on beets.** On the 80-page plugin docs check, Opus alone ran one session of about 150 turns and re-read roughly 32 million cached tokens, so even with cheap cache reads it came to about $10 per run. The delegated runs split the pages across 8 subagents with small contexts each; the coordinating Opus cost about $1. Once the job is that big, the overhead of briefing and checking is small next to the reading it saves.
 
 ## What still works
 
 Routing is mechanically sound: across all runs, every subagent ran the model it was asked for (0 mismatches, 0 fallbacks), and the checker can prove it. That check is worth having on its own, because a single setting (`CLAUDE_CODE_SUBAGENT_MODEL`) silently overrides every subagent's model.
 
-Routing choices were not stable, though. With identical prompts, routes often changed between runs (Haiku in one run, Sonnet in the next), and the skill-routed arm's total cost varied by up to 68% between two runs of the same task set.
+Routing choices were not stable, though. With identical prompts, routes often changed between runs (Haiku in one run, Sonnet in the next), and the skill-routed arm's total cost varied by up to 52% between two runs of the same task set.
 
 ## Limitations
 

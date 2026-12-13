@@ -28,19 +28,23 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-# USD per million tokens: Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.1 list prices (as of 2026-10-06).
-# Check https://docs.claude.com pricing and update if needed.
+# USD per million tokens: Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2 list prices (checked 2026-12-13 on
+# https://platform.claude.com/docs/en/about-claude/pricing). A family's other versions are priced here as
+# the one listed, so sessions on older models can come out too low.
 # Haiku 5.5 rises to $0.50 / $2.50 for prompts over 100K tokens: those requests are
 # totalled separately as "haiku>100k".
 HAIKU_LONG_PROMPT = 100_000
 PRICES = {
     "haiku":  {"in": 0.10, "out": 0.50, "cache_read": 0.01},
     "haiku>100k": {"in": 0.50, "out": 2.50, "cache_read": 0.05},
-    "sonnet": {"in": 2.0,  "out": 10.0, "cache_read": 0.20},
+    "sonnet": {"in": 2.0,  "out": 10.0, "cache_read": 0.10},
     "opus":   {"in": 4.0,  "out": 20.0, "cache_read": 0.20},
-    "fable":  {"in": 10.0, "out": 50.0, "cache_read": 0.25},
+    "fable":  {"in": 8.0,  "out": 40.0, "cache_read": 0.20},
 }
-CACHE_WRITE_MULT = 1.25  # cache writes billed at ~125% of input price (5-minute cache)
+# Cache writes cost a multiple of the input price, depending on how long the cache lasts. In my runs the
+# main sessions wrote 1-hour caches and subagents 5-minute ones; the transcript says which.
+CACHE_WRITE_MULT = 1.25
+CACHE_WRITE_1H_MULT = 2.0
 
 PROJECTS_DIR = Path(os.path.expanduser("~/.claude/projects"))
 AGENT_TOOL_NAMES = {"Agent", "Task"}
@@ -98,7 +102,7 @@ def is_subagent_file(path: Path, first_entries) -> bool:
 
 
 def scan(since, project_filter):
-    usage = defaultdict(lambda: {"in": 0, "out": 0, "cache_read": 0, "cache_write": 0, "calls": 0})
+    usage = defaultdict(lambda: {"in": 0, "out": 0, "cache_read": 0, "cache_write": 0, "cache_write_1h": 0, "calls": 0})
     requested = {}      # prompt text -> (requested family, description, session file)
     subagents = []      # dicts describing each subagent transcript
     seen_msg_ids = set()
@@ -172,21 +176,15 @@ def scan(since, project_filter):
             if fam == "haiku" and prompt_tokens > HAIKU_LONG_PROMPT:
                 fam = "haiku>100k"
             bucket = usage[fam]
-            bucket["in"] += u.get("input_tokens", 0) or 0
-            bucket["out"] += u.get("output_tokens", 0) or 0
-            bucket["cache_read"] += u.get("cache_read_input_tokens", 0) or 0
-            bucket["cache_write"] += u.get("cache_creation_input_tokens", 0) or 0
+            counts = token_counts(u)
+            for k, n in counts.items():
+                bucket[k] += n
             bucket["calls"] += 1
             if not sub:
-                lead_msgs.append((session_id, parse_ts(e.get("timestamp")), fam, {
-                    "in": u.get("input_tokens", 0) or 0, "out": u.get("output_tokens", 0) or 0,
-                    "cache_read": u.get("cache_read_input_tokens", 0) or 0,
-                    "cache_write": u.get("cache_creation_input_tokens", 0) or 0}))
+                lead_msgs.append((session_id, parse_ts(e.get("timestamp")), fam, counts))
             if sub:
-                sub_tokens["in"] += u.get("input_tokens", 0) or 0
-                sub_tokens["out"] += u.get("output_tokens", 0) or 0
-                sub_tokens["cache_read"] += u.get("cache_read_input_tokens", 0) or 0
-                sub_tokens["cache_write"] += u.get("cache_creation_input_tokens", 0) or 0
+                for k in sub_tokens:
+                    sub_tokens[k] += counts[k]
 
         if sub:
             subagents.append({
@@ -199,13 +197,24 @@ def scan(since, project_filter):
     return usage, requested, subagents, lead_msgs, sub_windows
 
 
+def token_counts(u):
+    """Token counts from one message's usage block. cache_write covers every cache write;
+    cache_write_1h is the part of it that went to the 1-hour cache."""
+    return {"in": u.get("input_tokens", 0) or 0,
+            "out": u.get("output_tokens", 0) or 0,
+            "cache_read": u.get("cache_read_input_tokens", 0) or 0,
+            "cache_write": u.get("cache_creation_input_tokens", 0) or 0,
+            "cache_write_1h": (u.get("cache_creation") or {}).get("ephemeral_1h_input_tokens", 0) or 0}
+
+
 def cost(fam, t, as_family=None):
     p = PRICES.get(as_family or fam)
     if not p:
         return 0.0
     return (t["in"] * p["in"]
             + t["cache_read"] * p["cache_read"]
-            + t["cache_write"] * p["in"] * CACHE_WRITE_MULT
+            + (t["cache_write"] - t["cache_write_1h"]) * p["in"] * CACHE_WRITE_MULT
+            + t["cache_write_1h"] * p["in"] * CACHE_WRITE_1H_MULT
             + t["out"] * p["out"]) / 1_000_000
 
 
