@@ -67,6 +67,9 @@ PLAN_V3.md
 # Draft social media posts
 posts/
 
+# Private instructions for Claude Code (loaded automatically next to CLAUDE.md)
+CLAUDE.local.md
+
 # Local session handover notes
 recap/
 
