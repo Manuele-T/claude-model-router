@@ -107,3 +107,17 @@ e71ceaa0310859559efabd424bc41573f41d08bd2755f4400de8790c7c510879  scripts/build_
 138b1cb9b248b637ab3df9b40d7d5b8bfdcd1f805186c946c1ec9c238ce29268  scripts/v26_judge.sh
 dad3a5bc5f5a4e5a0fa817b32cf38f94657b26c25201cf9f9f42d761c87eb28c  scripts/score_judge_v26.py
 ```
+
+## Changes after the runs, before any scoring (2026-12-14)
+
+**The scoring packet takes two reviews from the transcript.** In HB `x2` and HB `x13`, a background command got stuck, and Claude Code stopped it about 10 minutes after the review was finished. The session then wrote a short reply to that message, and the reply took the place of the review in the saved result. The full review is still in the transcript. The packet script now uses the last text written before such an automatic message, with the same rule for all three setups. It checked all 90 runs and these two were the only ones. The setups, the scoring criteria and the rules don't change.
+
+New hash of the packet script (the one listed above is the version from before the runs):
+
+```
+eaa868ebf3f3507655fe5b3b1e6718cba72b03d923df7ca4008dea1a462c706f  scripts/build_judge_v26.py
+```
+
+**One run was cut off and redone.** Restarting the app stopped HB `x4` partway, with no result saved. It ran again as `x4b`, the way the design handles a run that hits the usage limit.
+
+No run had been scored when this was written. While looking into why its saved result was so short, I (Claude Opus, which runs the tests) read HB `x2`'s full review. I also saw the first and last lines of HB `x13`'s while testing the packet script. The other 88 are unread.
