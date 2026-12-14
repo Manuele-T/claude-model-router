@@ -271,3 +271,15 @@ All but (e) only show when you compare two functions, or a function and its desc
 **Limits.** Two commits, both on buildbot, one model, one day. The second commit was close to too easy: my rule would have thrown it out at 5.4 bugs with the plain prompt, and it got 5.00. Only (d) left real room to improve, so a small gain, or a gain on harder code, can't be ruled out. Claude Opus planted the bugs, wrote the prompts and did the scoring, and it built the second commit knowing which kind of bug gets missed. Cost of Part 4: $1.13 for 130 runs (all Haiku), plus $4.55 for the judging (Opus), $0.61 of it for trying the judge on old answers first.
 
 **Takeaway: one commit said a longer prompt doubles what Haiku finds. A second commit said it barely matters. Test a prompt on more than the case that inspired it.**
+
+## The skill after v5
+
+Three small changes waited until the tests were done, so that every v5 part ran on a fixed version. None of them comes from Part 4, and none has been measured for quality or cost per task.
+
+1. **Mode 3's review runs the project's tests.** The review prompt told Opus to read the changes and Haiku's answer, but never to run the tests. Now it says to run them, to run them again after any fix, and to say so if it can't.
+2. **Mode 3 has its own file,** `mode3.md`, read only when that mode is picked. Nothing was removed. Opus re-reads the loaded skill on every request, so the modes that don't need those steps no longer carry them.
+3. **The plan guide says it's been measured once,** and that the plan didn't help there (Part 3).
+
+**Checked on two small trials,** not a benchmark: a quick question, and one small coding task through the whole of mode 3 (handoff, Haiku, automatic review). The question never opened the new file. The review ran the tests by itself, and all 102 passed. Loading the skill added about 5,300 tokens to Opus's context, against about 8,400 before, so about a third less. Mode 3 adds slightly more than before, about 9,000, because it reads both files. The trials cost $0.88 (Opus $0.86, Haiku $0.02). Mode 2, the API run and a plan weren't tried again: their steps are unchanged.
+
+For anyone comparing versions: v5's benchmark runs used the `SKILL.md` whose SHA-256 starts with `f7895785` (Part 1's two pilot runs used an earlier one). The new one starts with `edb5762a`, `mode3.md` with `9194ed26` and `plan-guide.md` with `2e2d9688`.

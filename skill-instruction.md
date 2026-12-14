@@ -6,7 +6,7 @@
 ln -s ~/Documents/Coding/claude-model-router/skills/model-router ~/.claude/skills/model-router
 ```
 
-Change the first path to wherever you cloned this repo. The skill itself is the `skills/model-router/` folder: `SKILL.md` (the rules) and `plan-guide.md` (how it writes coding plans).
+Change the first path to wherever you cloned this repo. The skill itself is the `skills/model-router/` folder: `SKILL.md` (the rules), `mode3.md` (the steps for handing a task to Haiku, read only in mode 3) and `plan-guide.md` (how it writes coding plans).
 
 ## What it does
 
@@ -71,7 +71,7 @@ Using a Haiku chat in the desktop app instead of a terminal? Type `/clear` first
    (Change the path to where you cloned the repo.) When `claude` asks whether to use the API key, say **yes**. The banner should say "API Usage Billing".
 4. Give it the task as usual (`Use the model-router skill. ...`). If it picks mode 3, wait. Opus starts Haiku in the background (capped at $0.50 and 60 minutes), then reviews its work when it's done. Nothing to do in between. If Haiku fails (no credit, the cap, a crash), Opus stops and tells you; it doesn't redo the work itself.
 
-   To change Haiku's $0.50 cap, edit `0.50` in the "API run" part of `skills/model-router/SKILL.md`, in two places: `--max-budget-usd 0.50` in the command (step 3) and "capped at $0.50" in the message (step 2). If you later update the skill with `git pull`, git will flag your local edit.
+   To change Haiku's $0.50 cap, edit `0.50` in the "API run" part of `skills/model-router/mode3.md`, in two places: `--max-budget-usd 0.50` in the command (step 3) and "capped at $0.50" in the message (step 2). If you later update the skill with `git pull`, git will flag your local edit.
 5. Commit, then close the terminal so the key goes with it.
 
 Tested once on a small task: $0.56 (Opus $0.54, Haiku $0.03). Opus is most of the bill.

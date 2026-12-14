@@ -1426,7 +1426,7 @@ v4 tested ideas from Reddit, one part at a time, each designed and committed bef
 
 v5 Parts 1 to 4 are above too: the split sweep on a second codebase, a docs check with a much bigger code side, a feature whose pieces depend on each other, and a test of how the review prompt is worded.
 
-Left in v5: a few skill changes that were waiting for those tests to finish. None of them comes from Part 4, whose longer prompt didn't hold.
+The skill changes that were waiting for those tests are in too: [the skill after v5](../docs/v5-results.md#the-skill-after-v5). None of them comes from Part 4, whose longer prompt didn't hold.
 
 Then v6:
 

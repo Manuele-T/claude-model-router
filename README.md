@@ -235,7 +235,9 @@ Details: [Part 3](docs/v5-results.md#part-3-a-coupled-feature-with-and-without-a
 
 Details: [Part 4](docs/v5-results.md#part-4-does-a-longer-review-prompt-help-haiku)
 
-Next: a few skill changes that were waiting for these tests. After that, v6: a harder coding task, to find where Haiku breaks, and whether the skill picks the right setup by itself on new tasks, which I haven't tested yet.
+**The skill after v5:** three small changes that were waiting for these tests. Mode 3's review now runs the project's tests. Mode 3's steps moved to their own file, so the skill adds about a third less text to every session that doesn't use them. The plan guide now says it's been measured once. Every v5 run used the version before these changes. Details: [the skill after v5](docs/v5-results.md#the-skill-after-v5)
+
+Next is v6: a harder coding task, to find where Haiku breaks, and whether the skill picks the right setup by itself on new tasks, which I haven't tested yet.
 
 **[Read the v5.0 results and discussion](docs/v5-results.md)**
 

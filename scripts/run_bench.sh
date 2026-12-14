@@ -314,7 +314,7 @@ $chunk"
       "${out%.json}-c$i-haiku.json" > "$hd/haiku-answer.md"
     [ -s "$hd/haiku-answer.md" ] || rm -f "$hd/haiku-answer.md"
     git add -A -N; git diff --binary "$b" > "${out%.json}-c$i-haiku.patch"; git reset -q
-    # The skill's review prompt (SKILL.md section 5, step 4), filled in.
+    # The skill's review prompt as it was for v5 Part 3 (now in mode3.md, with a line about running the tests), filled in.
     rprompt="Another session was given the task below and has finished working on it in $dest. It started from $b: a commit or, if the user had uncommitted changes, a snapshot that includes them, so those changes aren't its work. Files that were already untracked then are listed in $hd/untracked-at-start.txt; they aren't its work either. Its final answer is in $hd/haiku-answer.md; if that file is missing, review from the diff alone. Review its work: check its changes against that starting point (git status, git diff $b) and its final answer, against what the task asks. Fix anything that is wrong or missing, then give your own final answer to the task.
 
 Task:

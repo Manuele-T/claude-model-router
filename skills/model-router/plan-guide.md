@@ -1,4 +1,6 @@
-# Plan guide (v1, not measured yet)
+# Plan guide (v1, measured once)
+
+On one coupled feature (v5 Part 3), a plan in chunks didn't help: Haiku already passed everything without it, and the plan plus its reviews cost about as much as Opus alone. Harder work isn't tested yet.
 
 Read this when the user asks for a coding plan with the model-router skill, or asks for a plan and doesn't name another format. If they give their own format, use theirs.
 
