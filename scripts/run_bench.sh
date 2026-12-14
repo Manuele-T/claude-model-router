@@ -9,6 +9,7 @@
 #   scripts/run_bench.sh 07 E    # run E: D plus the "no routing." prefix (framing test)
 #   scripts/run_bench.sh 07 F    # run F: D with the Agent tool blocked too (tool-setup test)
 #   scripts/run_bench.sh 07 H    # run H: F with Haiku as the main model, no Opus at all
+#   scripts/run_bench.sh 78 HS x1 # run HS / HB: H with a longer review prompt (data/tasks-v26.md)
 #   scripts/run_bench.sh 07 S    # run S: F with Sonnet as the main model, no Opus at all
 #   scripts/run_bench.sh 57 G r1 # run G: F plus one system-prompt line Claude Code dropped (data/tasks-v14.md, Part 1d)
 #   scripts/run_bench.sh 07 R    # run R: H, then a fresh Opus session in the same clone reviews and fixes
@@ -25,7 +26,7 @@
 set -euo pipefail
 
 task="${1:?task number, e.g. 07}"
-run="${2:?A, B, C, D, E, F, G, H, R, S, C<N> or O<N>}"
+run="${2:?A, B, C, D, E, F, G, H, HS, HB, R, S, C<N> or O<N>}"
 tag="${3:-}"
 SRC="${SRC:-$HOME/bench-src/small}"   # default: symlink to the private ~10k-line project
 repo="$(cd "$(dirname "$0")/.." && pwd)"
@@ -102,6 +103,15 @@ $prompt"; plan=1 ;;
   G) extra=(--disallowedTools Agent,Skill --append-system-prompt "Before you start, tell the user in a sentence or two what you plan to do. While you work, give the user a short update alongside your next tool call whenever you start a major new part of the work, change your plan, or launch something slow.") ;;
   # H is F with Haiku as the main model: Haiku alone, with no Opus briefing, reviewing or testing.
   H) model=haiku; extra=(--disallowedTools Agent,Skill) ;;
+  # HS and HB (v5 Part 4, data/tasks-v26.md) are H with a longer review prompt: one added line, or a full brief.
+  HS|HB)
+    model=haiku; extra=(--disallowedTools Agent,Skill)
+    scenario="For each bug, give a concrete failing scenario: the inputs or sequence of calls, what happens, and what should happen instead."
+    brief=""
+    [ "$run" = HB ] && brief="Read every new or changed file in full. Look for logic errors, wrong comparisons, wrong edge-case behaviour, crashes, and tests that don't test what they claim. Leave out style, naming and suggestions. If you can, check a suspected bug by running it. "
+    prompt="$prompt
+
+$brief$scenario" ;;
   # S is F with Sonnet as the main model: Sonnet alone, no Opus and no subagents.
   S) model=sonnet; extra=(--disallowedTools Agent,Skill) ;;
   # R is H followed by a review: step 1 is exactly H, then a fresh Opus session (Agent and Skill
@@ -190,7 +200,7 @@ Task: $prompt" ;;
     prompt="Use the model-router skill. use $tier. $split
 
 Task: $prompt" ;;
-  *) echo "run must be A, B, C, D, E, F, G, H, P, R, S, C<N>, O<N>, CH16, CO16, H16, HV16, CL16, CM16, MS16, MG16, MH16, MK16, KH16, KX16, OL3 or RL" >&2; exit 1 ;;
+  *) echo "run must be A, B, C, D, E, F, G, H, HS, HB, P, R, S, C<N>, O<N>, CH16, CO16, H16, HV16, CL16, CM16, MS16, MG16, MH16, MK16, KH16, KX16, OL3 or RL" >&2; exit 1 ;;
 esac
 
 if [ -n "${PRINT_ONLY:-}" ]; then
