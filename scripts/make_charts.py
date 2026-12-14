@@ -751,6 +751,30 @@ CHARTS = {
          "<b>Wall time:</b> minutes from a run's first step to its last, from the transcripts, as a mean of 4 runs. All 16 runs ran on one day."],
         [],
         "Costs are API list prices, a proxy for subscription usage · Percentages compare with 6 helpers · Two tasks, 4 runs per setup", EXPL), 2960),
+    "v5-coupled": (page(
+        "A coupled feature: same result, half the price",
+        "One buildbot feature whose pieces depend on each other, v5 Part 3 · estimated API cost per run, split by model · 4 runs each",
+        [section("Add a keep flag through every layer", "database, API, cleanup job, test fakes, docs", [
+            {"name": "Opus alone", "models": "Opus, no subagents", "small": "subagents blocked", "kind": "opus", "time": 6.5,
+             "cost": 1.95, "split": [("opus", 1.95)],
+             "quality": ["Hidden tests: 17 of 17", "Care 4 of 4 · worst run $2.07"]},
+            {"name": "Opus plus Haiku", "models": "Opus + 3-4 Haiku", "small": "the skill picks how many", "kind": "haiku", "time": 5.8,
+             "cost": 1.57, "split": [("opus", 1.52), ("haiku", 0.05)], "delta": "−19%",
+             "quality": ["Hidden tests: 17 of 17", "Care 4 of 4 · worst run $1.76"]},
+            {"name": "Haiku, then Opus review", "models": "Haiku + Opus", "small": "one review at the end", "kind": "haiku", "time": 8.9,
+             "cost": 0.93, "split": [("haiku", 0.55), ("opus", 0.38)], "delta": "−52%",
+             "quality": ["Hidden tests: 17 of 17", "Care 4 of 4 · worst run $1.14"]},
+            {"name": "A plan in chunks", "models": "Opus + Haiku", "small": "Haiku per chunk, Opus reviews each", "kind": "haiku", "time": 13.4,
+             "cost": 1.96, "split": [("opus", 1.88), ("haiku", 0.08)], "delta": "+1%",
+             "quality": ["Hidden tests: 17 of 17", "Care 4 of 4 · worst run $2.06"]},
+         ], base="Opus alone", time_label="Work time per run", scale=130, quality_label="Tests ↑ · care ↑")],
+        ["<b>The task:</b> add a flag that stops buildbot's cleanup job from deleting a build's logs and data. The cleanup and the API both need the database change, and existing tests break until the fakes are updated. The prompt names every new column, method and action.",
+         "<b>Hidden tests and care:</b> mean per run. Care is 4 checks on the API spec, the docs and a release note. Every run also passed buildbot's whole unit suite, so this task didn't separate the setups on correctness. The difference is cost.",
+         "<b>What it shows:</b> Haiku passed everything before any review, so neither the plan nor the reviews had much to fix. The plan ($0.96) and its chunk reviews ($0.92) cost about as much as Opus doing the whole job.",
+         "<b>Cost split:</b> blue is Opus, green is Haiku.",
+         "<b>Work time:</b> minutes from the transcripts, mean of 4 runs, leaving out stretches where a finished session sat idle waiting for an alarm it had set. With those, the four setups took 6.5, 12.6, 13.6 and 19.8 minutes."],
+        [],
+        "Costs are API list prices, a proxy for subscription usage · Percentages compare with Opus alone · One task, 4 runs per setup", EXPL), 2720),
 }
 
 

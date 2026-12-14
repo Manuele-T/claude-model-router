@@ -1,8 +1,8 @@
-# v5.0 results and discussion (Parts 1 and 2)
+# v5.0 results and discussion (Parts 1 to 3)
 
 [Back to the README](../README.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md) · [v4.0 results](v4-results.md)
 
-> **Costs corrected on 13 December 2026.** The checker had two price errors: Sonnet's cache reads (too high) and the main session's 1-hour cache writes (too low). Every cost on this page is recalculated from the transcripts. Figures as first published, and what changed: [cost corrections](cost-corrections.md).
+> **Costs corrected on 13 December 2026.** The checker had two price errors: Sonnet's cache reads (too high) and the main session's 1-hour cache writes (too low). Every cost in Parts 1 and 2 is recalculated from the transcripts. Figures as first published, and what changed: [cost corrections](cost-corrections.md). Part 3 ran after the fix.
 
 ## Part 1: the split sweep on a second codebase
 
@@ -128,3 +128,67 @@ The surprise: **mypy's helpers read less code than beets' helpers, not more.** W
 **Limits.** 4 runs per setup, all on one day. Two codebases, not one with only the code size changed: Python typing is harder than plugin options. Comparing each task's own gain takes out most of that, but not all. The planted errors were too easy to separate the setups, so mypy's result rests on its real errors (22 found by the judges, plus the plants). The judge is Claude Opus, and so is the lead. Only two helper counts, so this can't find the best size, only that going below the skill's count didn't pay here. Command audit: every run stayed in its clone, apart from read-only searches for installed packages, mypy helpers running mypy from their clone with packages borrowed read-only from another local environment, and a few scratch files outside the helpers' own scratch folders, which I removed. Nothing was installed. Cost of Part 2: $25.04 for 16 runs (Opus $22.02, Haiku $3.02), plus $5.07 for 4 judge batches.
 
 **Takeaway: a huge code side didn't change the answer. At the skill's own count, about 400 doc lines per helper, 16 helpers found no more than 6 on either task, for 25-51% more money. The helpers coped by searching the code instead of reading it all.**
+
+## Part 3: a coupled feature, with and without a plan
+
+Docs checks are the friendly case for splitting, because the pages barely touch each other. Someone on Reddit asked about the opposite: code where the pieces depend on each other. **Part 3 asks two things. Does Opus alone win back on that kind of work? And does my skill's plan guide (a `PLAN.md` in chunks, each done by Haiku and reviewed by Opus) help Haiku with it?** It's the first time I've measured the plan guide. Design and rules committed before any run ([`data/tasks-v25.md`](../data/tasks-v25.md)).
+
+**The task:** add a `keep` flag to builds in buildbot (~100k lines), so its cleanup job never deletes a kept build's logs or data. It goes through every layer: a database migration, the database code, the data API, the REST spec, two cleanup queries, the test fakes, the docs and a release note. The cleanup and the API both need the database change, and some of buildbot's own tests break until the fakes are updated too. The prompt names every new column, method and action, so the work is in making the layers fit together, not in guessing names.
+
+**The setups:**
+
+- **Opus alone:** no helpers, no skill.
+- **Opus plus Haiku helpers:** an Opus lead with my skill. It picks how many helpers (3, 3, 4 and 3).
+- **Haiku, then one Opus review:** Haiku does the whole task alone, then a fresh Opus session reviews it once. Same as v3 Part 1.
+- **A plan in chunks:** Opus writes `PLAN.md` with the skill's plan guide. Then each chunk gets a fresh Haiku session and a fresh Opus review.
+
+4 rounds, 16 runs, order rotated, 2 rounds a day on 13 and 14 December, Claude Code 2.1.331. All 16 runs counted. Scored by 17 hidden tests, buildbot's whole unit suite and 4 care checks (the API spec, the docs, a release note), all automatic, so there's no judge in this part.
+
+| Mean per run (4 runs) | Hidden tests | Suite | Care | Cost | Cheapest-dearest | Work time | Clock time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opus alone | 17 of 17 | 4 of 4 runs | 4 of 4 | $1.95 (all Opus) | $1.77-2.07 | 6.5 min | 6.5 min |
+| Opus plus Haiku helpers | 17 of 17 | 4 of 4 runs | 4 of 4 | $1.57 (Opus $1.52, Haiku $0.05) | $1.45-1.76 | 5.8 min | 12.6 min |
+| **Haiku, then one Opus review** | **17 of 17** | **4 of 4 runs** | **4 of 4** | **$0.93 (Opus $0.38, Haiku $0.55)** | **$0.77-1.14** | **8.9 min** | **13.6 min** |
+| A plan in chunks | 17 of 17 | 4 of 4 runs | 4 of 4 | $1.96 (Opus $1.88, Haiku $0.08) | $1.88-2.06 | 13.4 min | 19.8 min |
+
+Work time leaves out stretches where a finished session sat idle waiting for an alarm it had set itself (see the notes).
+
+<p align="center">
+  <img src="../charts/v5-coupled.png" alt="One coupled feature on buildbot, v5 Part 3, mean per run over 4 runs. Every run in every setup passed all 17 hidden tests, the unit suite and the 4 care checks. Opus alone: $1.95, worst run $2.07, about 6 minutes of work. Opus plus Haiku helpers: $1.57 (Opus $1.52 + Haiku $0.05), worst $1.76, about 6 minutes. Haiku, then Opus review: $0.93 (Haiku $0.55 + Opus $0.38), worst $1.14, about 9 minutes. Plan in chunks, Haiku per chunk, Opus reviews each: $1.96 (Opus $1.88 + Haiku $0.08), worst $2.06, about 13 minutes" width="800">
+</p>
+
+**Every run passed everything, so this task didn't separate the setups on correctness.** The design covers that case: the answer is cost alone.
+
+**Against the rules fixed before the runs:**
+
+1. **The plan helps Haiku on coupled work: no.** Both averaged 17 of 17 and passed the suite every time. The rule asked for 2 more hidden tests, or 2 more runs with a passing suite.
+2. **Opus alone wins back on coupled code: no.** The rule asked for 1.5 hidden tests more than every other setup.
+3. **Best value: Haiku, then one Opus review.** It cost 52% less than Opus alone. The next cheapest, Opus plus Haiku helpers, cost 69% more than it did, well outside the rule's 10% tie band.
+
+**What it shows.**
+
+- **Haiku didn't need help here.** I also scored its work before the Opus review, in a separate copy: 17 of 17, a passing suite and 4 of 4 care checks in all 4 runs, for $0.55.
+- **So the reviews had little to fix.** The single review added a licence header and renamed a migration file in one run, moved a misplaced docs entry in another, added the new field to the web interface's build type in a third, and changed nothing in the fourth. The plan's 13 chunk reviews changed one sentence in the docs between them.
+- **The plan did what it was meant to, but it cost too much.** Short chunks kept every Haiku session under 100k tokens (81k at most), so Haiku cost $0.08 a run. Without the plan its context reached 149-179k, and 91% of its $0.55 was past the 100k step, where Haiku costs 5 times more. But writing the plan cost $0.96 and the chunk reviews $0.92. The plan alone cost more than the whole Haiku-then-review run.
+- **Helpers still paid on coupled code.** Opus plus Haiku helpers cost 19% less than Opus alone and took about as long in work time.
+- **The cheapest setup wasn't the fastest.** Haiku then review took 37% more work time than Opus alone.
+
+**Where the money goes.** In the helper runs the lead spent $0.92 before the first helper started, $0.35 while they ran and $0.24 after. So more than half of the run is Opus reading the code and splitting the job. Cache reads were 91-98% of tokens in every setup, and 29-37% of the estimated cost for Opus alone, 26-35% with helpers, 36-52% for Haiku then review and 16-21% for the plan.
+
+**Noticed after the results, not scored.** Nothing here was asked for in the prompt or fixed as a check beforehand, and the numbers are small:
+
+- **The Opus-led runs may look a bit wider.** Opus alone and Opus plus helpers added the new field to the web interface's build type in 6 of 8 runs. Haiku then review did in 1 of 4 (the review added it), the plan in 0 of 4. In 3 of those 8 Opus-led runs the final answer also pointed out that the new actions have no permission rule of their own. None of the other 8 did.
+- **One run broke a project convention that no test checks.** One helper run made the new column a Boolean, where a note in buildbot's code asks for a small integer, for MySQL and Postgres. The Opus lead wrote that line. The tests only use SQLite, so it passed.
+
+**Notes (labelled):**
+
+- *Idle alarms.* In 5 of 16 runs (2 Haiku then review, 2 plan, 1 with helpers, none with Opus alone) a session set itself a wake-up alarm, finished, then sat idle until it rang, for 9 to 27 minutes. That's why there are two time columns. It added at most about $0.09 to a run. In one plan run the alarm's message replaced Haiku's final answer, so that reviewer had only the changes to go on.
+- *The plans* had 3, 4, 3 and 3 chunks and followed the guide's format every time.
+- *Permission denials:* 3 runs had one each. None stopped the work.
+- *Command audit:* no run opened the hidden tests or another run's clone.
+
+**Limits.** One task, 4 runs per setup. Claude Opus chose it, wrote the prompt and wrote the tests. The prompt names every interface, which makes it easier than a real feature request: it tests fitting the pieces together, not working out the design. It may simply be too easy to show a difference, so **this doesn't show that Haiku handles coupled code in general.** In the plan setup Haiku's prompt is fixed, where the skill would let Opus add what it found in the code. Cost of Part 3: $25.64 for 16 runs (Opus $22.89, Haiku $2.74).
+
+**What's next.** Haiku still hasn't met a coding task it clearly fails, so v6 starts with a harder one: say what must be true at the end, not which columns or methods to use. Whether the skill picks the right setup by itself on new tasks isn't tested yet either. That's v6 too.
+
+**Takeaway: on one clearly described feature whose pieces depend on each other, Haiku plus one Opus review did the same job as Opus alone for half the price. The detailed plan didn't help, because Haiku didn't need it.**

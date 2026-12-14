@@ -2,7 +2,7 @@
 
 Does delegating work to cheaper models actually save money?
 
-**Short answer: it depends on the job.** On big reviews, yes, a lot: Opus with 16 Haiku helpers found more than twice the errors Opus alone found, for 42% of the cost, and splitting the work into small pieces paid off again on a second codebase. On coding, Haiku plus one Opus review cost 61% less than Opus alone, with every hidden test passing. On small jobs, Opus alone is often just as cheap, and better.
+**Short answer: it depends on the job.** On big reviews, yes, a lot: Opus with 16 Haiku helpers found more than twice the errors Opus alone found, for 42% of the cost, and splitting the work into small pieces paid off again on a second codebase. On coding, Haiku plus one Opus review cost 61% less than Opus alone on four tasks, and 52% less on a feature whose pieces depend on each other, with every hidden test passing. On small jobs, Opus alone is often just as cheap, and better.
 
 > **Costs corrected on 13 December 2026.** A Reddit reader spotted that my checker had the wrong price for Sonnet's cache reads: $0.20 per million tokens instead of $0.10. Checking that, I found a second mistake: it priced all cache writes at the 5-minute rate, but my main sessions write 1-hour caches, which cost more. So Opus-led runs cost more than I'd published, and runs with many Sonnet helpers cost less. I fixed the checker and recalculated every run from its transcripts. The main conclusions hold, but some figures moved a lot, mostly Sonnet's. [Every published figure next to the corrected one, and what changed](docs/cost-corrections.md).
 
@@ -208,7 +208,21 @@ Details: [Part 1](docs/v5-results.md#part-1-the-split-sweep-on-a-second-codebase
 
 Details: [Part 2](docs/v5-results.md#part-2-does-a-huge-code-side-need-smaller-pieces)
 
-Next: bigger coding where the pieces depend on each other, and whether the skill picks right on fresh tasks.
+**Part 3: a feature whose pieces depend on each other.** Splitting is easy when the pieces barely touch. So I picked the opposite: one buildbot feature that goes through the database, the API, the cleanup job, the tests and the docs. Four setups, 4 runs each, with the rules fixed before any run. It's also the first test of my plan guide, where Opus writes a plan in chunks, then Haiku does each chunk and Opus reviews it.
+
+- **Every run passed everything:** all 17 hidden tests, buildbot's whole unit suite and 4 care checks. So the task didn't separate the setups on quality, and the answer is cost.
+- **Haiku plus one Opus review cost half as much as Opus alone:** $0.93 (Opus $0.38, Haiku $0.55) against $1.95. It took about 9 minutes of work against 6.5.
+- **The plan didn't help.** $1.96 (Opus $1.88, Haiku $0.08), the same as Opus alone, because the plan and its reviews cost more than they saved. Haiku had already passed everything without it, before any review.
+- **Haiku helpers still paid:** $1.57 (Opus $1.52, Haiku $0.05), 19% less than Opus alone.
+- **It's one clearly described task,** maybe too easy. It doesn't show that Haiku handles coupled code in general.
+
+<p align="center">
+  <img src="charts/v5-coupled.png" alt="One coupled feature on buildbot, v5 Part 3, mean per run over 4 runs. Every run in every setup passed all 17 hidden tests, the unit suite and the 4 care checks. Opus alone: $1.95, worst run $2.07, about 6 minutes of work. Opus plus Haiku helpers: $1.57 (Opus $1.52 + Haiku $0.05), worst $1.76, about 6 minutes. Haiku, then Opus review: $0.93 (Haiku $0.55 + Opus $0.38), worst $1.14, about 9 minutes. Plan in chunks, Haiku per chunk, Opus reviews each: $1.96 (Opus $1.88 + Haiku $0.08), worst $2.06, about 13 minutes" width="800">
+</p>
+
+Details: [Part 3](docs/v5-results.md#part-3-a-coupled-feature-with-and-without-a-plan)
+
+Next: a test of how the review prompt is worded, then a few skill changes. After that, v6: a harder coding task, to find where Haiku breaks, and whether the skill picks the right setup by itself on new tasks, which I haven't tested yet.
 
 **[Read the v5.0 results and discussion](docs/v5-results.md)**
 
@@ -218,7 +232,7 @@ Next: bigger coding where the pieces depend on each other, and whether the skill
 | --- | --- | --- |
 | A small, testable coding task you'll review yourself | **Haiku alone** | 1-10% of Opus alone's cost on five harder coding tasks, with working code in every run, in about 60% of the time |
 | Coding where care matters | **Opus delegating to Haiku** | 28% cheaper than Opus alone on those tasks, and Opus reviews the work, but a few minutes slower |
-| Coding where care matters, at a lower cost | **Haiku, then one Opus review** | 61% cheaper than Opus alone on four buildbot tasks, and the review caught most of what Haiku left out; a little less reliable than Opus delegating to Haiku, and about 40% slower |
+| Coding where care matters, at a lower cost | **Haiku, then one Opus review** | 61% cheaper than Opus alone on four buildbot tasks and 52% cheaper on a coupled feature, and the review caught most of what Haiku left out; on the four tasks, a little less reliable than Opus delegating to Haiku, and about 40% slower |
 | A big review or audit | **Opus with many Haiku helpers, one small piece each** | On an 85-page docs check, 16 Haiku helpers found more than twice what Opus alone found, for 42% of the cost, and as much as 16 Opus helpers for a quarter of theirs. On a second codebase, 16 helpers again found the most and were the best value, narrowly. About 400 doc lines per helper was enough, even with a huge code side |
 | A big review on a budget | **A Haiku session with many Haiku helpers and Haiku verifiers** | On the same docs check, it found about 90% of what Opus with 16 Haiku helpers found, with about the same false claims, for about a quarter of the cost. It passed my rule by a hair, and you have to start the Haiku session yourself |
 | Reviewing code, or anything where every case has to be covered | **Keep Opus involved** | Found all 3 planted bugs in every review run, where Haiku alone found 2 of 3 both times |
@@ -258,7 +272,7 @@ Start a prompt with `Use the model-router skill.` to trigger it, or `no routing.
 
 ## Recommended plan guide
 
-**Why:** the skill decides per task, so it does best when the work arrives in the right pieces. A Haiku session starts cold and sees only its prompt, so each piece has to stand on its own. Every piece sent to Haiku also costs one Opus handoff and one Opus review, and on the API those two are most of the bill, so tiny pieces waste money. And a step that comes with a check it can run is easier for Haiku to finish and for Opus to review. Anthropic's own [best practices](https://code.claude.com/docs/en/best-practices) say much the same (write the plan to a file, give each piece a pass or fail check, review against the plan) but don't give a format. This is mine. It's a recommendation, not measured yet.
+**Why:** the skill decides per task, so it does best when the work arrives in the right pieces. A Haiku session starts cold and sees only its prompt, so each piece has to stand on its own. Every piece sent to Haiku also costs one Opus handoff and one Opus review, and on the API those two are most of the bill, so tiny pieces waste money. And a step that comes with a check it can run is easier for Haiku to finish and for Opus to review. Anthropic's own [best practices](https://code.claude.com/docs/en/best-practices) say much the same (write the plan to a file, give each piece a pass or fail check, review against the plan) but don't give a format. This is mine. It's a recommendation. I've measured it once, on a feature Haiku could already do without a plan: it didn't help there, and cost about the same as Opus alone ([v5 Part 3](docs/v5-results.md#part-3-a-coupled-feature-with-and-without-a-plan)). Harder work isn't tested yet.
 
 Ask Opus to write the plan to a file (for example `PLAN.md`) as **chunks**, where each chunk is one task for the skill:
 

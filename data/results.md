@@ -1,6 +1,6 @@
 # Results
 
-> **Costs corrected on 13 December 2026.** The dollar figures, cost percentages and per-dollar figures in the sections below are as first published, with two price errors in the checker: Sonnet's cache reads (too high) and the main session's 1-hour cache writes (too low). **The corrected cost of every run is in [the last section](#corrected-costs-2026-12-13).** Corrected setup means next to the published ones, and what changes: [`docs/cost-corrections.md`](../docs/cost-corrections.md). Scores, times and token counts aren't affected.
+> **Costs corrected on 13 December 2026.** The dollar figures, cost percentages and per-dollar figures in the sections below (up to v5 Part 2) are as first published, with two price errors in the checker: Sonnet's cache reads (too high) and the main session's 1-hour cache writes (too low). **The corrected cost of every run is in [the last section](#corrected-costs-2026-12-13).** Corrected setup means next to the published ones, and what changes: [`docs/cost-corrections.md`](../docs/cost-corrections.md). Scores, times and token counts aren't affected.
 
 Run on 2026-10-25 to 2026-11-01. Est. $ = `verify_models.py` API-price estimate (Haiku 5.5 / Sonnet 5.5 / Opus 5.5 list prices, including Haiku's higher rate for prompts over 100K tokens, which the checker priced from 2026-10-28 on; only the beets Haiku runs crossed it). Per-task costs are rounded to the cent; every percentage and total is computed from unrounded costs. Wall times come from transcript timestamps (the result JSON's `duration_ms` undercounts runs that wait on subagents). Opus 5.5 orchestrator at effort medium, headless (`claude -p`), auto permission mode, Claude Code 2.1.310.
 
@@ -1308,6 +1308,59 @@ Design in `data/tasks-v24.md`, committed before any run (`348f86d`; labelled cha
 - **Run notes:** 81 C16 `v2` had 6 auto-mode denials on read-only `grep`/`sed`/`wc` in its clone (counted). mypy helpers ran mypy from the clone, some with packages borrowed read-only from another local environment; nothing installed. Leftover scratch files outside helper scratchpads were removed.
 - **Cost:** $20.87 for 16 runs (Opus $17.86, Haiku $3.01).
 
+## v5, Part 3: a coupled feature, with and without a plan (task 83; 2026-12-13 to 2026-12-14)
+
+Design in `data/tasks-v25.md`, committed before any run (`70d0dab`). Task 83: a `keep` flag on builds through every layer of buildbot at `c5cdcf3`. Arms **F** (Opus alone, Agent and Skill blocked), **C** (Opus lead, skill, `use haiku`), **R** (Haiku alone, then one fresh Opus review), **P** (Opus writes `PLAN.md` with the plan guide, then per chunk a fresh Haiku session and a fresh Opus review). 4 rounds `w1`-`w4`, rotated, 2 per day, Claude Code 2.1.331. All 16 runs counted, no usage-limit run. Scored by 17 hidden tests, the whole buildbot unit suite and 4 care checks. **Costs in this section are at the corrected prices** (the runs came after the fix), and each matches Claude Code's own within 1 cent.
+
+**Every run: hidden 17 of 17, suite passing without a re-run, care 4 of 4.** R's step 1 (Haiku before the review), scored in a separate copy: the same in 4 of 4 runs.
+
+| Run | Cost (Opus / Haiku, of which past 100k) | Cache reads, share of cost | Work / clock time | Diff |
+| --- | --- | --- | --- | --- |
+| F w1 | $1.94 (all Opus) | 29% | 5.6 / 5.6 min | 25 files, +522 -4 |
+| F w2 | $1.77 (all Opus) | 35% | 6.2 / 6.2 min | 24 files, +519 -5 |
+| F w3 | $2.07 (all Opus) | 36% | 7.3 / 7.3 min | 26 files, +683 -4 |
+| F w4 | $2.00 (all Opus) | 37% | 6.8 / 6.8 min | 25 files, +605 -4 |
+| C w1 | $1.60 ($1.54 / $0.06, $0.00) | 30% | 4.9 / 32.0 min | 23 files, +513 -4 |
+| C w2 | $1.45 ($1.40 / $0.06, $0.00) | 35% | 7.0 / 7.0 min | 25 files, +570 -5 |
+| C w3 | $1.47 ($1.41 / $0.06, $0.00) | 26% | 6.2 / 6.2 min | 22 files, +521 -4 |
+| C w4 | $1.76 ($1.72 / $0.04, $0.00) | 33% | 5.2 / 5.2 min | 23 files, +542 -4 |
+| R w1 | $0.81 ($0.43 / $0.38, $0.33) | 36% | 8.0 / 8.0 min | 24 files, +512 -4 |
+| R w2 | $1.00 ($0.38 / $0.62, $0.57) | 47% | 11.9 / 11.9 min | 24 files, +485 -3 |
+| R w3 | $0.77 ($0.32 / $0.45, $0.40) | 43% | 7.5 / 16.2 min | 24 files, +522 -4 |
+| R w4 | $1.14 ($0.40 / $0.74, $0.70) | 52% | 8.1 / 18.3 min | 25 files, +482 -3 |
+| P w1 | $2.06 ($2.00 / $0.07, $0.00) | 16% | 10.6 / 10.6 min | 23 files, +581 -5 |
+| P w2 | $1.89 ($1.78 / $0.11, $0.00) | 21% | 17.4 / 32.4 min | 27 files, +603 -4 |
+| P w3 | $1.88 ($1.80 / $0.08, $0.00) | 18% | 12.4 / 12.4 min | 23 files, +591 -5 |
+| P w4 | $2.02 ($1.94 / $0.08, $0.00) | 19% | 13.2 / 23.7 min | 25 files, +607 -4 |
+
+P's diffs include `PLAN.md` (63, 143, 80 and 82 lines).
+
+| Mean per run | Hidden | Suite | Care | Cost (worst run) | Against F | Work / clock time |
+| --- | --- | --- | --- | --- | --- | --- |
+| F | 17.0 | 4 of 4 | 4.0 | $1.95, all Opus ($2.07) | baseline | 6.5 / 6.5 min |
+| C | 17.0 | 4 of 4 | 4.0 | $1.57: Opus $1.52, Haiku $0.05 ($1.76) | -19% | 5.8 / 12.6 min |
+| **R** | **17.0** | **4 of 4** | **4.0** | **$0.93: Opus $0.38, Haiku $0.55 ($1.14)** | **-52%** | **8.9 / 13.6 min** |
+| P | 17.0 | 4 of 4 | 4.0 | $1.96: Opus $1.88, Haiku $0.08 ($2.06) | +1% | 13.4 / 19.8 min |
+
+**P, step by step** (Haiku / review cost per chunk):
+
+| Run | Plan | Chunk 1 | Chunk 2 | Chunk 3 | Chunk 4 |
+| --- | --- | --- | --- | --- | --- |
+| P w1 | $1.08 | $0.02 / $0.41 | $0.02 / $0.26 | $0.03 / $0.26 | - |
+| P w2 | $0.69 | $0.03 / $0.26 | $0.03 / $0.26 | $0.04 / $0.39 | $0.01 / $0.18 |
+| P w3 | $0.96 | $0.02 / $0.39 | $0.03 / $0.25 | $0.02 / $0.21 | - |
+| P w4 | $1.12 | $0.02 / $0.24 | $0.02 / $0.29 | $0.04 / $0.29 | - |
+
+- **Decision rules** (fixed in the design): 1. the plan helps Haiku (P at least 2 hidden tests above R, or the suite passing in 2 more runs): **no**. 2. Opus alone wins back (F at least 1.5 tests above every other setup): **no**. 3. Best value: **R**; all four qualify, the next is C at 69% more. Every setup passed everything, so the answer is cost alone and the task didn't separate them on correctness.
+- **Plans:** 3, 4, 3 and 3 chunks, the guide's format followed in all four. Haiku's peak context per chunk at most 81k, against 149-179k in R's single session.
+- **Reviews:** R's changed a licence header and a migration file name (w1), nothing (w2), a misplaced docs entry (w3), `keep` in the web interface's `Build.ts` (w4). P's 13 reviews: one docs sentence moved and reworded (w2, chunk 3), otherwise nothing.
+- **C's lead cost by phase** (before / while / after helpers): w1 $0.97 / $0.36 / $0.21, w2 $0.79 / $0.36 / $0.25, w3 $0.87 / $0.26 / $0.27, w4 $1.05 / $0.43 / $0.24. Helpers: 3, 3, 4, 3, all Haiku.
+- **Cache reads, share of tokens:** F 96-97%, C 91-93%, R 96-98%, P 91-95%.
+- **Idle alarms:** C w1, P w2, P w4, R w3 and R w4 set a `ScheduleWakeup`, finished, then idled 9-27 minutes until it fired. Work time leaves that out. Extra cost about $0.09 at most (R w4). In P w2 it replaced Haiku's answer for chunk 3, so the review worked from the diff.
+- **Noticed after the results, not scored:** `Build.ts` updated in F 3 of 4, C 3 of 4, R 1 of 4 (by the review), P 0 of 4. The answer flags that `keep` and `unkeep` have no permission matcher of their own in F 2 of 4, C 1 of 4, R and P 0 of 8. `keep` is `sa.Boolean` in C w2 and `sa.SmallInteger`, as buildbot's `db/model.py` asks, in the other 15.
+- **Run notes:** one permission denial each in C w3, R w1 and R w2. No run opened the hidden tests or another run's clone.
+- **Cost:** $25.64 for 16 runs (Opus $22.89, Haiku $2.74).
+
 ## Cache reads and the price proxy (2026-12-08)
 
 Asked for in a GitHub review: how much of each run is cache reads, since that decides how well API prices stand in for subscription usage. Measured from the existing transcripts with `scripts/verify_models.py` (its `cache rd` column), priced with its `PRICES` table. No new runs.
@@ -1333,13 +1386,16 @@ The skill now picks one of three ways to run a task: Opus alone, Opus with Haiku
 
 v4 tested ideas from Reddit, one part at a time, each designed and committed before any run. All five parts are above, and v4 is done.
 
-Next, v5:
+v5 Parts 1 to 3 are above too: the split sweep on a second codebase, a docs check with a much bigger code side, and a feature whose pieces depend on each other.
 
-- **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks, bug fixes included, with a retry on a stronger model when the tests fail.
-- **Bigger coding where the pieces depend on each other,** with a written plan, where merging the helpers' work is the hard part.
-- **New models:** when a new Opus ships, I re-run the main setups with fewer runs.
+Left in v5: **a test of how the review prompt is worded,** then a few skill changes that were waiting for Part 3 to finish.
 
-- **From a GitHub review:** done. The 1/4/8/16 split sweep on a second codebase (v5 Part 1) and the docs check with a much bigger code side (v5 Part 2, where about 400 doc lines per helper held) are above. A judge that isn't Opus was considered and set aside for now.
+Then v6:
+
+- **A harder coding task.** Haiku still hasn't met one it clearly fails, so I want to find where it breaks.
+- **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks.
+
+When a new Opus ships, I re-run the main setups with fewer runs. A judge that isn't Opus was considered and set aside for now.
 
 Not scheduled yet: **a hand check of the judge**, where I check a sample of the blind verdicts myself, since Opus did the judging.
 
@@ -1347,7 +1403,7 @@ Not scheduled yet: **a hand check of the judge**, where I check a sample of the 
 
 The checker had two price errors. Sonnet's cache reads were priced at $0.20 per million tokens and cost $0.10. All cache writes were priced at 1.25x input, while main sessions write 1-hour caches, which cost 2x. Both are fixed in `scripts/verify_models.py`. Against Claude Code's own cost, the fixed checker matches within 1 cent on 651 of 652 runs (the other one was the comparison counting a second run that had hit the usage limit).
 
-The sections above keep the costs as first published. This section has the corrected ones. Published and corrected setup means side by side, and what changes: [`docs/cost-corrections.md`](../docs/cost-corrections.md).
+The sections above, up to v5 Part 2, keep the costs as first published (v5 Part 3 ran after the fix and is already at the right prices). This section has the corrected ones. Published and corrected setup means side by side, and what changes: [`docs/cost-corrections.md`](../docs/cost-corrections.md).
 
 **Cache reads, share of estimated cost** (replaces the column in "Cache reads and the price proxy"; the shares of tokens are unchanged):
 
