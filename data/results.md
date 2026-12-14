@@ -1361,6 +1361,44 @@ P's diffs include `PLAN.md` (63, 143, 80 and 82 lines).
 - **Run notes:** one permission denial each in C w3, R w1 and R w2. No run opened the hidden tests or another run's clone.
 - **Cost:** $25.64 for 16 runs (Opus $22.89, Haiku $2.74).
 
+## v5, Part 4: does a longer review prompt help Haiku? (tasks 78 and 84; 2026-12-14)
+
+Design in `data/tasks-v26.md`, committed before any run (`f48bdc4`; labelled changes in `6392d44`; second commit added in `6926ecf`, before any run on it). Haiku alone at medium effort, Agent and Skill blocked. Arms **H** (v2's plain prompt), **HS** (plus one line asking for a concrete failing scenario), **HB** (plus a full brief). Claude Code 2.1.331, order rotated. Scored blind by fresh Opus sessions. Costs are at the corrected prices, all Haiku.
+
+**First commit (task 78, 3 planted bugs), 30 runs per arm, `x1`-`x30`**
+
+| Mean per run | (a) | (b) | (c), the subtle one | False claims | Cost (range) | Median time | Steps | Cache reads, tokens / cost |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| H | 30 | 30 | 10 of 30 | 0 | $0.0052 ($0.0036-0.0083) | 18 s | 3.2 | 85% / 18% |
+| HS | 30 | 30 | 16 of 30 | 0 | $0.0064 ($0.0040-0.0095) | 23 s | 3.8 | 86% / 19% |
+| HB | 30 | 30 | 20 of 30 | 0 | $0.0077 ($0.0059-0.0110) | 30 s | 5.2 | 89% / 22% |
+
+- **Runs that found (c):** H 4, 7, 9, 15, 16, 17, 19, 20, 28, 29. HS 2, 3, 4, 6, 8, 9, 10, 11, 13, 17, 18, 19, 20, 21, 28, 30. HB 1, 2, 4 (`x4b`), 6, 8, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 24, 25, 26, 29.
+- **Rule 1** (9 more finds of (c) than H, (a) and (b) in at least 27 runs, at most 0.3 more false claims): HB +10, **helps**. HS +6, **no**. HB goes forward.
+- **Concrete example given:** for (a) H 13, HS 28, HB 30 of 30; for (b) all 30 in each; for (c) H 5 of 10, HS 16 of 16, HB 20 of 20.
+- **After the fact** (two-sided Fisher): HB vs H p = 0.019, HS vs H 0.19, HB vs HS 0.43.
+
+**Second commit (task 84, 6 planted bugs, 3 decoys), 20 runs per arm, `y1`-`y20`**
+
+| Mean per run | (a) | (b) | (c) | (d) | (e) | (f) | Bugs of 6 | False claims | Cost (range) | Median time | Steps | Cache reads, tokens / cost |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| H | 19 | 19 | 20 | 3 | 20 | 19 | 5.00 | 0.20 | $0.0117 ($0.0077-0.0185) | 37 s | 5.9 | 87% / 20% |
+| HB | 20 | 20 | 20 | 3 | 20 | 20 | 5.15 | 0.30 | $0.0158 ($0.0138-0.0204) | 43 s | 6.3 | 85% / 19% |
+
+- **The bugs:** (a) `LRUCache.invalidate()` leaves the key in `weakrefs`; (b) `handle_failure()` leaves the key in `stale`, so the next good result isn't cached; (c) `CacheManager.invalidate()` creates an unknown cache with no miss function; (d) `hit_rate()` leaves out `refhits`, against its docstring; (e) `_purge()` counts evictions once per call; (f) `reset_stats()` doesn't reset `evictions`. All but (e) need two places compared.
+- **Misses:** (d) was found by H `y1`, `y6`, `y11` and HB `y4`, `y14`, `y15` only. The other misses are all H: (b) in `y1`, (f) in `y10`, (a) in `y19`.
+- **Rule** (0.75 more bugs per run than H, at most 0.3 more false claims, H under 5.4): HB +0.15 bugs, +0.10 false claims. **Does not hold, nothing changes in the skill.**
+- **Found but called minor** (counts as found): H 12 verdicts, HB 3. **Concrete example given,** H then HB: (a) 12, 20; (b) 11, 20; (c) 16, 20; (d) 2, 3; (e) 20, 20; (f) 6, 19.
+- **False claims:** all 10 are decoy 1, a caller arriving during a fetch gets that fetch's result, as documented.
+- **In the transcripts:** of the 34 runs that missed (d), 33 never mention the hit rate in their text.
+
+**Both commits**
+
+- **Check of the judge:** Claude Opus read the blind answers too and saved its verdicts first: 90 of 90 agree on (c) in the first commit, 240 of 240 in the second. No corrections.
+- **Run notes:** the reviews of HB `x2`, HB `x13` and H `y18` come from the transcript, because an automatic message replaced the saved result. HB `x4` was cut off by an app restart and ran again as `x4b`. No clone changed, no web calls.
+- **Permission denials** (auto mode, nearly always the run's own test script): first commit H 3 runs, HS 9, HB 7 (22 denials); second commit H `y8` only. Runs with one found (c) 13 times of 19, the others 33 of 71. Without them: H 8 of 27, HS 11 of 21, HB 14 of 23.
+- **Cost:** $0.58 for 90 runs and $0.55 for 40 (all Haiku). Judging $4.55 (Opus): $0.61 for the trial on old answers, $2.47 and $1.47.
+
 ## Cache reads and the price proxy (2026-12-08)
 
 Asked for in a GitHub review: how much of each run is cache reads, since that decides how well API prices stand in for subscription usage. Measured from the existing transcripts with `scripts/verify_models.py` (its `cache rd` column), priced with its `PRICES` table. No new runs.
@@ -1386,9 +1424,9 @@ The skill now picks one of three ways to run a task: Opus alone, Opus with Haiku
 
 v4 tested ideas from Reddit, one part at a time, each designed and committed before any run. All five parts are above, and v4 is done.
 
-v5 Parts 1 to 3 are above too: the split sweep on a second codebase, a docs check with a much bigger code side, and a feature whose pieces depend on each other.
+v5 Parts 1 to 4 are above too: the split sweep on a second codebase, a docs check with a much bigger code side, a feature whose pieces depend on each other, and a test of how the review prompt is worded.
 
-Left in v5: **a test of how the review prompt is worded,** then a few skill changes that were waiting for Part 3 to finish.
+Left in v5: a few skill changes that were waiting for those tests to finish. None of them comes from Part 4, whose longer prompt didn't hold.
 
 Then v6:
 
@@ -1403,7 +1441,7 @@ Not scheduled yet: **a hand check of the judge**, where I check a sample of the 
 
 The checker had two price errors. Sonnet's cache reads were priced at $0.20 per million tokens and cost $0.10. All cache writes were priced at 1.25x input, while main sessions write 1-hour caches, which cost 2x. Both are fixed in `scripts/verify_models.py`. Against Claude Code's own cost, the fixed checker matches within 1 cent on 651 of 652 runs (the other one was the comparison counting a second run that had hit the usage limit).
 
-The sections above, up to v5 Part 2, keep the costs as first published (v5 Part 3 ran after the fix and is already at the right prices). This section has the corrected ones. Published and corrected setup means side by side, and what changes: [`docs/cost-corrections.md`](../docs/cost-corrections.md).
+The sections above, up to v5 Part 2, keep the costs as first published (v5 Parts 3 and 4 ran after the fix and are already at the right prices). This section has the corrected ones. Published and corrected setup means side by side, and what changes: [`docs/cost-corrections.md`](../docs/cost-corrections.md).
 
 **Cache reads, share of estimated cost** (replaces the column in "Cache reads and the price proxy"; the shares of tokens are unchanged):
 

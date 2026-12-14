@@ -222,7 +222,20 @@ Details: [Part 2](docs/v5-results.md#part-2-does-a-huge-code-side-need-smaller-p
 
 Details: [Part 3](docs/v5-results.md#part-3-a-coupled-feature-with-and-without-a-plan)
 
-Next: a test of how the review prompt is worded, then a few skill changes. After that, v6: a harder coding task, to find where Haiku breaks, and whether the skill picks the right setup by itself on new tasks, which I haven't tested yet.
+**Part 4: does a longer review prompt help Haiku?** Haiku alone kept missing one subtle bug in a code review, but Haiku helpers found it every time when Opus wrote their prompt. So I tested the wording: v2's plain prompt, the same plus one line, and a full brief. 130 Haiku reviews, scored blind, with the rules fixed before any run.
+
+- **On the first commit, the full brief doubled the finds:** 20 of 30 reviews found the subtle bug, against 10 of 30 with the plain prompt. The one line got 16, not enough to pass my rule.
+- **On a second commit, it barely mattered:** 5.15 of 6 planted bugs per review, against 5.00. My rule needed 0.75 more, so nothing goes in the skill.
+- **Haiku was already good:** with the plain prompt it found 5 of the 6 bugs in nearly every review, for about a cent. Both prompts missed the same one in 17 of 20 reviews.
+- **The second commit was close to too easy,** so a small gain, or one on harder code, can't be ruled out.
+
+<p align="center">
+  <img src="charts/v5-review-prompt.png" alt="Haiku alone reviewing a commit with planted bugs, v5 Part 4, only the prompt changes. First commit, 30 reviews per prompt, reviews that found the subtle bug: plain prompt 10 of 30, $0.0052, 18 seconds; plus one line 16 of 30, $0.0064, 23 seconds; full brief 20 of 30, $0.0077, 30 seconds; no false claims. Second commit, 20 reviews per prompt, planted bugs found per review: plain prompt 5.00 of 6, 0.20 false claims, $0.0117, 37 seconds; full brief 5.15 of 6, 0.30 false claims, $0.0158, 43 seconds" width="800">
+</p>
+
+Details: [Part 4](docs/v5-results.md#part-4-does-a-longer-review-prompt-help-haiku)
+
+Next: a few skill changes that were waiting for these tests. After that, v6: a harder coding task, to find where Haiku breaks, and whether the skill picks the right setup by itself on new tasks, which I haven't tested yet.
 
 **[Read the v5.0 results and discussion](docs/v5-results.md)**
 
@@ -235,7 +248,7 @@ Next: a test of how the review prompt is worded, then a few skill changes. After
 | Coding where care matters, at a lower cost | **Haiku, then one Opus review** | 61% cheaper than Opus alone on four buildbot tasks and 52% cheaper on a coupled feature, and the review caught most of what Haiku left out; on the four tasks, a little less reliable than Opus delegating to Haiku, and about 40% slower |
 | A big review or audit | **Opus with many Haiku helpers, one small piece each** | On an 85-page docs check, 16 Haiku helpers found more than twice what Opus alone found, for 42% of the cost, and as much as 16 Opus helpers for a quarter of theirs. On a second codebase, 16 helpers again found the most and were the best value, narrowly. About 400 doc lines per helper was enough, even with a huge code side |
 | A big review on a budget | **A Haiku session with many Haiku helpers and Haiku verifiers** | On the same docs check, it found about 90% of what Opus with 16 Haiku helpers found, with about the same false claims, for about a quarter of the cost. It passed my rule by a hair, and you have to start the Haiku session yourself |
-| Reviewing code, or anything where every case has to be covered | **Keep Opus involved** | Found all 3 planted bugs in every review run, where Haiku alone found 2 of 3 both times |
+| Reviewing code, or anything where every case has to be covered | **Keep Opus involved** | In v2 it found all 3 planted bugs in every review run, where Haiku alone found 2 of 3 both times. In v5, Haiku alone with the same prompt still missed the subtle one in 20 of 30 reviews, though on a second commit it found 5 of 6 |
 
 <p align="center">
   <img src="charts/haiku-alone.png" alt="Five harder coding tasks: Opus alone $5.49, spontaneous Opus $5.65, skill-routed $5.41, forced Haiku $3.96, Haiku alone $0.28, Sonnet alone $1.32, all with working code. Docs check: Opus alone $4.81 finding 36 and 38 of 92 real errors, spontaneous Opus $4.64 finding 39 and 35, skill-routed $3.56 finding 55 and 70, forced Haiku $2.17 finding 58 and 63, Haiku alone $2.03 finding 42 and 41, Sonnet alone $2.53 finding 39 and 64. Wall time per run: about 21, 22, 24, 27, 13 and 11 minutes for the coding tasks, and about 7, 9, 4, 6, 12 and 6 minutes for the docs check, in the same order" width="800">

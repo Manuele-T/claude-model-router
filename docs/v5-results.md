@@ -1,8 +1,8 @@
-# v5.0 results and discussion (Parts 1 to 3)
+# v5.0 results and discussion (Parts 1 to 4)
 
 [Back to the README](../README.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md) · [v4.0 results](v4-results.md)
 
-> **Costs corrected on 13 December 2026.** The checker had two price errors: Sonnet's cache reads (too high) and the main session's 1-hour cache writes (too low). Every cost in Parts 1 and 2 is recalculated from the transcripts. Figures as first published, and what changed: [cost corrections](cost-corrections.md). Part 3 ran after the fix.
+> **Costs corrected on 13 December 2026.** The checker had two price errors: Sonnet's cache reads (too high) and the main session's 1-hour cache writes (too low). Every cost in Parts 1 and 2 is recalculated from the transcripts. Figures as first published, and what changed: [cost corrections](cost-corrections.md). Parts 3 and 4 ran after the fix.
 
 ## Part 1: the split sweep on a second codebase
 
@@ -192,3 +192,82 @@ Work time leaves out stretches where a finished session sat idle waiting for an 
 **What's next.** Haiku still hasn't met a coding task it clearly fails, so v6 starts with a harder one: say what must be true at the end, not which columns or methods to use. Whether the skill picks the right setup by itself on new tasks isn't tested yet either. That's v6 too.
 
 **Takeaway: on one clearly described feature whose pieces depend on each other, Haiku plus one Opus review did the same job as Opus alone for half the price. The detailed plan didn't help, because Haiku didn't need it.**
+
+## Part 4: does a longer review prompt help Haiku?
+
+In v2 I gave Haiku a commit to review with three planted bugs. It always found two of them and often missed the third. When Opus handed the same review to a Haiku helper, the helper found all three every time, 7 of 7, and Opus had written it a longer prompt. **Part 4 asks: is it the prompt that helps, and is one line enough?** The question came out of a Reddit thread. Design and rules committed before any run ([`data/tasks-v26.md`](../data/tasks-v26.md)).
+
+**The setups:** Haiku alone, no Opus anywhere. Only the prompt changes.
+
+- **Plain:** v2's prompt. Review the last commit, list only the real bugs with file, line and reason, change nothing.
+- **Plus one line:** the same, plus "For each bug, give a concrete failing scenario: the inputs or sequence of calls, what happens, and what should happen instead."
+- **Full brief:** the same, plus that line and the other things most of Opus's prompts had in common: read every changed file in full, what to look for, what to leave out, and run the code to check a suspected bug if you can.
+
+**Two steps.** First, all three prompts on v2's commit. Then, only if one of them won, that prompt against the plain one on a new commit. A win on one commit was never enough to change my skill.
+
+All 130 runs ran on 14 December, Claude Code 2.1.331, in rotated order. Scored blind: fresh Opus sessions, answers shuffled, setup names removed. As a check on the judge, the Claude Opus session that runs these tests read the same blind answers and saved its own verdicts first, on the subtle bug in the first commit and on every bug in the second.
+
+### The first commit: the full brief wins
+
+A 44-line helper class for buildbot that limits retries in a time window. Every one of the 90 reviews found the two easy bugs, so the subtle one is the measure: one method counts expired attempts that the other clears first.
+
+| 30 reviews per prompt | Found the subtle bug | False claims | Cost per review (all Haiku) | Cheapest-dearest | Median time |
+| --- | --- | --- | --- | --- | --- |
+| Plain | 10 of 30 | 0 | $0.0052 | $0.0036-0.0083 | 18 s |
+| Plus one line | 16 of 30 | 0 | $0.0064 | $0.0040-0.0095 | 23 s |
+| **Full brief** | **20 of 30** | **0** | **$0.0077** | **$0.0059-0.0110** | **30 s** |
+
+**Against the rule fixed before the runs** (at least 9 more finds than the plain prompt, no more than a few extra false claims): the full brief **helps**, with 10 more. The one line **doesn't**, with 6 more. So the full brief went on to the second commit. It passed by one run, and it still missed the bug 1 time in 3.
+
+### The second commit: it doesn't carry over
+
+A new feature for buildbot's caches: forget one entry, and count evictions and the hit rate. 6 files, with tests that all pass. I built a correct version first, then planted 6 bugs in it:
+
+- **(a)** Forgetting an entry leaves a second reference to it, so the old value comes back while anything still holds it.
+- **(b)** A fetch that fails leaves its key marked as out of date, so the next good result isn't cached.
+- **(c)** Forgetting an entry in a cache that doesn't exist yet creates that cache without a way to fetch values, and it stays broken.
+- **(d)** The hit rate leaves out one kind of hit that its own description says it counts.
+- **(e)** Evictions are counted once per clean-up, not once per entry.
+- **(f)** Resetting the counters forgets the new evictions counter.
+
+All but (e) only show when you compare two functions, or a function and its description. It also has 3 decoys, behaviour that looks wrong but that the docs describe as intended.
+
+| 20 reviews per prompt | Bugs found (of 6) | Range | False claims | Cost per review (all Haiku) | Cheapest-dearest | Median time |
+| --- | --- | --- | --- | --- | --- | --- |
+| Plain | 5.00 | 4-6 | 0.20 | $0.0117 | $0.0077-0.0185 | 37 s |
+| Full brief | 5.15 | 5-6 | 0.30 | $0.0158 | $0.0138-0.0204 | 43 s |
+
+| Reviews that found it, of 20 | (a) | (b) | (c) | (d) | (e) | (f) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Plain | 19 | 19 | 20 | 3 | 20 | 19 |
+| Full brief | 20 | 20 | 20 | 3 | 20 | 20 |
+
+<p align="center">
+  <img src="../charts/v5-review-prompt.png" alt="Haiku alone reviewing a commit with planted bugs, v5 Part 4, only the prompt changes. First commit, 30 reviews per prompt, reviews that found the subtle bug: plain prompt 10 of 30, $0.0052, 18 seconds; plus one line 16 of 30, $0.0064, 23 seconds; full brief 20 of 30, $0.0077, 30 seconds; no false claims. Second commit, 20 reviews per prompt, planted bugs found per review: plain prompt 5.00 of 6, 0.20 false claims, $0.0117, 37 seconds; full brief 5.15 of 6, 0.30 false claims, $0.0158, 43 seconds" width="800">
+</p>
+
+**Against the rule fixed before the runs** (at least 0.75 more bugs per review, at most 0.3 more false claims): the full brief found 0.15 more. **It doesn't hold, so no wording goes in the skill.**
+
+**What it shows.**
+
+- **A prompt that looked twice as good on one commit made almost no difference on the next.** Without the second commit, I'd have put it in the skill.
+- **Haiku was already good at this.** With the plain prompt it found 5 of the 6 bugs in nearly every review, for about a cent. Four of those five need two places compared, so that alone isn't what makes a bug hard for it.
+- **The one it missed, it seems to pass over.** 34 of the 40 reviews missed (d), and in 33 of them Haiku's text never mentions the hit rate at all. So the reviews don't say it's fine, they just don't bring it up. The brief didn't change that.
+- **The brief did change how the reviews read.** Every find but one came with a concrete example ((f), 19 of 20). With the plain prompt, (a), (b) and (f) came with one in 29 of 57 finds. That's easier to check, but it isn't more bugs.
+- **It cost 35-48% more per review.** That's still under 2 cents.
+- **So what explains the helper's 7 of 7?** I don't know. The full brief got to 20 of 30 on the same commit. What's left is the more specific hints in some of Opus's prompts, or the helper's own setup, which starts with a different system prompt. I didn't test either.
+
+**Notes (labelled):**
+
+- *Three reviews are read from the transcript* (two on the first commit, both full brief, and one on the second, plain). An automatic message woke the finished session, and its short reply took the review's place in the saved result. I changed the scoring script for this before scoring anything, with the same rule for every prompt, and noted it in the design.
+- *One run was cut off* when the app restarted, and ran again under a new tag.
+- *The judge and that check agree* on the subtle bug in all 90 reviews of the first commit, and on all 240 verdicts of the second. Nothing was corrected.
+- *False claims:* all 10 on the second commit are the same decoy (a caller who arrives during a fetch gets that fetch's result, as the docs say). The check read one of those as a hedged remark rather than a claim, and found one the judge missed, a wrong sentence about the docs. Both are in full brief reviews, and neither changes the outcome.
+- *After the fact, not a rule:* on the first commit, the gap between the full brief and the plain prompt would show up by chance in about 1 of 50 tries (two-sided Fisher test, p = 0.02). The full brief against the one line isn't a clear gap (p = 0.43).
+- *Cache reads* were 85-89% of tokens and 18-22% of the estimated cost.
+- *Permission denials:* 19 of the 90 runs on the first commit (3 plain, 9 one line, 7 full brief) and 1 of the 40 on the second had a command blocked by auto mode, nearly always a script to test the code under review. It doesn't seem to have cost finds: 13 of those 19 found the subtle bug, against 33 of the other 71. Without those 19 runs the order stays the same (8 of 27, 11 of 21, 14 of 23).
+- *Audit:* no run changed a file in its clone or used the web. A few left small scratch files in the temp folder, outside their own scratch space.
+
+**Limits.** Two commits, both on buildbot, one model, one day. The second commit was close to too easy: my rule would have thrown it out at 5.4 bugs with the plain prompt, and it got 5.00. Only (d) left real room to improve, so a small gain, or a gain on harder code, can't be ruled out. Claude Opus planted the bugs, wrote the prompts and did the scoring, and it built the second commit knowing which kind of bug gets missed. Cost of Part 4: $1.13 for 130 runs (all Haiku), plus $4.55 for the judging (Opus), $0.61 of it for trying the judge on old answers first.
+
+**Takeaway: one commit said a longer prompt doubles what Haiku finds. A second commit said it barely matters. Test a prompt on more than the case that inspired it.**

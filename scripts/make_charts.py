@@ -52,6 +52,9 @@ h2 span {{ font-size: 44px; font-weight: 400; color: #555; }}
 .thead.t, .row.t {{ grid-template-columns: 330px 470px 700px 1fr 270px 330px; }}
 .thead.t div:last-child {{ text-align: left; }}
 .thead.t div:nth-child(5) {{ text-align: right; }}
+.thead.f, .row.f {{ grid-template-columns: 330px 640px 830px 260px 260px 1fr; }}
+.thead.f div:last-child {{ text-align: left; }}
+.row.f .bar span {{ position: relative; display: block; width: 480px; height: 44px; border-radius: 6px; background: #e6e3de; flex: none; }}
 .bar.tm {{ white-space: nowrap; }}
 .bar.tm i {{ opacity: 0.55; flex: none; }}
 .bar .stack {{ display: flex; flex: none; }}
@@ -133,6 +136,19 @@ def depth_section(title, note, rows, read_max=1450, written_max=212.5, cost_max=
             f"{lo}-{hi}k</div>"
             f'<div class="bar"><i style="width:{int(170 * r["cost"] / cost_max)}px;background:{color}"></i>'
             f'<span>${r["cost"]:.2f}<small>{esc(r.get("delta", "baseline"))}</small></span></div></div>')
+    return "\n".join(out)
+
+
+def finds_section(title, note, rows, label):
+    """One bar per prompt: the share of planted bugs found, on a grey track that marks "found every time"."""
+    out = [f"<h2>{esc(title)} <span>· {esc(note)}</span></h2>",
+           f'<div class="thead f"><div>Prompt</div><div>What it adds</div><div>{esc(label)}</div>'
+           "<div>False claims</div><div>Est. API cost</div><div>Typical time</div></div>"]
+    for r in rows:
+        out.append(
+            f'<div class="row f"><div class="n">{esc(r["name"])}</div><div class="m">{esc(r["adds"])}</div>'
+            f'<div class="bar"><span><i style="width:{round(480 * r["share"])}px;background:{COLORS["haiku"]}"></i></span>{esc(r["found"])}</div>'
+            f'<div class="m">{esc(r["false"])}</div><div class="m">{esc(r["cost"])}</div><div class="m">{esc(r["time"])}</div></div>')
     return "\n".join(out)
 
 
@@ -775,6 +791,25 @@ CHARTS = {
          "<b>Work time:</b> minutes from the transcripts, mean of 4 runs, leaving out stretches where a finished session sat idle waiting for an alarm it had set. With those, the four setups took 6.5, 12.6, 13.6 and 19.8 minutes."],
         [],
         "Costs are API list prices, a proxy for subscription usage · Percentages compare with Opus alone · One task, 4 runs per setup", EXPL), 2720),
+    "v5-review-prompt": (page(
+        "A longer review prompt: it won once, then didn't carry over",
+        "Haiku alone reviewing a commit with planted bugs, v5 Part 4 · only the prompt changes · means per review",
+        [finds_section("First commit", "44-line helper class, 30 reviews per prompt", [
+            {"name": "Plain", "adds": "list the real bugs, with file, line and reason", "share": 10 / 30, "found": "10 of 30", "false": "0", "cost": "$0.0052", "time": "18 s"},
+            {"name": "Plus one line", "adds": "give a concrete failing scenario", "share": 16 / 30, "found": "16 of 30", "false": "0", "cost": "$0.0064", "time": "23 s"},
+            {"name": "Full brief", "adds": "that line, plus what to look for and to run it", "share": 20 / 30, "found": "20 of 30", "false": "0", "cost": "$0.0077", "time": "30 s"},
+         ], "Reviews that found the subtle bug"),
+         finds_section("Second commit", "new cache feature, 6 files, 20 reviews per prompt", [
+            {"name": "Plain", "adds": "same prompt as above", "share": 5 / 6, "found": "5.00 of 6", "false": "0.20", "cost": "$0.0117", "time": "37 s"},
+            {"name": "Full brief", "adds": "same prompt as above", "share": 5.15 / 6, "found": "5.15 of 6", "false": "0.30", "cost": "$0.0158", "time": "43 s"},
+         ], "Planted bugs found per review")],
+        ["<b>First commit:</b> 3 planted bugs. Every review found the two easy ones, so the third, subtle one is the measure. My rule asked for 9 more finds than the plain prompt. The full brief got 10 more, the one line 6.",
+         "<b>Second commit:</b> a test of whether that win carries over, with 6 new planted bugs. My rule asked for 0.75 more bugs per review. The full brief got 0.15 more.",
+         "<b>What it shows:</b> a prompt that doubled the finds of one bug made almost no difference on the next commit. So it stays out of my skill.",
+         "<b>One caveat:</b> Haiku found 5 of the 6 bugs almost every time with either prompt, so there was little room left to improve.",
+         "<b>Typical time:</b> the median, from a run's start to its finished review. Every run used only Haiku."],
+        [],
+        "Costs are API list prices, a proxy for subscription usage · Two commits, scored blind, rules fixed before the runs", EXPL), 2960),
 }
 
 
