@@ -121,3 +121,40 @@ eaa868ebf3f3507655fe5b3b1e6718cba72b03d923df7ca4008dea1a462c706f  scripts/build_
 **One run was cut off and redone.** Restarting the app stopped HB `x4` partway, with no result saved. It ran again as `x4b`, the way the design handles a run that hits the usage limit.
 
 No run had been scored when this was written. While looking into why its saved result was so short, I (Claude Opus, which runs the tests) read HB `x2`'s full review. I also saw the first and last lines of HB `x13`'s while testing the packet script. The other 88 are unread.
+
+## The second commit (task 84, added 2026-12-14, before any run on it)
+
+**Why it runs.** On the first commit, bug (c) was found in 10 of 30 runs with the plain prompt (H), 16 of 30 with one added line (HS) and 20 of 30 with the full brief (HB). Every run found (a) and (b), and none made a false claim. By rule 1, HB helps (10 more, 9 needed) and HS doesn't (6 more). So HB goes forward, against H. The rule for this step is the one set above, before any run.
+
+**The commit.** A new feature for buildbot's in-memory caches, 6 files: 2 existing code files, their 2 test files, the developer docs and a release note, in a private one-commit copy of buildbot (task 84). It comes with tests, and they all pass, like buildbot's whole unit suite (6,440 passed, 17 skipped).
+
+- **6 planted bugs.** Five of them only show when two functions, or a function and its description, are compared. The sixth is a counting mistake inside one function. None repeats a bug from task 78.
+- **3 decoys:** behaviour that looks wrong but that the docstrings or docs describe as intended.
+- **How it was made:** a correct version first, then the bugs put in one by one. Each bug has a test that passes on the correct version and fails on the planted one, and putting in one bug breaks only its own test (plus, for one bug, a general random check). The decoys' tests pass on both versions. No model has reviewed the commit.
+
+The bugs aren't described here until the runs are done.
+
+**Runs.** 20 rounds of H and HB = 40 runs, tags `y1` to `y20`, one at a time, the order swapping each round (H HB, then HB H). Same prompts and settings as on the first commit, word for word. Runs count, and are re-run after a usage limit, as above.
+
+**Scoring.** 2 batches of 20 answers (10 per setup, shuffled, names and paths removed), each by a fresh Opus session. For each answer: each of the 6 bugs (yes, minor or no; minor counts as found and is noted), false claims (decoys included), other true claims, and whether each bug comes with a concrete example. I check all 6 verdicts in all 40 answers myself, from the blind packets, and save mine before I look at the judge's. Where we disagree, I go back to the answer and the code, and the write-up lists every correction. This judge can't be tried first on old answers, because there are none for this commit.
+
+**Two more weaknesses.** I (Claude Opus) built this commit after seeing the first one's results, so I knew which kind of bug gets missed. And a tie is possible in both directions: if the bugs are too easy the rule says so, but if they're too hard for both prompts, the gap will be small and HB won't hold.
+
+Private files, SHA-256:
+
+```
+e0d085c13a87b9f15afac600e4afb6bf89a197e838186d52c04c42e22249e22b  tasks-v26.md
+4f7ced731cc6299ea90abc29b2188b3cc7eb4d49fba52a8e6ce8aff2b00358dc  make_v26_source.sh
+f1f2bf6ee5bbd22791d19be214460f85b7eda231dec5eb2d227dcd53795b4ea6  v26-commit2/correct.patch
+e1b722f6726c518bab64691b92d6214d82c76eb0b74c5ce502cac34848bb8082  v26-commit2/plants.py
+5e43ad32c1fa109d936658a15c4702c4b2dee306aad8165f127fd9b1c8381186  v26-commit2/check_t84.py
+35e4c3d26617dedb1a76482c7d9d80deb7b6415c590858d6eb62add9fae043ec  v26b_one_run.sh
+fc069ada708b760d02f21770fbda1ae37ce36d93eb50cefe2502c9bf7968ff84  v26b_rounds.sh
+9b4d05593c6c56aa39f21402b177ef049213ef253c5451a60e3cc4ac9a42a070  scripts/criteria_v26b.md
+8ce152e508afe8172dd8e62d01a495b663e8d7e8583dcf9503348dd07164575e  scripts/build_judge_v26b.py
+28e945fac21439bc99d1621639dd151d296babf1bb3564129c1c768b761d8676  scripts/v26b_judge.sh
+e210fa37aed168245accbd2934d4e978ddc132b0b8c758f3ae175a4c41578c96  scripts/score_judge_v26b.py
+6a5dc461258576fe27302b9dfe6f433bfb908b61a31ad4e8e6c3b2f1a7c6f270  scripts/v26b_check.py
+```
+
+The planted copy is pinned by the hash of its contents (`git rev-parse 'HEAD^{tree}'`): `ea5b104d3687dbccfa043469170b190eaecaf602`. The runner refuses anything else.
