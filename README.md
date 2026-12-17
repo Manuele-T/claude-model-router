@@ -4,12 +4,30 @@ Does delegating work to cheaper models actually save money?
 
 **Short answer: it depends on the job.** On big reviews, yes, a lot: Opus with 16 Haiku helpers found more than twice the errors Opus alone found, for 42% of the cost, and splitting the work into small pieces paid off again on a second codebase. On coding, Haiku plus one Opus review cost 61% less than Opus alone on four tasks, and 52% less on a feature whose pieces depend on each other, with every hidden test passing. On small jobs, Opus alone is often just as cheap, and better.
 
-> **Costs corrected on 13 December 2026.** A Reddit reader spotted that my checker had the wrong price for Sonnet's cache reads: $0.20 per million tokens instead of $0.10. Checking that, I found a second mistake: it priced all cache writes at the 5-minute rate, but my main sessions write 1-hour caches, which cost more. So Opus-led runs cost more than I'd published, and runs with many Sonnet helpers cost less. I fixed the checker and recalculated every run from its transcripts. The main conclusions hold, but some figures moved a lot, mostly Sonnet's. [Every published figure next to the corrected one, and what changed](docs/cost-corrections.md).
+> **Costs corrected on 13 December 2026.** A Reddit reader spotted that my checker had the wrong price for Sonnet's cache reads: $0.20 per million tokens instead of $0.10. Checking that, I found a second mistake: it priced all cache writes at the 5-minute rate, but my main sessions write 1-hour caches, which cost more. So Opus-led runs cost more than I'd published, and runs with many Sonnet helpers cost less. I fixed the checker and recalculated every run from its transcripts. The main conclusions hold, but some figures moved noticeably, mostly Sonnet's. [Every published figure next to the corrected one, and what changed](docs/cost-corrections.md).
 
 This repo is an experiment to find out. It has two parts:
 
 - **A Claude Code skill** (`skills/model-router/SKILL.md`) that picks one of three ways to run a task (Opus alone, Opus with Haiku helpers, or a Haiku session then one Opus review) and logs every choice.
 - **A Python checker** (`scripts/verify_models.py`) that reads Claude Code's own transcripts to prove which model actually ran and how many tokens each one used.
+
+## Quick start: let Opus pick the cheapest setup that works
+
+Three lines (Claude Code 2.1.305 or later, and `CLAUDE_CODE_SUBAGENT_MODEL` unset, or every helper runs on whatever model it names):
+
+```bash
+git clone https://github.com/Manuele-T/claude-model-router.git
+mkdir -p ~/.claude/skills
+ln -s "$PWD/claude-model-router/skills/model-router" ~/.claude/skills/model-router
+```
+
+Then start a prompt with `Use the model-router skill.` and describe the task. Opus picks one of three setups and tells you why in one line:
+
+- **Small job:** Opus does it alone. Helpers would cost more than they save.
+- **Big reading or review job** (docs against code, auditing many files): Opus splits it into pieces of about 400 lines for up to 16 Haiku helpers, then checks every finding against the code before keeping it.
+- **Most coding tasks:** Haiku writes the code, then Opus reviews it and runs the tests. On a subscription you start Haiku with one command in a second terminal. With an API key, Opus starts it for you, capped at $0.50.
+
+It also loads by itself on big report-style reading jobs. Start a prompt with `no routing.` to turn it off. Every choice goes in `~/.claude/model-router/routing.log`. The rules come from nearly 800 benchmark runs. Whether the skill picks the right setup on new tasks by itself is the next thing I'm testing. More on the modes in [Setup](#setup) and [`skill-instruction.md`](skill-instruction.md).
 
 ## Check your own transcripts
 
@@ -264,14 +282,7 @@ Next is v6: a harder coding task, to find where Haiku breaks, and whether the sk
 
 Requires Claude Code 2.1.305 or later, Python 3.8+, and `CLAUDE_CODE_SUBAGENT_MODEL` unset.
 
-From the repo root:
-
-```bash
-ln -s "$PWD/skills/model-router" ~/.claude/skills/model-router
-python3 scripts/verify_models.py
-```
-
-The first line installs the skill as a link, so updates to the repo apply right away. The second runs the checker on all your transcripts; see [Check your own transcripts](#check-your-own-transcripts) for the options.
+Install with the three lines in [Quick start](#quick-start-let-opus-pick-the-cheapest-setup-that-works). The skill is installed as a link, so updates to your clone apply right away. To run the checker on all your transcripts, from the repo root: `python3 scripts/verify_models.py` (options in [Check your own transcripts](#check-your-own-transcripts)).
 
 Start a prompt with `Use the model-router skill.` to trigger it, or `no routing.` to turn it off. Short how-to (modes, handy phrases, subscription or API key): [`skill-instruction.md`](skill-instruction.md). Since v3.0 the skill follows the v1-v3 results; tag `v3.0` has the version the benchmarks ran. Per-run numbers are in [`data/results.md`](data/results.md).
 
