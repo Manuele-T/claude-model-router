@@ -194,6 +194,25 @@ With each reference fix, buildbot's whole unit suite passes (6,431 tests, 17 ski
 
 **Who runs it.** Haiku's 15 pilot runs go in order, with the tasks rotated. Every failed run is read before it counts, only to check that the test is fair, under the rule above. Then the Opus runs start on the tasks where Haiku failed at least 2 of 5.
 
+# Part 1 pilot results (added 2026-12-18, after the runs)
+
+**No task qualified, so Part 1 stops here and the main test isn't run.**
+
+| Task | Haiku alone | Opus alone | Mean cost per run | Outcome |
+| --- | --- | --- | --- | --- |
+| 85, worker names | 5 of 5 | not run | Haiku $0.46 | Haiku passes it |
+| 86, lock fairness | 0 of 5 | 2 of 4 | Haiku $0.67, Opus $4.79 | Hard for both, Opus needed 3 of 4 |
+| 87, running totals | 5 of 5 without the dropped test, 2 of 5 with it | not run | Haiku $0.64 | Haiku passes it |
+
+19 runs, $27.99: Opus $19.18, Haiku $8.81. The whole unit suite passed in all 19.
+
+**The dropped test (task 87).** `test_same_build_finished_by_both` is dropped for every run of task 87, under the rule in "Scoring". Three Haiku runs failed it and nothing else. They lock the build's row with `SELECT ... FOR UPDATE`, which SQLite ignores, and the test runs two masters on SQLite. When a stand-in made that statement take SQLite's write lock, all three passed all 11 tests. In one of them, one of the test's own checks had to be relaxed, because the lock left no moment to interrupt. This wasn't tried on a Postgres or MySQL server. The prompt doesn't say which database to support. The decision was made after the Haiku results were known, but before any Opus run on task 87. The other side of it: SQLite is buildbot's default database, and the other two runs did handle it.
+
+**Why task 86 failed.** All failed runs were read, and the failures are real.
+
+- **Builds left out:** four of five Haiku runs and one of four Opus runs corrected the lock's queue, but builds that are refused before they start still never join it. The prompt asks for builds explicitly. One of those Haiku runs said plainly that this part wasn't fixed.
+- **Two locks in opposite order:** the other failed Haiku run and the other failed Opus run did queue those builds, but two builds that need the same two locks in opposite order then block each other for good. The original code passes that test.
+
 # Private file hashes (SHA-256)
 
 ```
