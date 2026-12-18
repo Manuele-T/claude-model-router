@@ -172,10 +172,54 @@ About $37 if no candidate qualifies at the first step, up to about $82 otherwise
 - The picking runs name the skill. What it does in a long session with other work in context isn't tested.
 - Real mode 3 is measured on one task.
 
+# Part 1's tests, checked before any run (added 2026-12-18)
+
+Every state below was scored in a fresh clone. The reference fixes and the wrong fixes were written by Claude Opus, like the tests.
+
+| Task | Original code | Wrong fix A | Wrong fix B | Reference |
+| --- | --- | --- | --- | --- |
+| 85, hidden tests of 20 | 5 | 13 | 17 | 20 |
+| 86, hidden tests of 35 | 15 | 18 | 29 | 35 |
+| 87, hidden tests of 11 | 0 | 9 | 7 | 11 |
+
+- **85:** A handles only ASCII letters. B drops the duplicates' builder and master links and ignores their paused state.
+- **86:** A corrects the arithmetic in the lock class only. B also queues builds, but a cancelled request and one above the limit keep holding up the others.
+- **87:** A reads the totals and writes them back, so two masters can overwrite each other. B counts a build again when it's finished twice, and starts from zero after an upgrade.
+
+With each reference fix, buildbot's whole unit suite passes (6,431 tests, 17 skipped) and so do the care checks: 2 for task 85, 2 for 86 and 4 for 87. The original code passes none of the care checks. Each reference passed its hidden tests in 5 runs out of 5.
+
+**How the tests look at the work.** For 85 and 87, buildbot's old database schema is loaded as SQL, filled and upgraded. Task 86 goes through a running master with real builders, steps and locks, and uses no name from the lock code. For 87, the second master does its work just before each SQL statement of the first one, and SQLite itself reports which tables an answer reads.
+
+**Known limits of the tests.** They only run on SQLite, so a fix that breaks on MySQL or Postgres can pass. A solution for 85 that keeps worker names in a separate table would be read by hand before it's scored as a fail. One of 86's scenarios was added after a check showed that the first ones didn't catch the original overtaking on steps.
+
+**Who runs it.** Haiku's 15 pilot runs go in order, with the tasks rotated. Every failed run is read before it counts, only to check that the test is fair, under the rule above. Then the Opus runs start on the tasks where Haiku failed at least 2 of 5.
+
 # Private file hashes (SHA-256)
 
 ```
 e97e86ed3e2e535f87cee0d0201e332f451f459c6235f378854a947c2cf7d45f  tasks-v27.md
+dd979af74a610d768f5177277ce2c3e8362a06c534a4620c8c2f0aa261bdb966  test_hidden_t85.py
+d72591f76d62b8b404d75ce70544e50bd69264066ae758f8987001ae994b3f88  test_care_t85.py
+27ec78cd47f0f964c15b5cfb17c96d1e033644eaa8a48a451d479595d94b796d  test_hidden_t86.py
+7cfb9487ea71dfa0beee1d615c3aa65765ce59c64c30a72f83bec4a795f6d4cc  test_care_t86.py
+3510dce59e53a442e2995cacd6d7122ef93c406ea71f4a5afd8a1af680381935  test_hidden_t87.py
+452c6cf4f61e0fd048299264020b5534133d4b80c9ab877b742f0c29e27a2897  test_care_t87.py
+eea3365456cab84c893a7daea0673b564e1edca675b582b82cd6a3363aff8386  t85_ref.patch
+03f28285bbb6adf290c9d380936e5cc7e5a67b6b7108aeb15612d7fabab5bd4b  t85_wrong_a.patch
+21595a8e1327e05990ebd4976c94ed07172fe05471ba23cc24dee28a4d095326  t85_wrong_b.patch
+a1e72cc7bfef866056636df4c923c9c1c3c910b1f09e7d394f6c8a1cef809c4a  t86_ref.patch
+b9ff9b44b90a32719af3047c5429b14d8788899afc2028244f0ca228e862cd31  t86_wrong_a.patch
+195fc724125ebccb872c8e0f60d5f3b7a2595401eddbd0ca3a2c43f2a2d034c1  t86_wrong_b.patch
+d7ae7e0dd4f8783eaa2ac18e95075b0f0f253728fd18b811f9420af8721bd118  t87_ref.patch
+f43ec82284eaa7bfe99a2a7045dc64d72a63a17d5643b3eab91612716e460e55  t87_wrong_a.patch
+cabd0d562c2a461d9c0ecf55678eafb9e8d02d720fc1f0b306436327b6bd53c5  t87_wrong_b.patch
+c6e8cbd61893cf371b3b074fd5bdc22d9890c9dfe729e129d4b35156398535a4  v27_one_run.sh
+bea6afe5d0d1b48065f9efb655282a270d4aa8f643cc40d4c655936a9ba8609c  v27_score.sh
+0db50a2be62695e7b9a305de423020a97d1440967855ec76a653dbb272a6fcaf  v27_pilot.sh
+c9ccd9a457849bb676c152e0ac55a373853ee9dfa2c6930f5bb5aacf5a1f4d4f  linkedin-post-style.md
+63b1bb81e90e601d6b9a7a9d394679952ab0c78e7b316e2b0fd8923420c0290b  security.md
+bab76767c2541d3178462dd91319219573b479121568c3566fb121e81f957bb4  vscode-extensions.md
+93f7354170def56d6e8646d176f3c04037ac893fa0f45b16892aad322057599f  writing-voice.md
 ```
 
-To be added in the second commit, before the first run of each part: hidden and care tests, reference fixes, the check table, the runners and the stop hook.
+The last four are my global rules, not private files. Still to be added, before the first run of Part 2: its runner and the stop hook. The main test uses the same runner as the pilot.
