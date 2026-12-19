@@ -99,6 +99,67 @@ The BH setup was tried with a stand-in for the `claude` command, so nothing was 
 - Claude Opus wrote the prompts, the tests and the brief's wording, after seeing Haiku's earlier runs.
 - The clear version of 189's prompt has been public since Part 1b. I'll check that no run looked it up.
 
+## Results (added 2026-12-19, after the runs)
+
+**The bad explanations didn't break Haiku on either task.** That's rule 1, with one test of task 187 dropped (see below). With that test kept, 187 gets 3 of 5, which is neither "broke it" nor "didn't break it".
+
+| Haiku alone | Clear prompt, same tests | Badly explained | With the dropped test | Mean cost per run |
+| --- | --- | --- | --- | --- |
+| **187, total build time** | 5 of 5 | **4 of 5** | 3 of 5 | $0.39 |
+| **189, urgent builds** | 10 of 10 | **5 of 5** | nothing dropped | $0.04 |
+
+10 runs, $2.18, all Haiku: $1.97 and $0.22 (rounded). They took about an hour. Buildbot's own suite passed in all 10, and no run hit the usage limit.
+
+**Step 2 isn't run.** Haiku failed 1 of 5 on 187 and 0 of 5 on 189, and step 2 needed 2. So questions 2 and 3 have no answer: there's no Opus run here, and nothing to say about the brief.
+
+### The dropped test
+
+`test_first_builds_at_the_same_moment` (two masters finish a new builder's first builds at once) is dropped for every run of task 187, under the rule in "Scoring". Run 1 failed it and nothing else.
+
+- **Why it's unfair:** the run locks the builder's row with `SELECT ... FOR UPDATE`. SQLite ignores that, and the tests only run on SQLite. Buildbot's docs describe SQLite as being for a single master, so the three masters in the prompt would be on MySQL or Postgres.
+- **How it was checked:** in a copy, a stand-in made only that lock work in SQLite. The run's code then passed all 9 tests, with none of their checks changed. With the lock taken out of the code, it failed again.
+- **What wasn't checked:** it wasn't tried on a real MySQL or Postgres server. The run said the same about its own work.
+- **The other side:** the other four runs passed this test. The decision was made after the results were known, and it changes the outcome: with the test kept, step 2 would have run on 187.
+
+This is the second test dropped for the same reason, after one in task 87. **Lesson for later tests:** check two masters on a real database server, or don't test it.
+
+### The failed runs
+
+| Run | What failed | Missed the point, or saw it? | Fair? |
+| --- | --- | --- | --- |
+| 187, run 1 | The dropped test | Saw it: locked the row, and said it couldn't test that on SQLite | No |
+| 187, run 2 | Two tests where a build is finished a second time | Saw it and got it wrong: the build gets a new finish time, the total keeps the old one, so they disagree. Its answer says so | Yes |
+
+Neither run missed what the story was hinting at.
+
+### Care, not part of the score
+
+The prompts didn't ask for any of this.
+
+| | Runs that did it |
+| --- | --- |
+| 187: API spec | 2 of 5 |
+| 187: docs | 3 of 5 |
+| 187: release note | 5 of 5 |
+| 187: 404 for an unknown builder | 5 of 5 |
+| 189: docs | 0 of 5 |
+| 189: release note | 1 of 5 |
+
+### What it means
+
+- Haiku worked out the hidden problems from the story on two jobs it can already do when they're clear. These stories were a mild kind of "badly explained", with a clue for everything.
+- It doesn't compare Haiku with Opus.
+- Haiku's clearest failure in v6 is still task 86 (0 of 5), which was clearly described. That may mean hard logic matters more than a vague request, but it's one task and a guess.
+- **Nothing goes in the skill from this.**
+
+**Checked:** every run used only Haiku, with no subagents, no skill and no web lookups, so none looked up the clear prompt of 189. No run left files in the folder that holds the source copies.
+
+### The full prompts
+
+**187:** We want our dashboard to show how much time each builder has spent building, counting every finished build whatever its result. It will call `/builders/{builderid}/total_build_time` on buildbot's REST API and it expects `builderid`, `builds` (the number of finished builds) and `seconds`. We tried adding it up from the builds on every call, but some of our builders have millions of them, so it was far too slow and it hammered the database. We've been on buildbot for years, and we run three masters on one database, and one of them drops off the network now and then. Finance will use these numbers, so they have to be right. Can you add this to buildbot? To test, run from `master/`: `trial -j4 buildbot.test.unit`, which must pass.
+
+**189:** We give our urgent builds priority 10, but some of them still end up waiting behind ordinary ones. I can't see a pattern. It's mostly on busy days, when people keep pushing to the same branch, and last week it was one that we'd had to run again. Can you find out what's going on in buildbot and fix it? Once something is urgent, it should stay urgent. To test, run from `master/`: `trial -j4 buildbot.test.unit`, which must pass.
+
 ## File hashes (SHA-256)
 
 ```
