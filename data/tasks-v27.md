@@ -284,3 +284,25 @@ b6c6c70190db7121ea90a74aba369d42760da8a3cfa843953f9ec301b4d157be  test_hidden_t8
 ```
 
 `run_bench.sh` and `stop_hook.py` are in `scripts/`, the rest are private.
+
+# A spoiled run in real mode 3, and a runner fix (added 2026-12-19)
+
+**The fourth real mode 3 run (`m4`) is set aside and run again as `m4b`.** The design only planned re-runs after a usage limit, so this is a change to it. When I decided it, the first three runs were in: all passed, mean $1.31.
+
+**What happened.** Opus wrote a normal handoff, but it had moved into a subfolder first, and the skill names the handoff folder after the current one. My runner looked for the run's own name, so it never found the folder and never started Haiku. Opus waited over an hour, said how to start Haiku, and stopped. That cost $0.77. A person running the command Opus gave would have started Haiku normally. So the run says nothing about how well mode 3 works or what it costs.
+
+**What changed in the runner:**
+
+- It finds the handoff by the clone its review prompt names, not by the folder's name.
+- If Opus has already reviewed when Haiku's session closes, it isn't asked again. That happened in `m3`: Haiku had a timer open, so its session closed 13 minutes after the review, and the runner asked Opus for the review a second time. Opus answered that nothing had changed. That added about $0.08, which stays in `m3`'s cost.
+- The report leaves `m4` out and counts `m4b`.
+
+No prompt, rule or number of scored runs changed. If `m4b` is spoiled too, real mode 3 stops there and is reported with three runs. Both fixes were tried without paying, with a stand-in for the `claude` command.
+
+These hashes replace the ones above for the same three files:
+
+```
+e883610e1a833fc58370e540a4c53a5378a84b4c0d0585a3321d8d791f7052a3  run_bench.sh
+4057eb9871ee4a65de5b91d580be9dabea80765d65ecdf2f38525799d04ffda8  v27b_one_run.sh
+e0f636c647399656f634794dd5347404f1a9d943010703e0fb0ab408f4048adc  v27b_report.py
+```

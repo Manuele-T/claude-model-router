@@ -293,7 +293,10 @@ if [ -n "$mode3" ]; then
   h=
   while [ -z "$h" ]; do
     alive=1; kill -0 "$lead" 2>/dev/null || alive=
-    for c in "$hroot/$(basename "$dest")"-*; do [ -s "$c/haiku-prompt.md" ] && [ -s "$c/review-prompt.md" ] && h="$c"; done
+    # Found by the clone its review prompt names: the folder's own name changes if Opus works from a subfolder.
+    for c in "$hroot"/*; do
+      [ -s "$c/haiku-prompt.md" ] && grep -qE "$dest([^A-Za-z0-9]|$)" "$c/review-prompt.md" 2>/dev/null && h="$c"
+    done
     [ -n "$h" ] || [ -n "$alive" ] || { echo "HANDOFF FAILED: the session ended without one"; exit 6; }
     [ -n "$h" ] || sleep 2
   done
@@ -313,6 +316,9 @@ if [ -n "$mode3" ]; then
   fi
   if kill -0 "$lead" 2>/dev/null; then
     wait "$lead" || echo "lead exit $?"
+  elif [ "$out" -nt "$h/haiku-answer.md" ]; then
+    # The lead ended after Haiku saved its answer, so it has reviewed already. Haiku's session just stayed open longer.
+    echo "LEAD DONE BEFORE HAIKU'S SESSION CLOSED"
   else
     # The lead ended before Haiku did, so nobody is waiting: continue it with the skill's own line.
     echo "LEAD RESUMED BY THE RUNNER"
