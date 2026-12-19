@@ -282,6 +282,8 @@ A Reddit comment asked whether a few rounds of Haiku reviewing Haiku would cut w
 
 5 runs per task and setup, 40 runs, 7-8 December. All 40 counted. Answers to 57 and 78 and the database part of each 56 design were scored blind by a fresh Opus session.
 
+> **Note (2026-12-19): the costs of Haiku then Opus review leave out the skill's handoff.** Here Haiku got the raw task. In the skill, Opus first reads the code and writes a brief for Haiku, and that costs extra. v6 measured it on one feature (v5's task 83): $1.29 a run, $0.53 of it for the handoff, against $0.93 without it and $1.95 for Opus alone. So the saving there was about a third, not half. It hasn't been measured on the other tasks. Details: [`data/tasks-v27.md`](../data/tasks-v27.md#part-2-results-added-2026-12-19-after-all-runs).
+
 | Per round of the four tasks (mean of 5) | Care points (of 6) | Runs passing every hidden test (of 15) | Cost | Time |
 | --- | --- | --- | --- | --- |
 | Haiku alone (step 1 of both) | 3.6 and 3.2 | 14 and 15 | | |

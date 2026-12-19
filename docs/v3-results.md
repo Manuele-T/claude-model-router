@@ -20,6 +20,8 @@ v2 found that on coding tasks every setup produced working code, and what Opus a
 
 So I added one setup: **Haiku alone does the task, then a fresh Opus session is told another session did it, checks the changes and the answer against the task, and fixes anything wrong or missing.** Same four buildbot tasks as v2, prompts and hidden tests unchanged, 5 runs each, 20 runs. The [design was committed before any run](../data/tasks-v13.md), and the answers were scored blind, shuffled together with every v2 answer to the same tasks.
 
+> **Note (2026-12-19): the costs of Haiku then Opus review leave out the skill's handoff.** Here Haiku got the raw task. In the skill, Opus first reads the code and writes a brief for Haiku, and that costs extra. v6 measured it on one feature (v5's task 83): $1.29 a run, $0.53 of it for the handoff, against $0.93 without it and $1.95 for Opus alone. So the saving there was about a third, not half. It hasn't been measured on the other tasks. Details: [`data/tasks-v27.md`](../data/tasks-v27.md#part-2-results-added-2026-12-19-after-all-runs).
+
 | Mean cost per run | Opus alone | Opus plus Haiku | Haiku alone | **Haiku, then Opus review** |
 | --- | --- | --- | --- | --- |
 | REST endpoint, fast on millions of builds | $1.45 | $1.17 | $0.15 | **$0.55** |

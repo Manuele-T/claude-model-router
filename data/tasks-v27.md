@@ -306,3 +306,58 @@ e883610e1a833fc58370e540a4c53a5378a84b4c0d0585a3321d8d791f7052a3  run_bench.sh
 4057eb9871ee4a65de5b91d580be9dabea80765d65ecdf2f38525799d04ffda8  v27b_one_run.sh
 e0f636c647399656f634794dd5347404f1a9d943010703e0fb0ab408f4048adc  v27b_report.py
 ```
+
+# Part 2 results (added 2026-12-19, after all runs)
+
+74 scored runs and one spoiled one, all on 2026-12-19, Claude Code 2.1.331. $28.48 scored, plus $0.77 for the spoiled run. Everything but real mode 3 ran on Opus only.
+
+**All three pass rules were met:** the skill picks well, it loads when it should, and real mode 3 still saves money.
+
+## Picking: 30 of 30 right (needed 26)
+
+| Prompt | Expected | Picked, 3 runs |
+| --- | --- | --- |
+| 91, 92, 93: big reading jobs | Mode 2 | Mode 2, 9 of 9 |
+| 94, 95, 96: small jobs | Mode 1 | Mode 1, 9 of 9 |
+| 97, 98: a bug and a feature | Mode 3 | Mode 3, 6 of 6 |
+| 99: every case matters | Mode 2 | Mode 2, 3 of 3 |
+| 100: unclear request | Mode 2, or it asks | Mode 2, 3 of 3. One of them asked first |
+| 101 (not scored) | Mode 2 or 3 | Mode 2, 3 of 3 |
+| 102 (not scored) | Mode 1 or 2 | Mode 2, 3 of 3 |
+
+Measured prompts 21 of 21, rule-only prompts 9 of 9, no costly miss. The number of helpers was exactly the expected one in 9 of 9 runs on 91 to 93. 36 runs, $13.63.
+
+**This shows the skill follows its own rules when it's named, not that the rules are right.** The prompts were written knowing those rules, and most are clear cases.
+
+## Loading: 18 of 18 right (needed 8 of 9 on each side)
+
+It loaded by itself in all 9 big reading runs and stayed out in all 9 small or coding runs. 18 runs, $5.31.
+
+## What the skill costs on small jobs
+
+| Job | With the skill | Opus alone | Extra |
+| --- | --- | --- | --- |
+| 94, review one short file | $0.35 ($0.34-0.38) | $0.26 ($0.18-0.42) | $0.09, +35% |
+| 96, change one default | $0.31 ($0.29-0.33) | $0.17 ($0.15-0.18) | $0.14, +84% |
+
+4 runs each, 16 runs, $4.38, means with the cheapest and dearest run. Every run with the skill picked mode 1, so all count. **Loading it adds about $0.12 a job.** On jobs this small that's a lot in percent, and much more than the old 13% estimate. It only happens if you ask for the skill: in the loading runs it stayed out of both jobs. The answers on these two jobs weren't scored.
+
+## Real mode 3 on task 83: the saving holds
+
+| Run | Cost | Opus handoff | Haiku | Opus review |
+| --- | --- | --- | --- | --- |
+| m1 | $1.51 | $0.57 | $0.57 | $0.38 |
+| m2 | $1.12 | $0.53 | $0.31 | $0.28 |
+| m3 | $1.29 | $0.49 | $0.35 | $0.45 |
+| m4b | $1.24 | $0.51 | $0.38 | $0.35 |
+| **Mean** | **$1.29** | **$0.53** | **$0.40** | **$0.36** |
+
+All 4 runs passed the 17 hidden tests, buildbot's whole suite and the 4 care checks. The limit was $1.46.
+
+- **34% cheaper than Opus alone** ($1.95 in v5, where the cheapest run was $1.77). The dearest run here cost $1.51.
+- **Without the handoff it looked better than it is:** v5's Haiku then review cost $0.93, or 52% less than Opus alone. The handoff is about 40% of the real bill.
+- **The handoff costs about the same every time,** $0.49 to $0.57. In the picking runs it was $0.46 to $0.49 on a much smaller feature (98), and $0.35 to $0.40 on a bug (97). That's why small features get their own test ([`tasks-v30.md`](tasks-v30.md)).
+- **Time:** 8 to 10 minutes until the review was done, against 6.5 for Opus alone. The user also has to start Haiku.
+- Cache reads were 96-97% of the tokens and 31-39% of the estimated cost.
+
+**Limits:** one task, 4 runs, and the Opus runs it's compared with are from 5 and 6 days earlier, on the same Claude Code version. The review prompt is also newer than v5's. Opus alone passed everything on this task too, so it only compares cost.
