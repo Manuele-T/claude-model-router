@@ -123,3 +123,46 @@ bab76767c2541d3178462dd91319219573b479121568c3566fb121e81f957bb4  vscode-extensi
 ```
 
 `run_bench.sh` and `verify_models.py` are in `scripts/`, the skill's files in `skills/model-router/`, and the last four are my global rules. The rest are private.
+
+# Results (added 2026-12-19, after all runs)
+
+16 runs, $11.79, all on 2026-12-19, Claude Code 2.1.331. Nothing was re-run or left out.
+
+**It depends on the feature. Mode 3 pays off on the report option and not on the endpoint, so the rules say: no change to the skill.** Step 2 isn't needed.
+
+| Mean per run (4 runs) | Passed | Cost | Cheapest-dearest | Time |
+| --- | --- | --- | --- | --- |
+| **98, the endpoint:** Opus alone | 4 of 4 | $0.64 (all Opus) | $0.56-0.73 | 2.1 min |
+| Opus alone, plus the skill's own $0.12 | | $0.76 | | |
+| Mode 3 | 4 of 4 | **$0.80** (Opus handoff $0.52, Haiku $0.04, Opus review $0.24) | $0.76-0.85 | 5.3 min |
+| **103, the report option:** Opus alone | 4 of 4 | $0.85 (all Opus) | $0.68-1.02 | 3.7 min |
+| Opus alone, plus the skill's own $0.12 | | $0.97 | | |
+| Mode 3 | 4 of 4 | **$0.66** (Opus handoff $0.47, Haiku $0.03, Opus review $0.16) | $0.63-0.69 | 4.4 min |
+
+**Against the rules:**
+
+- **98: it doesn't pay off.** Mode 3 cost 5% more, and the rule asked for at least 10% less.
+- **103: it pays off.** Mode 3 cost 31% less, and the rule asked for 25%.
+
+**If you don't name the skill, the $0.12 doesn't apply.** Compared with plain Opus, mode 3 cost 24% more on 98 and 22% less on 103.
+
+**What it shows:**
+
+- **The handoff and the review are nearly the whole bill.** Haiku's share was 2 to 5 cents. Opus spent about $0.50 explaining the job and $0.16 to $0.24 checking it, on either feature.
+- **So mode 3 costs about the same on both, $0.66 and $0.80. What changes is how much Opus alone costs.** With a fixed cost of about $0.70, there's nothing to save on a job Opus does for $0.64.
+- **"Small" wasn't a good enough sign.** Both features fit the definition above and got opposite answers. The line I had planned would have sent both to Opus alone.
+- **Mode 3 took longer:** 2.5 times as long on the endpoint, and about a fifth longer on the option. The user also has to start Haiku.
+
+**Not scored, from reading the changes:**
+
+- On the endpoint, the Opus review changed code in 3 of 4 runs: it added the missing `property` filter in one, and worker names in the address in two. On the option it changed nothing in two runs and only docs or the release note in the other two.
+- One mode 3 endpoint (`s2`) doesn't handle the `property` filter that buildbot's main build list has. All 4 by plain Opus do. The tests don't check it.
+- In one run (`103`, `s3`) Haiku left a test log in the repo, because a guard on my computer stops it from deleting files. It said so, and so did the review.
+
+**Limits:** two features, one codebase, 4 runs each. Every run passed, so this only compares cost. Opus alone varied a lot on 103, from $0.68 to $1.02, so the 31% is rough. Its cheapest run still cost about the same as the dearest mode 3 run ($0.685 against $0.688). Cache reads were 92-95% of mode 3's tokens and 19-28% of its estimated cost.
+
+## The prompts, word for word
+
+**98:** Add a REST endpoint `/workers/{workerid}/running_builds` that lists the builds running on a worker right now, oldest first, in the same format as the other build lists. Follow the conventions of the existing API, with its spec, docs, a release note and unit tests. To test, run from `master/`: `trial -j4 buildbot.test.unit`.
+
+**103:** Add a `min_duration` option, in seconds, to buildbot's `BuildStatusGenerator`, so people don't get messages about very short builds. When it's set, a finished build that took less than that is not reported, and one that took exactly that long or longer is reported as before. Messages about a build that has just started (`report_new`) are still sent. The default is `None`, which changes nothing. A reconfig that only changes this option takes effect. Anything that isn't `None` or a number of at least 0 is a config error. Add unit tests, and update the docs and add a release note. To test, run from `master/`: `trial -j4 buildbot.test.unit`, which must pass.
