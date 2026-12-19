@@ -8,6 +8,12 @@ ln -s ~/Documents/Coding/claude-model-router/skills/model-router ~/.claude/skill
 
 Change the first path to wherever you cloned this repo. The skill itself is the `skills/model-router/` folder: `SKILL.md` (the rules), `mode3.md` (the steps for handing a task to Haiku, read only in mode 3) and `plan-guide.md` (how it writes coding plans).
 
+## Where it works
+
+- **Claude Code in a terminal, and the Code tab of the Claude desktop app.** Both load skills from `~/.claude/skills/` on your machine.
+- **Local sessions only.** Cloud sessions (claude.ai/code) can't see your `~/.claude/skills/` folder, so the skill isn't there. Everyone who wants it installs it on their own machine.
+- **Not in regular claude.ai chats.** They can't start subagents or sessions, so the skill has nothing to do there. Don't upload it to claude.ai: a synced copy is a frozen snapshot that would load next to your local one.
+
 ## What it does
 
 Start your prompt with `Use the model-router skill.` and describe the task. Opus picks one of three modes and tells you which. Without that line it loads by itself only for big reading or review jobs (about 3,000 lines or more), not every time Opus spawns a subagent, and never inside a helper:
@@ -98,3 +104,4 @@ Tested once on a small task: $0.56 (Opus $0.54, Haiku $0.03). Opus is most of th
 - If the review doesn't start by itself, paste the `Follow .../review-prompt.md` line the skill gave you.
 - Inside a session, `/status` shows which login it's using.
 - Every decision is logged in `~/.claude/model-router/routing.log`.
+- The skill has changed since the first benchmarks. Tag `v3.0` has the rules the v1 to v3 runs used.
