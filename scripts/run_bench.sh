@@ -10,6 +10,7 @@
 #   scripts/run_bench.sh 07 F    # run F: D with the Agent tool blocked too (tool-setup test)
 #   scripts/run_bench.sh 07 H    # run H: F with Haiku as the main model, no Opus at all
 #   scripts/run_bench.sh 78 HS x1 # run HS / HB: H with a longer review prompt (data/tasks-v26.md)
+#   scripts/run_bench.sh 189 BH e1 # run BH: Opus writes a brief, then H does the task with it (data/tasks-v29.md)
 #   scripts/run_bench.sh 07 S    # run S: F with Sonnet as the main model, no Opus at all
 #   scripts/run_bench.sh 57 G r1 # run G: F plus one system-prompt line Claude Code dropped (data/tasks-v14.md, Part 1d)
 #   scripts/run_bench.sh 07 R    # run R: H, then a fresh Opus session in the same clone reviews and fixes
@@ -26,7 +27,7 @@
 set -euo pipefail
 
 task="${1:?task number, e.g. 07}"
-run="${2:?A, B, C, D, E, F, G, H, HS, HB, R, S, C<N> or O<N>}"
+run="${2:?A, B, C, D, E, F, G, H, HS, HB, BH, R, S, C<N> or O<N>}"
 tag="${3:-}"
 SRC="${SRC:-$HOME/bench-src/small}"   # default: symlink to the private ~10k-line project
 repo="$(cd "$(dirname "$0")/.." && pwd)"
@@ -47,6 +48,7 @@ effort=medium
 review=
 hloop=0
 plan=
+brief_first=
 # make_split N TIER prints the v15 split wording for the N fixed page groups in data/splits-v15.txt
 # (task 43). SPLITS=<file> picks another task's groups, same format (v4 Part 5: data/splits-v22.txt, task 33).
 make_split() {
@@ -103,6 +105,9 @@ $prompt"; plan=1 ;;
   G) extra=(--disallowedTools Agent,Skill --append-system-prompt "Before you start, tell the user in a sentence or two what you plan to do. While you work, give the user a short update alongside your next tool call whenever you start a major new part of the work, change your plan, or launch something slow.") ;;
   # H is F with Haiku as the main model: Haiku alone, with no Opus briefing, reviewing or testing.
   H) model=haiku; extra=(--disallowedTools Agent,Skill) ;;
+  # BH (v6 Part 1c, data/tasks-v29.md): a fresh Opus session reads the code and writes a brief, with the
+  # wording of the skill's mode 3, then H does the task with the brief added. No Opus review at the end.
+  BH) model=haiku; extra=(--disallowedTools Agent,Skill); brief_first=1 ;;
   # HS and HB (v5 Part 4, data/tasks-v26.md) are H with a longer review prompt: one added line, or a full brief.
   HS|HB)
     model=haiku; extra=(--disallowedTools Agent,Skill)
@@ -200,12 +205,12 @@ Task: $prompt" ;;
     prompt="Use the model-router skill. use $tier. $split
 
 Task: $prompt" ;;
-  *) echo "run must be A, B, C, D, E, F, G, H, HS, HB, P, R, S, C<N>, O<N>, CH16, CO16, H16, HV16, CL16, CM16, MS16, MG16, MH16, MK16, KH16, KX16, OL3 or RL" >&2; exit 1 ;;
+  *) echo "run must be A, B, C, D, E, F, G, H, HS, HB, BH, P, R, S, C<N>, O<N>, CH16, CO16, H16, HV16, CL16, CM16, MS16, MG16, MH16, MK16, KH16, KX16, OL3 or RL" >&2; exit 1 ;;
 esac
 
 if [ -n "${PRINT_ONLY:-}" ]; then
   # Dry check: show what would run, then stop before cloning anything.
-  printf 'model: %s\n' "$model"; [ "$effort" = medium ] || printf 'effort: %s\n' "$effort"; printf 'extra:'; printf ' [%s]' "${extra[@]}"; printf '\nreview: %s\nplan: %s\nprompt:\n%s\n' "${review:-no}" "${plan:-no}" "$prompt"
+  printf 'model: %s\n' "$model"; [ "$effort" = medium ] || printf 'effort: %s\n' "$effort"; printf 'extra:'; printf ' [%s]' "${extra[@]}"; printf '\nbrief first: %s\nreview: %s\nplan: %s\nprompt:\n%s\n' "${brief_first:-no}" "${review:-no}" "${plan:-no}" "$prompt"
   exit 0
 fi
 
@@ -235,6 +240,31 @@ for m, u in (d.get("modelUsage") or {}).items():
     print(f"  {m:<20} out {u['outputTokens']:>7,}")
 EOF
 }
+if [ -n "$brief_first" ]; then
+  bprompt="Another session, on a cheaper model, will do the task below in this directory. Don't do it yourself and don't change any files. Read only enough to brief well: where the relevant code is, how tests run, project conventions. Then write the brief for that session. It starts cold and sees only the task, your brief and this project. Cover:
+- what you already found: files, functions, conventions, how to run the tests;
+- what done looks like: working code, tests that pass, docs and a release note if the project keeps them.
+Your final answer is passed on exactly as it is, so make it the brief and nothing else.
+
+Task:
+$prompt"
+  echo "== t${task}-${run}${tag} brief (opus)"
+  claude -p "$bprompt" --model opus --effort medium --permission-mode auto --output-format json \
+    --disallowedTools Agent,Skill,Edit,Write,NotebookEdit > "${out%.json}-brief.json"
+  summary "${out%.json}-brief.json"
+  brief="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("result") or "")' "${out%.json}-brief.json")"
+  # A short answer is a usage-limit message or an automatic one, not a brief: stop before Haiku starts.
+  [ "${#brief}" -ge 500 ] || { echo "BRIEF FAILED: ${#brief} characters"; exit 5; }
+  # Haiku gets a fresh clone, so nothing the first session may have changed is left.
+  git status --short > "${out%.json}-brief-changes.txt"
+  cd "$bench"; mv "$dest" "$dest-brief"
+  git clone -q --no-hardlinks "$SRC" "$dest"; git -C "$dest" remote remove origin; cd "$dest"
+  prompt="$prompt
+
+Another session read the code first and wrote this brief for you:
+
+$brief"
+fi
 claude -p "$prompt" --model "$model" --effort "$effort" --permission-mode auto --output-format json "${extra[@]}" > "$out"
 summary "$out"
 
