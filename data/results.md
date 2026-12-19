@@ -1418,6 +1418,22 @@ Also from the transcripts, on the review's point that splits count only the page
 
 And on what Haiku's extra false claims cost the lead: the checker now splits the lead's cost by phase (before the first helper started, while helpers ran, after the last one finished). Merging and checking can't be told apart inside one session, and most of the checking happens while helpers are still running, since results come back one at a time. So I count everything from the first helper on as handling the results. On the 85-page check, same days, 5 runs each (v3): $0.97 per run with 16 Haiku helpers, $0.83 with 16 Opus helpers. Handling Haiku's extra false claims costs the lead about $0.14 per run, against $6.57 saved on the helpers. (One Haiku run, C16 r4, logged no lead turns while helpers ran; its total is in the mean.)
 
+## v6: where Haiku breaks, what the skill picks, and what mode 3 costs (2026-12-18 to 2026-12-19)
+
+Write-up: [`docs/v6-results.md`](../docs/v6-results.md). Designs, rules and full results by part: [`tasks-v27.md`](tasks-v27.md) (Part 1 and Part 2), [`tasks-v28.md`](tasks-v28.md) (Part 1b), [`tasks-v29.md`](tasks-v29.md) (Part 1c) and [`tasks-v30.md`](tasks-v30.md) (small features). The cost of every run in the cost comparisons, at API list prices:
+
+| Task, setup | Run 1 | Run 2 | Run 3 | Run 4 |
+| --- | --- | --- | --- | --- |
+| 94 small review, Opus alone | $0.42 | $0.23 | $0.17 | $0.22 |
+| 94, with the skill | $0.34 | $0.35 | $0.38 | $0.35 |
+| 96 tiny edit, Opus alone | $0.18 | $0.18 | $0.15 | $0.17 |
+| 96, with the skill | $0.29 | $0.31 | $0.33 | $0.31 |
+| 83 bigger feature, mode 3 | $1.51 (Haiku $0.57, brief $0.57, review $0.38) | $1.12 (Haiku $0.31, brief $0.53, review $0.28) | $1.29 (Haiku $0.35, brief $0.49, review $0.45) | $1.24 (Haiku $0.38, brief $0.51, review $0.35) |
+| 98 small endpoint, Opus alone | $0.56 | $0.68 | $0.73 | $0.60 |
+| 98, mode 3 | $0.85 (Haiku $0.02, brief $0.48, review $0.34) | $0.77 (Haiku $0.04, brief $0.54, review $0.18) | $0.81 (Haiku $0.03, brief $0.53, review $0.24) | $0.76 (Haiku $0.05, brief $0.50, review $0.21) |
+| 103 small option, Opus alone | $1.02 | $0.68 | $0.89 | $0.79 |
+| 103, mode 3 | $0.67 (Haiku $0.02, brief $0.48, review $0.17) | $0.63 (Haiku $0.04, brief $0.44, review $0.15) | $0.69 (Haiku $0.03, brief $0.50, review $0.16) | $0.66 (Haiku $0.02, brief $0.47, review $0.17) |
+
 ## What I'm working on next
 
 The skill now picks one of three ways to run a task: Opus alone, Opus with Haiku helpers, or a Haiku session followed by one Opus review. A skill can't switch the session itself to Haiku, so for the third one it hands you a ready-to-paste Haiku command (or, with an API key, starts Haiku itself) and reviews the work when Haiku is done.
@@ -1428,10 +1444,7 @@ v5 Parts 1 to 4 are above too: the split sweep on a second codebase, a docs chec
 
 The skill changes that were waiting for those tests are in too: [the skill after v5](../docs/v5-results.md#the-skill-after-v5). None of them comes from Part 4, whose longer prompt didn't hold.
 
-Then v6:
-
-- **A harder coding task.** Haiku still hasn't met one it clearly fails, so I want to find where it breaks.
-- **Does the skill pick right?** So far I tested fixed setups. Next, the skill chooses on its own, on fresh tasks.
+v6 is done too: a harder coding task, whether the skill picks right, and what its coding mode really costs. See [`docs/v6-results.md`](../docs/v6-results.md), with the open questions at the end.
 
 When a new Opus ships, I re-run the main setups with fewer runs. A judge that isn't Opus was considered and set aside for now.
 

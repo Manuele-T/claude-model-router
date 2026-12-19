@@ -5,11 +5,11 @@ Does delegating work to cheaper models actually save money? I started this proje
 **Short answer: it depends on the job.**
 
 - **Big reviews: yes, a lot.** Opus with 16 Haiku helpers found more than twice the errors Opus alone found, for 42% of the cost.
-- **Coding: usually.** Haiku plus one Opus review cost 61% less than Opus alone on four tasks, and 52% less on a feature whose pieces depend on each other.
+- **Coding: if the job is big enough.** With every step counted, my skill's coding mode cost 34% less than Opus alone on a bigger feature, 22% less on one small feature and 24% more on another.
 - **Small reading jobs: not really.** Haiku helpers saved 4-5% on my smallest codebase, and their docs check was the weakest.
 - **Left alone, Opus never delegated** in my v1 and v2 runs, not even on an 85-page docs check. It had to be told to.
 
-This repo has the **skill** that picks a setup for you, a **checker** that shows which model really ran and what it cost, and the results of nearly 800 benchmark runs.
+This repo has the **skill** that picks a setup for you, a **checker** that shows which model really ran and what it cost, and the results of more than 900 benchmark runs.
 
 > Costs were corrected on 13 December 2026, after a Reddit reader spotted a wrong price in my checker. The main conclusions hold. [What changed](docs/cost-corrections.md).
 
@@ -29,7 +29,7 @@ It's a link, so updates to your clone apply right away. Start a prompt with `Use
 2. **Big reading or review job:** Opus splits it into pieces of about 400 lines for up to 16 Haiku helpers, then checks what they found.
 3. **Most coding tasks:** Haiku writes the code, then Opus reviews it and runs the tests. You start Haiku with one command in a second terminal.
 
-It also loads by itself on big report-style reading jobs. `no routing.` turns it off. Whether it picks the right setup by itself on new tasks isn't tested yet.
+It also loads by itself on big report-style reading jobs. `no routing.` turns it off. On new prompts it picked the expected setup in 30 of 30 runs, and loaded only when it should in 18 of 18. Most were clear cases, though. On a small job, asking for it adds about $0.12.
 
 **Local Claude Code sessions only** (terminal or desktop app), not cloud sessions or claude.ai chats. If you have an API key, Opus can start Haiku for you, but everything then bills the key. Read [how to use the skill](skill-instruction.md) before you turn that on.
 
@@ -40,8 +40,10 @@ For bigger features, the skill can also [write a plan in chunks](skills/model-ro
 | What you're doing | What I'd use | Why |
 | --- | --- | --- |
 | A small, testable coding task you'll review yourself | **Haiku alone** | 1-10% of Opus alone's cost on five coding tasks, with working code in every run |
-| Coding where care matters | **Haiku, then one Opus review** | 52-61% cheaper than Opus alone. The review caught most of what Haiku left out |
+| Coding where care matters | **Haiku, then one Opus review** | 52-61% cheaper than Opus alone when Haiku gets the raw task, 34% with the brief my skill writes first (one feature). The review caught most of what Haiku left out |
 | The same, when you want it more reliable | **Opus delegating to Haiku** | Caught a little more than one review did, for about 1.6x its cost on four tasks |
+| A small feature Opus would finish in about two minutes | **Opus alone** | Briefing Haiku and checking its work cost more than Opus just doing it, on one feature |
+| Hard logic, like fair queueing for locks | **Opus, and check the result** | Haiku failed 5 of 5 runs, Opus 2 of 4 |
 | A big review or audit | **Opus with many Haiku helpers, about 400 lines each** | On two checks of 80+ pages, 16 Haiku helpers found more than 1, 4 or 8 did. On one of them, 16 Opus helpers found about the same for 4x the cost |
 | A big review on a budget | **A Haiku session with Haiku helpers and Haiku verifiers** | About 90% of the finds for about a quarter of the cost, on one task. You start that session yourself |
 | Reviewing code, where every bug counts | **Keep Opus involved** | Haiku alone missed the same subtle bug in 20 of 30 reviews |
@@ -51,7 +53,7 @@ For bigger features, the skill can also [write a plan in chunks](skills/model-ro
 - Most setups ran 2 to 5 times per task, and costs are API list prices, a stand-in for subscription usage.
 - Claude Opus wrote the hidden tests and checked the errors. A few tests had flaws, reported in the results.
 - Haiku then review isn't flawless: in a later re-run, 13 of 15 coding runs passed every hidden test.
-- In those benchmarks Haiku got the raw task. The skill has Opus write a brief first, which costs extra, so your saving may be smaller.
+- Up to v5, Haiku got the raw task in the Haiku-then-review runs. The skill has Opus write a brief first, which costs about $0.50. I only counted it in v6.
 
 **Takeaway: cheaper tokens don't necessarily mean cheaper tasks, and the most expensive model isn't always the one doing the useful work. Measure the whole workflow.**
 
@@ -64,7 +66,7 @@ For bigger features, the skill can also [write a plan in chunks](skills/model-ro
 | **[v3](docs/v3-results.md)** | Haiku with an Opus review, and 1 to 16 helpers | The review setup cost 61% less than Opus alone. 16 Haiku helpers found 4 times what 1 found, for 47% more money |
 | **[v4](docs/v4-results.md)** | Ideas from Reddit | An extra check step, a small Opus team and Haiku reviewing Haiku didn't beat the simple setups. Haiku with no Opus at all came close on a big review |
 | **[v5](docs/v5-results.md)** | Does it hold up elsewhere? | Splitting paid off on a second codebase too, but pieces under about 400 lines added nothing. A plan in chunks and a longer review prompt didn't earn a place |
-| **v6** | Where does Haiku break? In progress | [So far](data/tasks-v27.md#part-1-pilot-results-added-2026-12-18-after-the-runs), one task it fails: 0 of 5 runs. Opus alone passed 2 of 4, so it's hard for both |
+| **[v6](docs/v6-results.md)** | Where does Haiku break, and does the skill pick right? | One task Haiku always fails, and Opus half the time. The skill picks and loads as it should. Its coding mode saves less than I'd said, because I hadn't counted Opus's brief |
 
 Numbers for each run are in [`data/results.md`](data/results.md).
 
@@ -82,10 +84,10 @@ Numbers for each run are in [`data/results.md`](data/results.md).
   <img src="charts/haiku-alone.png" alt="Five harder coding tasks: Opus alone $5.49, spontaneous Opus $5.65, skill-routed $5.41, forced Haiku $3.96, Haiku alone $0.28, Sonnet alone $1.32, all with working code. Docs check: Opus alone $4.81 finding 36 and 38 of 92 real errors, spontaneous Opus $4.64 finding 39 and 35, skill-routed $3.56 finding 55 and 70, forced Haiku $2.17 finding 58 and 63, Haiku alone $2.03 finding 42 and 41, Sonnet alone $2.53 finding 39 and 64. Wall time per run: about 21, 22, 24, 27, 13 and 11 minutes for the coding tasks, and about 7, 9, 4, 6, 12 and 6 minutes for the docs check, in the same order" width="700">
 </p>
 
-**A feature whose pieces depend on each other: same result, half the price** (v5)
+**Handing code to Haiku: it saves if the job is big enough** (v6, with every step counted)
 
 <p align="center">
-  <img src="charts/v5-coupled.png" alt="One coupled feature on buildbot, v5 Part 3, mean per run over 4 runs. Every run in every setup passed all 17 hidden tests, the unit suite and the 4 care checks. Opus alone: $1.95, worst run $2.07, about 6 minutes of work. Opus plus Haiku helpers: $1.57 (Opus $1.52 + Haiku $0.05), worst $1.76, about 6 minutes. Haiku, then Opus review: $0.93 (Haiku $0.55 + Opus $0.38), worst $1.14, about 9 minutes. Plan in chunks, Haiku per chunk, Opus reviews each: $1.96 (Opus $1.88 + Haiku $0.08), worst $2.06, about 13 minutes" width="700">
+  <img src="charts/v6-mode3.png" alt="Three buildbot features, v6, mean per run over 4 runs, estimated API cost. Every run passed every test. Bigger feature: Opus alone $1.95, about 6 minutes; the skill's mode 3 $1.29 (Opus brief $0.53, Haiku $0.40, Opus review $0.36), 34% less, about 9 minutes. Small option: Opus alone $0.85, about 4 minutes; mode 3 $0.66 (brief $0.47, Haiku $0.03, review $0.16), 22% less, about 4 minutes. Small endpoint: Opus alone $0.64, about 2 minutes; mode 3 $0.80 (brief $0.52, Haiku $0.04, review $0.24), 24% more, about 5 minutes" width="700">
 </p>
 
 ## Check your own transcripts

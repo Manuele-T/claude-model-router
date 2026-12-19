@@ -810,6 +810,40 @@ CHARTS = {
          "<b>Typical time:</b> the median, from a run's start to its finished review. Every run used only Haiku."],
         [],
         "Costs are API list prices, a proxy for subscription usage · Two commits, scored blind, rules fixed before the runs", EXPL), 2960),
+    "v6-mode3": (page(
+        "Handing code to Haiku: it saves if the job is big enough",
+        "Three buildbot features, v6 · estimated API cost per run, split by model · 4 runs each",
+        [section("A bigger feature", "a keep flag through the database, API, cleanup job and docs", [
+            {"name": "Opus alone", "models": "Opus, no subagents", "small": "plain prompt, no skill", "kind": "opus", "time": 6.5,
+             "cost": 1.95, "split": [("opus", 1.95)],
+             "quality": ["All tests passed: 4 of 4 runs", "Worst run $2.07"]},
+            {"name": "The skill's mode 3", "models": "Opus + Haiku", "small": "Opus brief, Haiku, Opus review", "kind": "haiku", "time": 9.2,
+             "cost": 1.29, "split": [("opus", 0.53), ("haiku", 0.40), ("opus", 0.36)], "split_label": "Opus $0.89 + Haiku $0.40", "delta": "−34%",
+             "quality": ["All tests passed: 4 of 4 runs", "Worst run $1.51"]},
+         ], base="Opus alone", time_label="Work time per run", scale=130, quality_label="Tests ↑"),
+         section("A small option", "a report setting that skips short builds", [
+            {"name": "Opus alone", "models": "Opus, no subagents", "small": "plain prompt, no skill", "kind": "opus", "time": 3.7,
+             "cost": 0.85, "split": [("opus", 0.85)],
+             "quality": ["All tests passed: 4 of 4 runs", "Worst run $1.02"]},
+            {"name": "The skill's mode 3", "models": "Opus + Haiku", "small": "Opus brief, Haiku, Opus review", "kind": "haiku", "time": 4.4,
+             "cost": 0.66, "split": [("opus", 0.47), ("haiku", 0.03), ("opus", 0.16)], "split_label": "Opus $0.63 + Haiku $0.03", "delta": "−22%",
+             "quality": ["All tests passed: 4 of 4 runs", "Worst run $0.69"]},
+         ], base="Opus alone", time_label="Work time per run", scale=130, quality_label="Tests ↑"),
+         section("A small endpoint", "list the builds running on a worker", [
+            {"name": "Opus alone", "models": "Opus, no subagents", "small": "plain prompt, no skill", "kind": "opus", "time": 2.1,
+             "cost": 0.64, "split": [("opus", 0.64)],
+             "quality": ["All tests passed: 4 of 4 runs", "Worst run $0.73"]},
+            {"name": "The skill's mode 3", "models": "Opus + Haiku", "small": "Opus brief, Haiku, Opus review", "kind": "haiku", "time": 5.3,
+             "cost": 0.8, "split": [("opus", 0.52), ("haiku", 0.04), ("opus", 0.24)], "split_label": "Opus $0.76 + Haiku $0.04", "delta": "+24%",
+             "quality": ["All tests passed: 4 of 4 runs", "Worst run $0.85"]},
+         ], base="Opus alone", time_label="Work time per run", scale=130, quality_label="Tests ↑")],
+        ["<b>The skill's mode 3:</b> Opus reads the code and writes a brief (the first blue part), Haiku does the work (green), then Opus reviews it (the second blue part). My earlier figures for Haiku then review left out the brief.",
+         "<b>What it shows:</b> the brief costs about $0.50 whatever the feature, and the review $0.16 to $0.36. When Opus alone needs only $0.64, there's nothing left to save.",
+         "<b>Tests:</b> hidden tests, buildbot's whole unit suite, and checks on docs, API spec and release note. Every run passed everything, so the difference is cost.",
+         "<b>Bigger feature:</b> the Opus alone runs are v5's, from 5 and 6 days earlier, on the same Claude Code version.",
+         "<b>Work time:</b> minutes from the transcripts, mean of 4 runs, leaving out stretches where a finished session sat idle."],
+        [],
+        "Costs are API list prices, a proxy for subscription usage · Percentages compare with Opus alone, no skill · 4 runs per setup", EXPL), 3560),
 }
 
 

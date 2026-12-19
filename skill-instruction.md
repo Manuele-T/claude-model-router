@@ -20,7 +20,7 @@ Start your prompt with `Use the model-router skill.` and describe the task. Opus
 
 - **Mode 1, Opus alone:** small jobs. It just does it.
 - **Mode 2, Opus with Haiku helpers:** big reading or review jobs. It just does it.
-- **Mode 3, Haiku does the work, then Opus reviews it:** most coding tasks. This is the cheap one, and the only one where you may have to do something.
+- **Mode 3, Haiku does the work, then Opus reviews it:** most coding tasks, and the only one where you may have to do something. Opus writes Haiku a brief first, which costs about $0.50, so it saves on bigger jobs. If Opus would finish in a couple of minutes, skip the skill ([what I measured](docs/v6-results.md#what-mode-3-really-costs)).
 
 ## Two ways to run it: Manual or API key
 

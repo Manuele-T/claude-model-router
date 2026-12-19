@@ -1,6 +1,6 @@
 # v5.0 results and discussion (Parts 1 to 4)
 
-[Back to the README](../README.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md) · [v4.0 results](v4-results.md)
+[Back to the README](../README.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md) · [v4.0 results](v4-results.md) · [v6.0 results](v6-results.md)
 
 > **Costs corrected on 13 December 2026.** The checker had two price errors: Sonnet's cache reads (too high) and the main session's 1-hour cache writes (too low). Every cost in Parts 1 and 2 is recalculated from the transcripts. Figures as first published, and what changed: [cost corrections](cost-corrections.md). Parts 3 and 4 ran after the fix.
 
@@ -144,7 +144,7 @@ Docs checks are the friendly case for splitting, because the pages barely touch 
 
 4 rounds, 16 runs, order rotated, 2 rounds a day on 13 and 14 December, Claude Code 2.1.331. All 16 runs counted. Scored by 17 hidden tests, buildbot's whole unit suite and 4 care checks (the API spec, the docs, a release note), all automatic, so there's no judge in this part.
 
-> **Note (2026-12-19): the costs of Haiku then Opus review leave out the skill's handoff.** Here Haiku got the raw task. In the skill, Opus first reads the code and writes a brief for Haiku, and that costs extra. v6 measured it on one feature (v5's task 83): $1.29 a run, $0.53 of it for the handoff, against $0.93 without it and $1.95 for Opus alone. So the saving there was about a third, not half. It hasn't been measured on the other tasks. Details: [`data/tasks-v27.md`](../data/tasks-v27.md#part-2-results-added-2026-12-19-after-all-runs).
+> **Note (2026-12-19): the costs of Haiku then Opus review leave out the skill's handoff.** Here Haiku got the raw task. In the skill, Opus first reads the code and writes a brief for Haiku, and that costs extra. v6 measured it on one feature (v5's task 83): $1.29 a run, $0.53 of it for the handoff, against $0.93 without it and $1.95 for Opus alone. So the saving there was about a third, not half. It hasn't been measured on the other tasks of v3 and v4. Details: [v6 results](v6-results.md#what-mode-3-really-costs).
 
 | Mean per run (4 runs) | Hidden tests | Suite | Care | Cost | Cheapest-dearest | Work time | Clock time |
 | --- | --- | --- | --- | --- | --- | --- | --- |
