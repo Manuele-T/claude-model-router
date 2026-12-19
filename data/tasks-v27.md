@@ -241,4 +241,46 @@ bab76767c2541d3178462dd91319219573b479121568c3566fb121e81f957bb4  vscode-extensi
 93f7354170def56d6e8646d176f3c04037ac893fa0f45b16892aad322057599f  writing-voice.md
 ```
 
-The last four are my global rules, not private files. Still to be added, before the first run of Part 2: its runner and the stop hook. The main test uses the same runner as the pilot.
+The last four are my global rules, not private files. Part 2's files are in the next section.
+
+# Part 2's runner, checked before any run (added 2026-12-19)
+
+No prompt, rule or number of runs changed.
+
+**Stopping early works with a hook** (`scripts/stop_hook.py`), so the outside stop isn't needed. It blocks the call that would start a helper, the background wait for Haiku, or (arm N) the skill, and ends the session. It says nothing to the model before that.
+
+**Three unscored trial runs on Opus, on other prompts, $1.07:**
+
+| Trial | What happened | Stopped at |
+| --- | --- | --- |
+| Task 56 (a REST endpoint), arm B | Mode 3, handoff saved | The wait for Haiku, $0.44 |
+| Task 42 (3,671 doc lines), arm B | Mode 2, 10 helpers, which is what the skill's formula gives | The first helper, $0.45 |
+| Task 42, arm N | The skill loaded without being asked | The skill, $0.18 |
+
+They only test the stopping. They aren't results. The hook and the whole mode 3 loop were first tried with Haiku in every role, on small tasks in a copy of rich ($0.04).
+
+**Checked without paying, with a stand-in for the `claude` command:** a mode 3 session that ends before Haiku does, a Haiku run that doesn't save its answer, and a handoff that never comes. Task 83's reference fix went through arm M3's scoring: suite, 17 of 17 hidden tests and 4 of 4 care checks pass.
+
+**Details the design left open, fixed now:**
+
+- **"Pass everything" for real mode 3** means the hidden tests, the suite and the care checks. All 8 runs it's compared with passed all three.
+- **If Haiku doesn't save its answer,** the runner saves it from Haiku's final message, as the skill's own API run does. That's reported.
+- **Handoff and review costs** are split at the moment Haiku's answer file appears.
+- **"It asks first" on prompt 100** is decided by reading the run. So is any run with no mode, or where the log, the text and what it did disagree.
+- **Loading** means this skill. If another installed skill loads, the run goes on.
+- **The skill's shortcut script** (`next.sh`) is overwritten by every handoff. The runner puts the old one back.
+
+One more weakness: skills from my Claude account are installed too, and they update by themselves. One could change between arm N's runs.
+
+```
+c69d23874f04119411d6bd4aa07fb341591d106c08d40962402a63cd57a25e1b  run_bench.sh
+85fd727f5c500a366b70f5b283954b439c9229d14124e0741b7c524a13eb0edc  stop_hook.py
+3e4f21e1b232336b6f89588cc5a5bc443c98eebd0dbe79e261850ae95fa40ae0  v27b_one_run.sh
+fa00fe25e536cd931da8f5e4b14490daa3d6e54fa407c867f2dd70b029f7fb42  v27b_rounds.sh
+8e1681bf984c78bbc437f9b647c23c7e80cdb129e0dedfe202c872ac83d10f6c  v27b_report.py
+92dee72c04dfc8c8f3e00e0310311939a59b6bdf127e93a2edb777296838d128  tasks-v25.md
+b6c6c70190db7121ea90a74aba369d42760da8a3cfa843953f9ec301b4d157be  test_hidden_t83.py
+38107cd3addbb3de3acddbf256c679d3a3f9e3b048d5cd05e692b7a15b318c38  test_care_t83.py
+```
+
+`run_bench.sh` and `stop_hook.py` are in `scripts/`, the rest are private.

@@ -17,6 +17,9 @@
 #   scripts/run_bench.sh 56 RL   # run RL: H, 2 Haiku review rounds, then R's Opus review
 #   scripts/run_bench.sh 43 C8 r1 # run C<N>: C with the pages split into N fixed groups, one Haiku subagent each (data/tasks-v15.md)
 #   scripts/run_bench.sh 43 O8 r1 # run O<N>: the same split with Opus subagents (data/tasks-v15.md)
+#   STOP_HOOK=pick scripts/run_bench.sh 91 B p1  # B, ended once the mode is chosen (data/tasks-v27.md, Part 2)
+#   STOP_HOOK=load scripts/run_bench.sh 91 N q1  # run N: plain prompt, skill and subagents allowed: does the skill load?
+#   scripts/run_bench.sh 83 M3 m1 # run M3: the skill's real mode 3, handoff, Haiku and review
 #   scripts/run_bench.sh 07 B v2 # optional tag: a repeat run in its own clone, ~/bench/t07-Bv2
 #   TASKS=data/tasks-v2.md scripts/run_bench.sh 11 A r1   # another task table
 #
@@ -49,6 +52,7 @@ review=
 hloop=0
 plan=
 brief_first=
+mode3=
 # make_split N TIER prints the v15 split wording for the N fixed page groups in data/splits-v15.txt
 # (task 43). SPLITS=<file> picks another task's groups, same format (v4 Part 5: data/splits-v22.txt, task 33).
 make_split() {
@@ -100,6 +104,11 @@ case "$run" in
 
 Task:
 $prompt"; plan=1 ;;
+  # N (v6 Part 2, data/tasks-v27.md): the plain prompt with everything allowed, to see if the skill loads by itself.
+  N) extra=(--max-budget-usd 2) ;;
+  # M3 (v6 Part 2): the skill's mode 3 as a user runs it. Opus saves the handoff and waits, this script starts
+  # Haiku on the saved prompt, and the waiting Opus session reviews.
+  M3) prompt="Use the model-router skill. haiku only. $prompt"; mode3=1 ;;
   # G is F plus one instruction that was in Claude Code's own system prompt on 2026-11-06 and gone by
   # 2026-11-12 with the same version number (data/tasks-v14.md, Part 1d).
   G) extra=(--disallowedTools Agent,Skill --append-system-prompt "Before you start, tell the user in a sentence or two what you plan to do. While you work, give the user a short update alongside your next tool call whenever you start a major new part of the work, change your plan, or launch something slow.") ;;
@@ -205,8 +214,19 @@ Task: $prompt" ;;
     prompt="Use the model-router skill. use $tier. $split
 
 Task: $prompt" ;;
-  *) echo "run must be A, B, C, D, E, F, G, H, HS, HB, BH, P, R, S, C<N>, O<N>, CH16, CO16, H16, HV16, CL16, CM16, MS16, MG16, MH16, MK16, KH16, KX16, OL3 or RL" >&2; exit 1 ;;
+  *) echo "run must be A, B, C, D, E, F, G, H, HS, HB, BH, N, M3, P, R, S, C<N>, O<N>, CH16, CO16, H16, HV16, CL16, CM16, MS16, MG16, MH16, MK16, KH16, KX16, OL3 or RL" >&2; exit 1 ;;
 esac
+
+# STOP_HOOK=pick|load adds a hook that ends the run once the choice is made (scripts/stop_hook.py).
+if [ -n "${STOP_HOOK:-}" ]; then
+  extra+=(--settings "$(python3 - "$repo/scripts/stop_hook.py" "$STOP_HOOK" "${out%.json}-stop.jsonl" <<'EOF'
+import json, shlex, sys
+cmd = "python3 " + " ".join(shlex.quote(a) for a in sys.argv[1:])
+print(json.dumps({"hooks": {"PreToolUse": [{"matcher": "Agent|Task|Bash|Skill",
+                                            "hooks": [{"type": "command", "command": cmd}]}]}}))
+EOF
+)")
+fi
 
 if [ -n "${PRINT_ONLY:-}" ]; then
   # Dry check: show what would run, then stop before cloning anything.
@@ -265,7 +285,47 @@ Another session read the code first and wrote this brief for you:
 
 $brief"
 fi
-claude -p "$prompt" --model "$model" --effort "$effort" --permission-mode auto --output-format json "${extra[@]}" > "$out"
+if [ -n "$mode3" ]; then
+  hroot="$HOME/.claude/model-router/handoff"; m="${out%.json}"
+  claude -p "$prompt" --model opus --effort medium --permission-mode auto --output-format json > "$out" &
+  lead=$!
+  # Wait for both saved prompts, then 10 seconds more for the rest of the handoff's output.
+  h=
+  while [ -z "$h" ]; do
+    alive=1; kill -0 "$lead" 2>/dev/null || alive=
+    for c in "$hroot/$(basename "$dest")"-*; do [ -s "$c/haiku-prompt.md" ] && [ -s "$c/review-prompt.md" ] && h="$c"; done
+    [ -n "$h" ] || [ -n "$alive" ] || { echo "HANDOFF FAILED: the session ended without one"; exit 6; }
+    [ -n "$h" ] || sleep 2
+  done
+  sleep 10
+  echo "handoff $h"; echo "$h" > "$m-handoff.txt"
+  # The answer file's first appearance separates the handoff from the review in the cost split.
+  ( for _ in $(seq 7200); do [ -s "$h/haiku-answer.md" ] && { date +%s.%N > "$m-answer-time.txt"; break; }; sleep 0.5; done ) &
+  watch=$!
+  echo "== t${task}-${run}${tag} haiku"
+  claude -p "$(cat "$h/haiku-prompt.md")" --model haiku --effort medium --permission-mode auto --output-format json \
+    --disallowedTools Agent,Skill --add-dir "$h" < /dev/null > "$m-haiku.json" || echo "haiku exit $?"
+  summary "$m-haiku.json"
+  if [ ! -s "$h/haiku-answer.md" ]; then
+    # Same step as the skill's own API run: save Haiku's final answer for the review.
+    echo "ANSWER FILE WRITTEN BY THE RUNNER"
+    python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("result") or "")' "$m-haiku.json" > "$h/haiku-answer.md"
+  fi
+  if kill -0 "$lead" 2>/dev/null; then
+    wait "$lead" || echo "lead exit $?"
+  else
+    # The lead ended before Haiku did, so nobody is waiting: continue it with the skill's own line.
+    echo "LEAD RESUMED BY THE RUNNER"
+    sid="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["session_id"])' "$out")"
+    claude -p "Follow $h/review-prompt.md" --resume "$sid" --model opus --effort medium --permission-mode auto \
+      --output-format json < /dev/null > "$m-resume.json"
+    summary "$m-resume.json"
+  fi
+  wait "$watch" || true
+  cp -r "$h" "$m-handoff"
+else
+  claude -p "$prompt" --model "$model" --effort "$effort" --permission-mode auto --output-format json "${extra[@]}" > "$out"
+fi
 summary "$out"
 
 if [ -n "$review" ]; then
