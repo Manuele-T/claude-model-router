@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Stand-in for `claude` in benchmark runs (data/tasks-v31.md). Put this folder first on PATH and run_bench.sh uses it.
+#   - The session's shell commands have no network, and WebSearch, WebFetch and MCP tools are off.
+#   - It can't see this repo, other projects, other benchmark clones, their transcripts or old handoffs.
+#   - Model names are pinned to full IDs, for the lead and for its subagents.
+# Everything is hidden with mounts that only this process sees: no real file is moved or changed.
+# Settings: BENCH_OPUS, BENCH_SONNET (full model IDs), BENCH_SKILL (folder of the skill version to load).
+#   BENCH_JUDGE=1 keeps this repo visible, because a judge reads its packet there.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/../.." && pwd)"
+real="$(PATH="$(tr ':' '\n' <<< "$PATH" | grep -vxF "$here" | paste -sd:)" command -v claude)"
+[ "${1:-}" = --version ] && exec "$real" --version
+: "${BENCH_OPUS:?set BENCH_OPUS to a full model ID}" "${BENCH_SONNET:?set BENCH_SONNET to a full model ID}"
+export ANTHROPIC_DEFAULT_OPUS_MODEL="$BENCH_OPUS" ANTHROPIC_DEFAULT_SONNET_MODEL="$BENCH_SONNET"
+export ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku-5-5
+export ENABLE_CLAUDEAI_MCP_SERVERS=false DISABLE_UPDATES=1
+
+box="$HOME/.cache/model-router-offline"; mkdir -p "$box"; cp "$here/shell.sh" "$box/shell.sh"; chmod +x "$box/shell.sh"
+export CLAUDE_CODE_SHELL_PREFIX="$box/shell.sh"
+m=(--dev-bind / /)
+rule="$HOME/.claude/rules/check-before-claiming.md"   # newer than almost every earlier run
+: > "$box/empty.md"
+[ -e "$rule" ] && m+=(--ro-bind "$box/empty.md" "$rule")
+cwd="$(pwd -P)"; slug="$(tr -c 'A-Za-z0-9\n' '-' <<< "$cwd")"
+if [ -z "${BENCH_JUDGE:-}" ]; then
+  : "${BENCH_SKILL:?set BENCH_SKILL to the skill folder to load}"
+  own="$HOME/.claude/projects/$slug"; scratch="/tmp/claude-$(id -u)"
+  mkdir -p "$own" "$scratch/$slug"
+  m+=(--tmpfs "$HOME/Documents" --ro-bind "$BENCH_SKILL" "$repo/skills/model-router")
+  m+=(--tmpfs "$HOME/bench" --bind "$cwd" "$cwd")
+  m+=(--tmpfs "$HOME/bench-src")
+  if [ -n "${VENV:-}" ]; then
+    # buildbot's tests borrow this one generated file from the checkout the venv was made from.
+    v="$HOME/bench-src/buildbot/master/buildbot/_version.py"
+    m+=(--ro-bind "$VENV" "$VENV" --ro-bind "$v" "$v")
+  fi
+  m+=(--tmpfs "$HOME/.claude/projects" --bind "$own" "$own")
+  m+=(--tmpfs "$scratch" --bind "$scratch/$slug" "$scratch/$slug")
+  # Old handoffs hold finished answers. Only a handoff that names this clone stays visible.
+  for h in "$HOME"/.claude/model-router/handoff/*/; do
+    [ -d "$h" ] || continue
+    grep -qE "$cwd([^A-Za-z0-9]|$)" "$h/review-prompt.md" 2>/dev/null || m+=(--tmpfs "${h%/}")
+  done
+fi
+if [ "${1:-}" = --box-test ]; then shift; exec bwrap "${m[@]}" --chdir "$cwd" -- "$@"; fi
+exec bwrap "${m[@]}" --chdir "$cwd" -- "$real" "$@" --strict-mcp-config \
+  --settings '{"permissions":{"deny":["WebSearch","WebFetch","mcp__*"]}}'
