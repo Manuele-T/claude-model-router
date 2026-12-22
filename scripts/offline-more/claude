@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# scripts/offline/claude for Opus 5.5 (data/tasks-v34.md). Put this folder first on PATH instead of scripts/offline.
+#   BENCH_MORE=1 adds the reading instruction in more.txt; BENCH_MORE=0 adds nothing.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PATH="$(tr ':' '\n' <<< "$PATH" | grep -vxF "$here" | paste -sd:)"; export PATH
+[ "${1:-}" = --version ] && exec "$here/../offline/claude" --version
+case "${BENCH_MORE:?set BENCH_MORE to 0 or 1}" in
+  1) exec "$here/../offline/claude" "$@" --autocompact auto --append-system-prompt "$(cat "$here/more.txt")" ;;
+  0) exec "$here/../offline/claude" "$@" --autocompact auto ;;
+esac
+echo "BENCH_MORE must be 0 or 1" >&2; exit 2

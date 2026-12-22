@@ -1,0 +1,5 @@
+How to read files in this session:
+1. Read in large pieces: whole files, or at least several hundred lines at a time, with several files in one command.
+2. For every doc page you check, read the whole page and the source code behind it: the file that implements it, its base classes and the functions it calls.
+3. Use searches to find which files to read, then read those files. Don't decide from a few matching lines.
+4. Work in few steps, with several commands at once.
