@@ -1,0 +1,5 @@
+How to read files in this session:
+1. Search first. Use a narrow search term to find the lines that matter, then print only those lines with a little around them: usually 10 to 60 lines, and no more than about 100 at a time.
+2. Read a file in full only if the task tells you to read that file and no helper or saved report has covered it.
+3. When helpers or saved reports have covered some pages, don't read those pages or their source files through again, and don't go looking for errors they missed. For each finding, open the doc line and the code line it names, then keep it, correct it or drop it. If those lines don't settle it, one or two more narrow searches are fine.
+4. Don't print lines you already have.

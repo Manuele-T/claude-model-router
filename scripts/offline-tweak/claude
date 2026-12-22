@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# scripts/offline/claude with one change for the Opus lead (data/tasks-v33.md). Put this folder first on PATH instead of scripts/offline.
+#   BENCH_TWEAK=lean adds the reading instruction in lean.txt; BENCH_TWEAK=low runs Opus at low effort. Haiku sessions are left alone.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PATH="$(tr ':' '\n' <<< "$PATH" | grep -vxF "$here" | paste -sd:)"; export PATH
+[ "${1:-}" = --version ] && exec "$here/../offline/claude" --version
+a=("$@")
+case " $* " in *" --model opus "*)
+  case "${BENCH_TWEAK:?set BENCH_TWEAK to lean or low}" in
+    lean) a+=(--append-system-prompt "$(cat "$here/lean.txt")") ;;
+    low) n=0; for i in "${!a[@]}"; do [ "${a[$i]}" = --effort ] && { a[$((i + 1))]=low; n=1; }; done; [ "$n" = 1 ] || { echo "no --effort to change" >&2; exit 2; } ;;
+    *) echo "BENCH_TWEAK must be lean or low" >&2; exit 2 ;;
+  esac ;;
+esac
+exec "$here/../offline/claude" "${a[@]}"
