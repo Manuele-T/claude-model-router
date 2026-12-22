@@ -102,4 +102,8 @@ efe743169d86afb6835c916f4c45f14a5d5d738ef747e0c1e10a48aa3e398921
 
 ## Changes after this was written
 
-None.
+**2026-12-22, during round 2:**
+
+- **`t33-C1z2` is set aside and run again as `z2b`.** Its Haiku helper needed more than 10 minutes. Claude Code stops helpers 10 minutes after the lead's last turn, so Opus never wrote the report. From here on that limit is one hour (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=3600000`). An answer that isn't a full report no longer counts as a finished docs check. The other finished runs all have full answers.
+- **Paused at the weekly usage limit** after 24 good runs of round 2. `t43-O16z2` and `z2b` were cut off and set aside. None of their helpers had finished, so there was nothing to resume, and that test starts fresh as `z2c`. More usage became available the same evening, so the two cut-off tests run again then.
+- **Compaction, missed when this was written:** my settings let Opus 5.5 reach 500k tokens before Claude Code compacts the conversation. 5.6 has the default limit, and 7 of round 1's 8 docs checks were compacted once. It stays that way for all rounds.
