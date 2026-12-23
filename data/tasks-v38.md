@@ -117,4 +117,19 @@ SHA-256 of the list of hashes the runner checks before every run (the stand-in, 
 
 ## Changes after this was written
 
-None.
+**1. A run set aside (2026-12-23, before any result).** `tq1` was stopped by hand after 3 minutes, with 4 of 16 helpers missing. It's never counted. `tq1b` replaces it, from the start.
+
+**2. Stage 2 runs QN and Q2 together (2026-12-23, decided after seeing stage 1, before any stage 2 run).** The rule above allows only QN, because Q2 didn't pass. Stage 1, one run per change on buildbot:
+
+| | Baseline (2 runs) | QE | Q2 | QN |
+| --- | --- | --- | --- | --- |
+| Real errors (without borderline) | 136 (107.5) | 186 (134) | 153 (115) | 133 (98) |
+| False | 4 | 12 | 3 | 5 |
+| Cost | $3.90 | $9.09 | $4.62 | $2.80 |
+| Opus, Haiku | $3.10, $0.80 | $5.07, $4.02 | $3.22, $1.40 | $2.24, $0.56 |
+| Verdict | | Fails: cost, false | Fails: needed 118.25 without borderline | Passes |
+
+- **Why:** QN's run is under both error lines of the goal (134.4 and 106.5), so QN alone will probably miss it. Q2's run is over both and misses only on cost.
+- **What it means for the result:** the mix was picked after seeing buildbot's results, so buildbot's 3 runs aren't an independent test of the choice. Beets is, because it played no part in it.
+- **Not changed:** the runs, tags, scoring and the lines for meeting the goal. If the mix misses a line, the goal isn't met.
+- **Not shown by this:** how QN alone does in repeats, or how much of the result comes from each of the two changes.
