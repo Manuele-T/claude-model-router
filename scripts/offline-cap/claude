@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# scripts/offline-pick/claude for data/tasks-v36.md, Part 1. Put this folder first on PATH instead of scripts/offline.
+#   - BENCH_CAP (USD) ends the run from scripts/stop_hook_cap.py, where the model can't see it.
+#   - A --max-budget-usd argument is dropped, because Claude Code shows that budget to the model.
+#   - Everything else (no network, hidden folders, pinned models) is scripts/offline-pick/claude.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PATH="$(tr ':' '\n' <<< "$PATH" | grep -vxF "$here" | paste -sd:)"; export PATH
+[ "${1:-}" = --version ] && exec "$here/../offline-pick/claude" --version
+: "${BENCH_CAP:?set BENCH_CAP to a cost limit in USD}"
+box="$HOME/.cache/model-router-offline"; mkdir -p "$box"; cp "$here/../stop_hook_cap.py" "$box/stop_hook_cap.py"
+args=(); given=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --max-budget-usd) shift 2 ;;
+    --settings) given="$2"; shift 2 ;;
+    *) args+=("$1"); shift ;;
+  esac
+done
+[ -n "$given" ] || { echo "offline-cap needs STOP_HOOK=pick or load" >&2; exit 2; }
+# run_bench.sh's hook command ends in "pick|load RECORD": keep both, run the hook with the limit instead, on every tool.
+settings="$(python3 -I -c 'import json, shlex, sys
+old = shlex.split(json.loads(sys.argv[1])["hooks"]["PreToolUse"][0]["hooks"][0]["command"])
+cmd = " ".join(shlex.quote(a) for a in ["python3", sys.argv[2], old[-2], sys.argv[3], old[-1]])
+print(json.dumps({"hooks": {"PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": cmd}]}]}}))' "$given" "$box/stop_hook_cap.py" "$BENCH_CAP")"
+exec "$here/../offline-pick/claude" "${args[@]}" --settings "$settings"
