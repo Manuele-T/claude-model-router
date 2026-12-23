@@ -1,0 +1,1 @@
+5. When you check a finding, print at most 10 lines for it: the doc line and the code line it names, with a little around them. For these checks, this replaces the 10 to 60 lines in rule 1. Put many findings in one command. Print more only if those lines leave a finding undecided.

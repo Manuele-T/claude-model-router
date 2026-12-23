@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""scripts/offline/claude for the tuning test (data/tasks-v38.md). Put this folder first on PATH instead of scripts/offline.
+
+Every Opus session gets the reading instruction in scripts/offline-tweak/lean.txt. BENCH_TUNE adds changes to it, comma separated:
+  q  nothing    qe  helpers at xhigh effort    q2  two helpers per page group    qn  narrow.txt, a tighter check
+PRINT_ARGS=1 prints the arguments instead of running anything. Other models' sessions are left alone."""
+import os
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+real = os.path.join(here, "..", "offline", "claude")
+os.environ["PATH"] = ":".join(p for p in os.environ["PATH"].split(":") if p != here)
+a = sys.argv[1:]
+if a[:1] == ["--version"]:
+    os.execv(real, [real, *a])
+
+
+def swap(text, old, new):
+    if text.count(old) != 1:
+        sys.exit(f"prompt text to change found {text.count(old)} times: {old}")
+    return text.replace(old, new)
+
+
+if "--model" in a and a[a.index("--model") + 1] == "opus":
+    tune = os.environ.get("BENCH_TUNE", "").split(",")
+    if not set(tune) <= {"q", "qe", "q2", "qn"}:
+        sys.exit("BENCH_TUNE must be q, qe, q2, qn or a comma separated mix")
+    i = a.index("-p") + 1
+    if "q2" in tune:
+        a[i] = swap(a[i], "use exactly 16 Haiku subagents, one for each group of pages below, and no other subagents.",
+                    "use exactly 32 Haiku subagents, two for each group of pages below, and no other subagents. "
+                    "Give both subagents of a group the same brief, and don't tell them about each other.")
+    if "qe" in tune:
+        a[i] = swap(a[i], "\n\nTask: ", '\nStart every subagent at xhigh effort: pass effort "xhigh" on every Agent call.\n\nTask: ')
+    text = open(os.path.join(here, "..", "offline-tweak", "lean.txt")).read().rstrip("\n")
+    if "qn" in tune:
+        text += "\n" + open(os.path.join(here, "narrow.txt")).read().rstrip("\n")
+    a += ["--append-system-prompt", text]
+if os.environ.get("PRINT_ARGS"):
+    print("\n---\n".join(a))
+    sys.exit()
+os.execv(real, [real, *a])
