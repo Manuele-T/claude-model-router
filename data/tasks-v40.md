@@ -173,3 +173,22 @@ edb9a253c0832ee3c3fe221e5d1f3ea69fcbe45abd8741d878ef53429a386e24
 - **Opus printed more than 10 lines per finding** in most cases (median 11 to 32 lines per printed range).
 - **Checks:** all costs match Claude Code's own within 1 cent, and no transcript mentions an answer key. The old answers, scored again, moved by 1%, 1% and 0%.
 - **Spent:** $20.15 for these 8 runs, $10.68 for the first three, $5.25 for scoring.
+
+### The first draft, scored afterwards (2026-12-24)
+
+The three runs that don't count (`sk1`) were scored the same way, to see if the rule for short reports caused the loss. One run per project, so this shows a direction, not a result.
+
+| First draft against Opus alone | buildbot | beets | mypy |
+| --- | --- | --- | --- |
+| Real errors | 170 (114%) | **126 (122%)** | 37 (99%) |
+| Clear errors | 127 (107%) | 52 (89%) | 30 (97%) |
+| Cost (Opus, Haiku) | **$4.46 (78%)** ($2.86, $1.59) | $4.46 (68%) ($2.33, $2.13) | **$1.76 (82%)** ($1.09, $0.67) |
+| Wrong claims | 5 of 196 (3%) | 9 of 136 (7%) | **5 of 42 (12%)** |
+| With the same lines | Misses on cost | Would pass | Misses on cost and wrong claims |
+
+- **The first draft finds more, most of all on beets:** 126 real errors against 73 and 76 with the second draft.
+- **Most of that gap is minor errors.** Clear ones went from 52 to 44 and 46, borderline ones from 74 to 29 and 30.
+- **The rule for short reports is still the likely cause, not a proven one.** Helpers did less work with it on all three projects, and on beets the gap is bigger than runs of one setup have differed there (88 to 120 in v39). But it's one run, and Opus wrote a different brief each time.
+- **The first draft also makes more wrong claims,** on all three projects. On mypy, most of them are about details the docs leave out.
+- **Neither draft passes everywhere.** The first is thorough and a bit too dear, the second cheap and misses too much on beets.
+- **Checks:** the old answers, scored again, moved by 1%, 1% and 0%. One sentence that hinted at how the work was split was taken out of the buildbot answer before judging. Scoring cost $5.78.
