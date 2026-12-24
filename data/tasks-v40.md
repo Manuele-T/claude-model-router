@@ -135,3 +135,41 @@ edb9a253c0832ee3c3fe221e5d1f3ea69fcbe45abd8741d878ef53429a386e24
 - **Not changed:** the page groups, two helpers per group, the starter, the checking rules, the scoring, and the lines for stopping and passing.
 - **The wrong part of the 300-line rule:** the limit of 25 groups gives beets about 333 lines per group, not 300. It stays, because more groups also means more helpers to pay for.
 - **The second hash was** `71ac87f0d26eda36cbafbb5eba8e4d286231fb6582501563bb38691f3e669a5a`.
+
+## Results (2026-12-24)
+
+**It fails: buildbot passes, beets finds too few errors, and mypy misses the cost line by a hair.** Two runs per project with the second draft, scored blind.
+
+| Skill against Opus alone | buildbot | beets | mypy | Needed |
+| --- | --- | --- | --- | --- |
+| Real errors | 160.0 (170, 150) against 149.3: 107% | 74.5 (73, 76) against 103.7: **72%** | 35.0 (35, 35) against 37.5 (39, 36): 93% | at least 80% |
+| Clear errors | 110.0 (117, 103) against 118.3: 93% | 45.0 (44, 46) against 58.3: **77%** | 29.5 (29, 30) against 31.0 (33, 29): 95% | at least 80% |
+| Cost | $3.35 (3.85, 2.84) against $5.71: 59% | $2.94 (2.86, 3.02) against $6.57: 45% | $1.63 (1.33, 1.94) against $2.16 (2.29, 2.02): **76%** | at most 75% |
+| Opus, Haiku | $2.22, $1.13 | $1.73, $1.21 | $1.18, $0.45 | |
+| Wrong claims | 1.5 per run (0.8%) | 2.0 (2.6%) | 0 | at most 10% |
+| **Result** | **Passes** | **Fails on errors** | **Fails on cost** | |
+
+- **Against the stricter 90% lines of `data/tasks-v39.md`:** buildbot and mypy reach them on errors, beets doesn't.
+- **The skill did what its file says in all six runs:** right groups, two helpers each, the starter waited for all of them, one empty request, every report saved with the Write tool.
+- **mypy, all four runs:** 20 of 20 planted errors.
+
+**Why beets fell short: its helpers found less.** Known errors that the helpers reported, matched by page and line, so approximate. "Clear" in brackets:
+
+| Helpers' reports | buildbot | beets |
+| --- | --- | --- |
+| Scripts helping (v39, 3 runs) | 224, 197, 177 (155, 147, 129) | 148, 136, 161 (60, 62, 63) |
+| First draft (`sk1`, 1 run) | 223 (155) | 153 (61) |
+| **Second draft (2 runs)** | 186, 185 (137, 129) | **110, 119** (50, 55) |
+
+- **Opus wasn't the main cause.** It kept about 65% of what the helpers had on beets, against 65-78% in v39.
+- **The helpers did less work with the second draft,** on all three projects: 16 requests per helper against 21 on buildbot, 12 against 20 on beets, 17 against 31 on mypy.
+- **The likely reason is the new rule for short reports.** It was meant to shorten what Opus reads. Without having to list what was right, helpers may also check less. That's not proven: the first draft has one run per project, and Opus writes the brief anew each time.
+- **The first draft probably found enough on beets.** Its answer isn't scored, but a rough count by page and line gives 139 known errors (58 clear). On the eight scored beets runs, the judge's number was 7-13% below that count for real errors and 0-6% below for clear ones. So about 121 to 129 real and 55 to 58 clear, for $4.46, under the $4.93 limit.
+
+**Why mypy missed on cost:** in one of the two runs, Opus built a workaround to run mypy itself on every example in the docs. The draft says not to go looking for errors the helpers missed. Those 12 requests cost about $0.80 of its $1.94. The other run cost $1.33. The project is also small, so Opus alone is cheap there.
+
+**What the shorter reports did for cost:** buildbot went from $4.46 to $3.35 and beets from $4.46 to $2.94. Part of that is the helpers' lost work, not only shorter reports.
+
+- **Opus printed more than 10 lines per finding** in most cases (median 11 to 32 lines per printed range).
+- **Checks:** all costs match Claude Code's own within 1 cent, and no transcript mentions an answer key. The old answers, scored again, moved by 1%, 1% and 0%.
+- **Spent:** $20.15 for these 8 runs, $10.68 for the first three, $5.25 for scoring.
