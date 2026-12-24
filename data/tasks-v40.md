@@ -91,9 +91,27 @@ Blind, by Opus 5.5, with the criteria and known-error lists used so far. Each pa
 SHA-256 of the list of hashes the runner checks before every run (draft skill, prompts, runner, scoring scripts, global rules):
 
 ```
-571903b78b15c9078c769973c2b2b758bbc62c6beb056d27beab8310355a4a6d
+71ac87f0d26eda36cbafbb5eba8e4d286231fb6582501563bb38691f3e669a5a
 ```
 
 ## Changes after this was written
 
-None.
+**1. Another way to make Opus wait (2026-12-24, decided after the small check and the first chat check, before any of the 8 runs).** The wait command worked in the headless check, but not in a normal chat. As soon as the first helpers reported, Claude Code moved the command to the background, and Opus was woken 12 times for nothing.
+
+- **New wording:** where helpers can't run in the foreground, Opus starts one more Haiku helper, the starter. It starts all the others and waits for them. Every helper saves its report to a file, and Opus reads the files when the starter is done.
+- **Checked on the same small job,** none of these count as results:
+
+| | How Opus waits | Empty requests | Cost (Opus, Haiku) |
+| --- | --- | --- | --- |
+| Small check, headless | Wait command | 0 | $1.81 ($1.37, $0.44) |
+| First chat check | Wait command | **12** | $2.04 ($1.64, $0.40) |
+| Second small check, headless | Starter | 1 | $1.60 ($1.10, $0.50) |
+| Second chat check | Starter | 1 | $1.45 ($1.10, $0.35) |
+
+- **Two sentences were made clearer:** check that the files are there before starting the starter (after the second small check), and the starter doesn't reply while any helper is still running (after the second chat check, where it did that by itself).
+- **The skill's 6 runs now use the starter too,** like a chat. Opus is told that helpers always run in the background. Opus alone runs as planned.
+- **"Follows" now means:** at most one starter, which starts all helpers in one message and reports the right number of them.
+- **Claude Code stays at 2.1.354** for runs and scoring, from its own folder, because the installed one updated itself to 2.1.358 during the first chat check.
+- **Not changed:** the page groups, two helpers per group, the checking rules, the number of runs, the scoring and the lines for passing.
+- **What this still can't show:** a job with 40 or 50 helpers in a normal chat. There, the starter's own helpers run in the background too, and it has to keep waiting. In the headless runs they run in the foreground.
+- **The first hash was** `571903b78b15c9078c769973c2b2b758bbc62c6beb056d27beab8310355a4a6d`.
