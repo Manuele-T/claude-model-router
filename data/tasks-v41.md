@@ -97,3 +97,19 @@ SHA-256 of the list of hashes the runner checks before every run (draft skill, p
 ```
 3b3125ef2670f9c8d3d1bd346aa666ac640a9e50ddba0f5b45b734a47ab12725
 ```
+
+## Results (2026-12-24): stopped after the first three runs, not scored
+
+The gate stopped the test: mypy cost more than Opus alone, and 2 of its 16 reports had the marker line wrong. The other three runs and the scoring weren't done, because a better plan came out of looking at why (`data/tasks-v42.md`).
+
+| One run each | mypy | buildbot | beets |
+| --- | --- | --- | --- |
+| Cost | $2.70 | $4.23 | $4.33 |
+| Opus, Haiku | $1.24, $1.46 | $2.20, $2.03 | $1.94, $2.39 |
+| Against Opus alone (75% allowed) | **125%** | 74% | 66% |
+| Helpers over 100k tokens | 15 of 16 | 16 of 40 | 18 of 50 |
+
+- **The idea half worked.** Opus read only the findings, and on the two big projects it cost less than in the first draft.
+- **Haiku got dearer.** The lists below the marker were much longer than asked: a median of 64-72 lines per report, with code lines. That's the likely cause, not proven with one run each.
+- **The lists aren't needed.** The helpers of `data/tasks-v39.md` wrote few or none, and still found as much as Opus alone.
+- **Spent:** $13.64, with the small check.

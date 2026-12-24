@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+"""scripts/offline/claude for data/tasks-v42.md. Put this folder first on PATH instead of scripts/offline.
+
+Starts every session the way the skill asks the user to: with CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1, so Claude waits for its helpers.
+Nothing is added to the prompt. PRINT_ARGS=1 prints the arguments instead of running anything."""
+import os
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+real = os.path.join(here, "..", "offline", "claude")
+os.environ["PATH"] = ":".join(p for p in os.environ["PATH"].split(":") if p != here)
+os.environ["CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"] = "1"
+a = sys.argv[1:]
+if os.environ.get("PRINT_ARGS"):
+    print("\n---\n".join(a), "\n--- waits for helpers:", os.environ["CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"])
+    sys.exit()
+os.execv(real, [real, *a])
