@@ -100,3 +100,36 @@ SHA-256 of the list of hashes the runner checks before every run (draft skill, p
 ```
 f9545d4963a868638c09d04cedce98f2960e4ad101691c56a3f98c501813d3c3
 ```
+
+## Results (2026-12-24)
+
+**It passes on beets and misses on buildbot, only on cost. So by the rule above, it fails.** It found more real errors than Opus alone on both, and was cheaper on both, but on buildbot it saved 16% and 25% was needed.
+
+| Mean of 3 runs | buildbot | needed | beets | needed |
+| --- | --- | --- | --- | --- |
+| Real errors | 169.0 (171, 163, 173) | 119.5 | 119.7 (118, 120, 121) | 82.9 |
+| Clear errors | 122.3 (124, 121, 122) | 94.7 | 55.7 (53, 58, 56) | 46.7 |
+| Wrong claims | 1.3 (1, 0, 3), 0.7% | at most 10% | 3.0 (4, 2, 3), 2.4% | at most 10% |
+| Cost | **$4.78** (4.91, 4.70, 4.74) | at most $4.28 | $4.60 (4.74, 4.61, 4.46) | at most $4.93 |
+| Opus, Haiku | $3.38, $1.41 | | $2.95, $1.65 | |
+
+Against Opus alone and the earlier setups:
+
+| | buildbot: real, clear, cost | beets: real, clear, cost |
+| --- | --- | --- |
+| Opus alone (3 runs) | 149.3, 118.3, $5.71 | 103.7, 58.3, $6.57 |
+| **This version** (3 runs) | **113%, 103%, 84%** | **115%, 95%, 70%** |
+| Test scripts, `data/tasks-v39.md` (3 runs) | 105%, 97%, 67% | 102%, 90%, 63% |
+| Skill, first draft (1 run) | 114%, 107%, 78% | 122%, 89%, 68% |
+
+It also passes the stricter 90% lines for errors on both.
+
+- **The skill did it by itself.** All six runs checked the setting, copied the fixed instructions, started the right number of helpers in one message, and made no empty requests. On mypy, Opus worked alone ($2.43).
+- **Why it was dearer than with the test scripts: Opus printed too much while checking.** It took in 348-426k characters on buildbot and 240-284k on beets, against 158-216k and 128-196k with the scripts. The skill says at most 10 lines per finding. On buildbot, 70-92% of the ranges it printed were longer, some up to about 180 lines.
+- **Why it ignored the limit** isn't tested. The scripts gave the same limit as a session-wide instruction, the skill as one line in a file. That may be the reason.
+- **Printing more probably didn't find more.** Opus kept about the same share of the known errors its helpers reported: 77% here and 78% with the scripts on buildbot, 73% and 71% on beets (rough, matched by page and line).
+- **Helpers reported more,** most clearly on beets: 163-167 known errors, against 137-162 with the scripts. The fixed instructions may be the reason. Page groups and the order of the runs also differ.
+- **Haiku cost more on buildbot:** 6 to 9 of 40 helpers went over 100k tokens, against 1 to 3 of 42 with hand-cut groups. That's $0.23-0.35 per run.
+- **A rough sum, not a test:** if Opus had read as little as with the scripts, buildbot would cost about $4.20, just under the limit.
+- **Checks:** all costs match Claude Code's own within 1 cent, and no transcript mentions an answer key. The old answers, scored again, moved by 1% and -1%. All 20 planted errors were found in all three buildbot runs.
+- **Spent:** $30.59 for the seven runs, $4.68 for scoring.
