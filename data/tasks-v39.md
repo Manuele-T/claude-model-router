@@ -118,3 +118,23 @@ bc7678dacf8b516e3dadf41b8f6db106d1bfcd675070c313f56d3c1389954859
 - **What was known when deciding:** cost and helper sizes, not the errors found. Neither answer had been scored or read.
 - **Changed:** only this rule, in the runner. The hash above is the new one. The first one was `b01ba8f5b569d1cb66182d8f0a43862ddad1cfaf1143d6b61fce20c8df24805f`.
 - **Not changed:** the setup, page groups, prompts, number of runs, scoring and the lines for meeting the goal. The two finished runs count.
+
+## Results (2026-12-24)
+
+**The goal is met on buildbot and missed on beets, by one clear error over three runs. So by the rule above, it isn't met.** Means of 3 runs:
+
+| | buildbot | needed | beets | needed |
+| --- | --- | --- | --- | --- |
+| Real errors | 156.3 (166, 151, 152) | 134.4 | 106.0 (120, 88, 110) | 93.3 |
+| Without borderline | 114.7 (121, 117, 106) | 106.5 | **52.3** (56, 52, 49) | 52.5 |
+| False | 2.3 (3, 0, 4) | at most 9 | 7.3 (6, 1, 15) | at most 9 |
+| Cost | $3.81 (4.19, 3.65, 3.60) | at most $4.28 | $4.12 (4.48, 3.74, 4.13) | at most $4.93 |
+| Opus, Haiku | $2.67, $1.14 | | $2.48, $1.64 | |
+| More real errors than Sonnet alone | yes (121.0) | | yes (66.0) | |
+
+- **Cost:** 33% and 37% lower than Opus alone ($5.71 and $6.57), and 25% and 27% lower than stage 2 of `data/tasks-v38.md`.
+- **Errors:** about the same as stage 2 (155.3 and 102.0, without borderline 115.3 and 52.3). Smaller groups didn't cost errors that can be seen with 3 runs. Against Opus alone, real errors are about equal (149.3 and 103.7), but without borderline they're 3% and 10% lower.
+- **Both fixes worked.** Opus made no empty requests in any run (9 to 29 before). Requests over 100k tokens cost $0.05 and $0.28 extra per run, down from $0.72 and $1.34.
+- **Part of why beets is short:** Opus left out clear errors that its helpers had reported, 3, 4 and 4 in the three runs (matched by page and line, then read by hand). It dropped some because it thought the docs were right, and one run says it left out "a few low-impact claims". One more kept error in total would have been enough. A gap this small can also be chance.
+- **Checks:** all six runs had the right helpers, all costs match Claude Code's own within 1 cent, and no transcript mentions an answer key. The old answers, scored again, moved by 1% and 0%.
+- **Spent:** $23.79 for the runs, $1.64 for the small check, $5.39 for scoring.

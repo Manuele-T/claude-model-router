@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""scripts/offline/claude for the small check of data/tasks-v40.md. Put this folder first on PATH instead of scripts/offline.
+
+In a normal chat Claude Code always runs helpers in the background, and in a headless run it doesn't have to. This makes a headless
+Opus session behave like a chat, by telling it to leave the setting out. PRINT_ARGS=1 prints the arguments instead of running anything."""
+import os
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+real = os.path.join(here, "..", "offline", "claude")
+os.environ["PATH"] = ":".join(p for p in os.environ["PATH"].split(":") if p != here)
+a = sys.argv[1:]
+if a[:1] != ["--version"]:
+    a += ["--append-system-prompt", "In this session subagents always run in the background. The Agent tool has no run_in_background setting here, so never pass it."]
+if os.environ.get("PRINT_ARGS"):
+    print("\n---\n".join(a))
+    sys.exit()
+os.execv(real, [real, *a])
