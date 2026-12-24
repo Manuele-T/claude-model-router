@@ -133,3 +133,23 @@ SHA-256 of the list of hashes the runner checks before every run (the stand-in, 
 - **What it means for the result:** the mix was picked after seeing buildbot's results, so buildbot's 3 runs aren't an independent test of the choice. Beets is, because it played no part in it.
 - **Not changed:** the runs, tags, scoring and the lines for meeting the goal. If the mix misses a line, the goal isn't met.
 - **Not shown by this:** how QN alone does in repeats, or how much of the result comes from each of the two changes.
+
+**3. A second run set aside (2026-12-24).** `t43-C16tm2` hit the 5-hour usage limit before its final answer ($4.36). `tm2b` replaces it, from the start.
+
+## Results of stage 2 (2026-12-24)
+
+**The goal isn't met on either codebase.** Means of 3 runs, two helpers per group plus the narrow check:
+
+| | buildbot | needed | beets | needed |
+| --- | --- | --- | --- | --- |
+| Real errors | 155.3 (173, 137, 156) | 134.4 | 102.0 (98, 114, 94) | 93.3 |
+| Without borderline | 115.3 (125, 104, 117) | 106.5 | **52.3** (48, 56, 53) | 52.5 |
+| False | 1.3 | at most 9 | 4.0 | at most 9 |
+| Cost | **$5.10** (6.67, 4.51, 4.11) | at most $4.28 | **$5.63** (5.14, 6.49, 5.26) | at most $4.93 |
+| Opus, Haiku | $3.25, $1.84 | | $3.01, $2.62 | |
+| More real errors than Sonnet alone | yes (121.0) | | yes (66.0) | |
+
+- **Errors are close to Opus alone** (149.3 and 103.7), but the cost is only 11% and 14% lower, not 25%.
+- **The narrow check's saving didn't last in the mix.** Opus printed less, but it got twice as many reports and was woken for nearly every helper that finished. Its cost stayed at $3.25, against $3.10 for the stage 1 baseline.
+- **Many helpers went over 100k tokens,** where Haiku costs five times as much: 6 to 25 of 32 per run on buildbot, 13 to 23 on beets. That surcharge is $0.72 and $1.34 per run on average.
+- The old answers, scored again, moved by 1% each. All six costs match Claude Code's own within 1 cent.
