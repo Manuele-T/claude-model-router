@@ -1,0 +1,103 @@
+# The 5.6 re-run: cutting the two avoidable costs
+
+Written 2026-12-24, before any run. Same models, Claude Code version (2.1.354), offline box, tasks and scoring as `data/tasks-v38.md`.
+
+**Goal, unchanged:** Opus 5.6 at a cost closer to 5.5's, that still gains from splitting the work across subagents.
+
+**Starting point:** stage 2 of `data/tasks-v38.md`. Two Haiku helpers per page group, and an Opus that reads less and checks each finding on at most 10 lines. It found about as much as Opus alone, with few false claims, but cost too much:
+
+| Means of 3 runs | buildbot | limit | beets | limit |
+| --- | --- | --- | --- | --- |
+| Cost of one run | $5.10 | $4.28 | $5.63 | $4.93 |
+| Extra paid because helpers went over 100k tokens | $0.72 | | $1.34 | |
+| Opus re-reading its conversation when woken by a helper | $0.46 | | $0.61 | |
+| Cost without those two (a sum, not a test) | $3.92 | | $3.68 | |
+
+**Question:** if both costs are removed, does it stay under the limit and still find as much?
+
+## The two changes
+
+**1. Smaller page groups where helpers ran over.** Haiku costs five times as much for a request over 100k tokens. It was mostly the same groups each time.
+
+- **Rule:** a group is cut in two if more than half of its earlier medium-effort helpers went over 100k (11 helpers per group on buildbot, 7 on beets).
+- **buildbot:** groups 4, 6, 9, 13 and 14, so 16 groups become 21, with **42 helpers**.
+- **beets:** groups 2, 4, 5, 6, 10, 12, 13, 14 and 15, so 16 become 25, with **50 helpers**.
+- **Where they're cut:** between two pages, where the bigger half is smallest. The other groups stay as they are. All groups are in `data/splits-v39.txt`.
+
+**2. Opus waits for all helpers.** Until now helpers ran in the background, and Opus was woken by nearly every one that finished (up to 29 times in a run). With Claude Code's setting `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`, Opus waits and gets the reports together.
+
+- **It worked before:** in an older run (`t81-C16v2`), 16 helpers ran this way. All 16 reports reached Opus in one request.
+- **Not known yet:** whether it works with 50 helpers on this version. That's checked first, see below.
+- **One sentence is added to the prompt,** "Start them all in one message", because helpers started in two messages would now run one batch after the other.
+
+`scripts/offline-group/claude` makes these changes. The rest is as in stage 2.
+
+**Why both at once:** each has its own measure in the transcripts (helpers over 100k, and Opus requests that do nothing but note a finished helper), so their effect on cost can be told apart. Their effect on the errors found can't.
+
+## Runs
+
+| Step | What | Goes on if |
+| --- | --- | --- |
+| **Small check** | Opus starts 50 Haiku helpers, each sending back a long list of numbers | Opus waits for all of them, does at most 2 empty requests, and at least 45 reports arrive whole |
+| **First runs** | 1 on buildbot, 1 on beets (tag `tw1`) | On both: at most 3 empty requests, at most a quarter of the helpers over 100k, and cheaper than stage 2's mean ($5.10 and $5.63) |
+| **The other runs** | 2 more on each (`tw2`, `tw3`), order mixed | |
+| **Scoring** | One blind packet per codebase | |
+
+If a step fails, everything stops and I look at why before anything else runs. The first runs count as part of the 3.
+
+**A run counts** only with the right number of helpers, all Haiku at medium effort, and none in the background. A run cut off by the usage limit is set aside and started again.
+
+## The goal is met if
+
+The same lines as `data/tasks-v38.md`, on the mean of 3 runs, on each codebase:
+
+| | buildbot | beets |
+| --- | --- | --- |
+| Real errors, at least (90% of Opus alone) | 134.4 | 93.3 |
+| Without borderline, at least (90%) | 106.5 | 52.5 |
+| False, at most | 9 | 9 |
+| Cost, at most (75% of Opus alone) | $4.28 | $4.93 |
+| More real errors than Sonnet alone | 121.0 | 66.0 |
+
+**What can go wrong:** the stage 2 runs with the most helpers over 100k also found the most errors (173 on buildbot, 114 on beets). So smaller groups may find less. On beets there's no room for that: stage 2 had 52.3 without borderline, and 52.5 are needed.
+
+**How I'll read it:**
+
+- **Goal met on both:** this is the setup to turn into skill wording, then test through the skill.
+- **Cheap enough, but too few errors:** the long contexts were buying errors, and I say so.
+- **Still too expensive:** the two costs weren't the whole story, and tuning this setup further isn't worth it.
+- **Met on one codebase only:** the goal isn't met.
+
+## Scoring
+
+Blind, by Opus 5.5, with the criteria and known-error lists used so far. Each packet has the 3 new answers and an old one (`C16q1`), which keeps its first score. If its real errors move by more than 10%, I say so next to the results.
+
+**Also reported:** cost split by model, what the over-100k requests cost, empty requests, how many known errors the helpers reported, how many Opus dropped, and time.
+
+## Cost and time
+
+| | Cost (a guess) |
+| --- | --- |
+| Small check | $1-2 |
+| 6 runs | $23-29 |
+| Scoring | about $6 |
+| **Total** | **$30-37** |
+
+Stage 2 took about 3 hours, with a wait for the 5-hour limit in it. This should be similar.
+
+## What this can't show
+
+- **Whether the page groups work elsewhere.** They were cut after seeing which helpers ran over on these two codebases. A skill would need a rule that works beforehand, for example a size limit per group.
+- **Which of the two changes affects the errors found.**
+- **Small differences.** Runs of the same setup differed by up to 26% in stage 2.
+- **Whether the waiting works in every place Claude Code runs.** It's tested in headless runs only.
+- **Other kinds of tasks,** such as summaries, audits or coding.
+- The runs it's compared with are from the days before, not mixed in with these.
+
+## Fixed files
+
+SHA-256 of the list of hashes the runner checks before every run:
+
+```
+b01ba8f5b569d1cb66182d8f0a43862ddad1cfaf1143d6b61fce20c8df24805f
+```

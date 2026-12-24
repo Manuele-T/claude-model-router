@@ -21,6 +21,7 @@ data/*
 !data/splits-v23.txt
 !data/splits-v24-beets.txt
 !data/splits-v24-mypy.txt
+!data/splits-v39.txt
 !data/tasks-v16.md
 !data/tasks-v17.md
 !data/tasks-v18.md
@@ -42,6 +43,7 @@ data/*
 !data/tasks-v35.md
 !data/tasks-v36.md
 !data/tasks-v38.md
+!data/tasks-v39.md
 !data/agents-v16.json
 !data/results.md
 

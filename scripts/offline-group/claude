@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""scripts/offline/claude for data/tasks-v39.md. Put this folder first on PATH instead of scripts/offline.
+
+Every Opus session gets the reading instruction (scripts/offline-tweak/lean.txt plus scripts/offline-tune/narrow.txt), two helpers
+per page group in the prompt, and CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1, so it waits for its helpers instead of being woken by each one.
+PRINT_ARGS=1 prints the arguments instead of running anything. Other models' sessions are left alone."""
+import os
+import re
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+real = os.path.join(here, "..", "offline", "claude")
+os.environ["PATH"] = ":".join(p for p in os.environ["PATH"].split(":") if p != here)
+a = sys.argv[1:]
+if a[:1] != ["--version"] and "--model" in a and a[a.index("--model") + 1] == "opus":
+    i = a.index("-p") + 1
+    old = r"use exactly (\d+) Haiku subagents, one for each group of pages below, and no other subagents\."
+    if not os.environ.get("PROBE"):
+        if len(re.findall(old, a[i])) != 1:
+            sys.exit("the sentence about the helpers isn't in the prompt exactly once")
+        a[i] = re.sub(old, lambda m: f"use exactly {2 * int(m[1])} Haiku subagents, two for each group of pages below, and no other subagents. "
+                      "Start them all in one message. Give both subagents of a group the same brief, and don't tell them about each other.", a[i])
+    text = [open(os.path.join(here, "..", *f)).read().rstrip("\n") for f in (("offline-tweak", "lean.txt"), ("offline-tune", "narrow.txt"))]
+    a += ["--append-system-prompt", "\n".join(text)]
+    os.environ["CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"] = "1"
+if os.environ.get("PRINT_ARGS"):
+    print("\n---\n".join(a), "\n--- waits for helpers:", os.environ.get("CLAUDE_CODE_DISABLE_BACKGROUND_TASKS"))
+    sys.exit()
+os.execv(real, [real, *a])
