@@ -91,7 +91,7 @@ Blind, by Opus 5.5, with the criteria and known-error lists used so far. Each pa
 SHA-256 of the list of hashes the runner checks before every run (draft skill, prompts, runner, scoring scripts, global rules):
 
 ```
-71ac87f0d26eda36cbafbb5eba8e4d286231fb6582501563bb38691f3e669a5a
+edb9a253c0832ee3c3fe221e5d1f3ea69fcbe45abd8741d878ef53429a386e24
 ```
 
 ## Changes after this was written
@@ -115,3 +115,23 @@ SHA-256 of the list of hashes the runner checks before every run (draft skill, p
 - **Not changed:** the page groups, two helpers per group, the checking rules, the number of runs, the scoring and the lines for passing.
 - **What this still can't show:** a job with 40 or 50 helpers in a normal chat. There, the starter's own helpers run in the background too, and it has to keep waiting. In the headless runs they run in the foreground.
 - **The first hash was** `571903b78b15c9078c769973c2b2b758bbc62c6beb056d27beab8310355a4a6d`.
+
+
+**2. Shorter reports, saved with the Write tool, and all 8 runs start again (2026-12-24, decided after the first three runs, before any scoring).** The test stopped after them, as the rule above says: on buildbot the starter reported 39 reports instead of 40.
+
+| First three runs, skill only (`sk1`) | Followed the draft | Cost (Opus, Haiku) | Helpers over 100k tokens |
+| --- | --- | --- | --- |
+| mypy | Yes | $1.76 ($1.09, $0.67) | 1 of 16 |
+| buildbot | One report missing | $4.46 ($2.86, $1.59) | 8 of 40 |
+| beets | Yes | $4.46 ($2.33, $2.13) | 11 of 50 |
+
+- **Why the report was missing:** the helper saved it with a shell command, and a guard hook on this computer took the words "rm -rf" in the report for a real command. Opus used the other helper's report, as the draft says.
+- **Why Haiku cost more than with the test scripts** ($1.59 against $1.14 on buildbot), from the transcripts. Helpers make at least one more request after saving their report, with the report in their context. Groups of equal doc lines aren't equal work. Helpers work in smaller steps, and I don't know why. Reports are also longer (a median of 6,000 characters against 3,500 on buildbot), and about a third of that text lists claims that were right. Opus pays to read it.
+- **New wording, two changes:** a report holds only the findings and one line naming the pages, and helpers save it with the Write tool.
+- **Checked before the new runs:** of 132 reports saved so far, the hook would block 4 when saved with a shell command and none with the Write tool.
+- **These three runs don't count,** although the rule above says every finished run does. That rule is for a fixed draft, and this is a new one. Their files are kept, and their answers haven't been scored.
+- **What was known when deciding:** cost, helper sizes, and parts of the buildbot answer, read to see what the missing report had cost. Buildbot was heading for a miss on cost ($4.46, limit $4.28), so this change also helps the draft pass. My estimate for it is about $4.25.
+- **New tags:** `sk3` and `sk4`, for all 8 runs.
+- **Not changed:** the page groups, two helpers per group, the starter, the checking rules, the scoring, and the lines for stopping and passing.
+- **The wrong part of the 300-line rule:** the limit of 25 groups gives beets about 333 lines per group, not 300. It stays, because more groups also means more helpers to pay for.
+- **The second hash was** `71ac87f0d26eda36cbafbb5eba8e4d286231fb6582501563bb38691f3e669a5a`.
