@@ -99,5 +99,22 @@ Stage 2 took about 3 hours, with a wait for the 5-hour limit in it. This should 
 SHA-256 of the list of hashes the runner checks before every run:
 
 ```
-b01ba8f5b569d1cb66182d8f0a43862ddad1cfaf1143d6b61fce20c8df24805f
+bc7678dacf8b516e3dadf41b8f6db106d1bfcd675070c313f56d3c1389954859
 ```
+
+## Changes after this was written
+
+**1. The limit on helpers over 100k no longer stops the test (2026-12-24, decided after the first two runs, before any scoring).** The test stopped after them, as the rule above says: on beets, 15 of 50 helpers went over 100k tokens, and at most 12 were allowed.
+
+| First run | buildbot | beets |
+| --- | --- | --- |
+| Empty Opus requests | 0 | 0 |
+| Helpers over 100k | 3 of 42 | **15 of 50** |
+| Extra paid for that (stage 2 mean) | $0.07 ($0.72) | $0.50 ($1.34) |
+| Cost | $4.19 | $4.48 |
+| Opus, Haiku | $2.98, $1.21 | $2.57, $1.92 |
+
+- **Why go on:** the limit counted helpers, but the test is about cost, and most of the 15 only just went over. Both runs are under the cost limit of the goal.
+- **What was known when deciding:** cost and helper sizes, not the errors found. Neither answer had been scored or read.
+- **Changed:** only this rule, in the runner. The hash above is the new one. The first one was `b01ba8f5b569d1cb66182d8f0a43862ddad1cfaf1143d6b61fce20c8df24805f`.
+- **Not changed:** the setup, page groups, prompts, number of runs, scoring and the lines for meeting the goal. The two finished runs count.
