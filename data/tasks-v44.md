@@ -137,3 +137,33 @@ SHA-256 of the list of hashes the runner checks before every run (the skill, pro
 **Not tested:** what happens after the user says `go on` without the setting, or picks one of the parts.
 
 **Next,** as decided above: it goes into `skills/model-router-5-6/` when Manuele says yes.
+
+## The `go on` chat (design, 2026-12-25, before the chat)
+
+**Why.** Without the waiting setting, the skill offers two ways: restart with it, or say `go on` and do the job here "for up to about $1 more at API prices". The first half works (2 of 2 above). What happens after `go on` has never been tried, and the $1 is a guess.
+
+**Why it has to be a normal chat.** Without the setting, helpers run in the background and each one that finishes can wake Opus. A headless run doesn't behave the same way there (`data/tasks-v40.md`). In an earlier chat with 14 helpers, Opus was woken 11 times before all reports were in.
+
+**The chat.** One, started by Manuele: the full beets job (task 33, 8,331 lines, 50 helpers), the same skill files as above, Claude Code 2.1.354. The setting is off. When the skill asks, he types `go on` and then nothing until the report is there. It's the same job as the big chat of `data/tasks-v43.md`, which had the setting, so the two can be compared. The skill's main file is a newer one, though, so the setting isn't the only difference.
+
+**It works if:**
+
+1. It asks first and starts no helper before `go on`.
+2. All 50 helpers start, and at least 45 send a full report. (Claude Code allows 64 at the same time by default, by its docs.)
+3. While it waits, Opus only writes short lines and does nothing else.
+4. The report comes after all helpers are done, in one piece, once.
+5. It checks the findings with `show-lines.py`.
+
+**What the cost means for the text:**
+
+| Cost of the chat | What it means |
+| --- | --- |
+| Up to $5.36 | The sentence is right: the big chat with the setting cost $4.36 |
+| $5.36 to $6.57 | `go on` works, but the sentence needs the measured number |
+| Over $6.57 | It costs more than Opus alone, so the skill should offer Opus alone in its place |
+
+Known errors get a rough count by page and line, as for the big chat (144 there, 117 to 138 in the headless runs). Clearly under 117 means a look at why.
+
+**If it doesn't work,** I look for the reason in the transcript and propose a change. The path that passed, with the setting, stays as it is.
+
+**What it can't show:** how much the cost varies (one chat), smaller or bigger jobs, other Claude Code versions, and a score, because it isn't judged. The older skill is installed on the laptop too, but this chat names the new one, so it says nothing about which of the two would load.
