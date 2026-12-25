@@ -145,3 +145,21 @@ Against Opus alone and the earlier setups:
 - Small docs checks (mypy) weren't run again. That part of the skill didn't change.
 
 **Next,** as decided above: one full-size docs check in a normal chat. Nothing goes into the live skill before that and before Manuele says yes.
+
+## The big check in a normal chat (2026-12-25)
+
+**It worked the same way in a normal chat.** Manuele started the full beets job himself, with the setting and the same draft skill, on Claude Code 2.1.354. One chat, not judged.
+
+| | The chat | The 3 headless runs |
+| --- | --- | --- |
+| Helper reports | 50 of 50 | 50 of 50 |
+| Empty requests | 0 | 0 |
+| Followed the skill | yes | yes |
+| Cost | $4.36 (Opus $2.61, Haiku $1.75) | $4.29 ($2.48, $1.80) |
+| Time | about 9 minutes | 7 to 8.5 minutes |
+| Known errors, rough count by page and line | 144 | 138, 125, 117 |
+
+- **The rough count is too high in itself:** the judge gave the three headless runs 124, 114 and 104. So the chat probably found at least as much, but that isn't a score.
+- **The lines set before the chat:** no empty reports, at most 3 empty requests, the skill followed, at most $4.93.
+- **Not in the cost:** Claude Code compacted the idle chat an hour later, and the transcript has no cost for that.
+- **What this still can't show:** other projects, other Claude Code versions, and a chat where the user hasn't set the setting.
