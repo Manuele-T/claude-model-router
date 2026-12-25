@@ -94,5 +94,14 @@ About an hour and a quarter, if no usage limit gets in the way.
 SHA-256 of the list of hashes the runner checks before every run (draft skill, prompts, runner, scoring scripts, global rules):
 
 ```
-3795b18f7fec9ba7b7a32c7b869e4aae987657c91ac585159cd2123e988d84d7
+957ad561d1599cc80aa1067f1e21634851981e421318272502b5e56027425d1f
 ```
+
+## Change on 2026-12-25, after the first run: the check only
+
+- **What happened:** the first run stopped the test. The check said that 92% of the text Opus took in while checking came from other prints. That was wrong. Opus had written a small wrapper that shortens long paths and then calls `show-lines.py`, and the check only looked for the script's name in each command.
+- **What changed:** a small script that Opus writes itself now counts as `show-lines.py`, if it calls it and prints nothing in another way. One that also uses `sed`, `cat` or similar still counts as other prints.
+- **What it gives:** on that run, 120k of 128k characters came through the script, so it follows the skill and counts. The 6 finished runs of `data/tasks-v42.md` that I tried give the same answer as before.
+- **What didn't change:** the draft skill, prompts, runner, tasks, lines for passing and scoring. The run cost $3.56 (Opus $2.36, Haiku $1.21), and it wasn't scored when I made this change.
+- **Set aside:** the try before it hit the usage limit, after $3.16.
+- **The first hash was** `3795b18f7fec9ba7b7a32c7b869e4aae987657c91ac585159cd2123e988d84d7`.
