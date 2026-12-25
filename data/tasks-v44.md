@@ -167,3 +167,22 @@ Known errors get a rough count by page and line, as for the big chat (144 there,
 **If it doesn't work,** I look for the reason in the transcript and propose a change. The path that passed, with the setting, stays as it is.
 
 **What it can't show:** how much the cost varies (one chat), smaller or bigger jobs, other Claude Code versions, and a score, because it isn't judged. The older skill is installed on the laptop too, but this chat names the new one, so it says nothing about which of the two would load.
+
+### Result (2026-12-25)
+
+**`go on` works, but it costs more than the text says.** All five rules hold. The extra was $1.39, not "up to about $1".
+
+| | This chat, no setting | The big chat, with the setting | Opus alone, mean of 3 headless runs |
+| --- | --- | --- | --- |
+| Cost | $5.75 (Opus $4.25, Haiku $1.50) | $4.36 (Opus $2.61, Haiku $1.75) | $6.57 |
+| Helper reports | 50 of 50 | 50 of 50 | |
+| Times Opus was woken before all were in | 44 | 0 | |
+| Known errors, rough count | 115 | 144 | not counted this way |
+| Time | about 8 minutes | about 9 minutes | |
+
+- **Why it costs more:** Opus was woken for almost every report, and each time it had to re-read the conversation. Those re-reads alone cost $1.25. It did nothing wrong: it wrote one short line each time ("12 of 50 back") and started checking when all were in.
+- **What's left of the saving:** about 12% against Opus alone, where the big chat with the setting saved about 34%.
+- **The rough count is just under the lowest headless run** (115 against 117). The helpers reported about as many known errors as in the other four beets runs (173 against 166-183), but Opus kept fewer: it dropped 59, against 39-51. 46 of the 59 are borderline. Whether being woken so often has to do with that, one chat can't say.
+- **Not in the cost:** Claude Code compacted the idle chat an hour later, as in the big chat.
+
+**What changes:** by the table above, the sentence in `docs-check.md` gets the measured number when the skill goes into the repo.
