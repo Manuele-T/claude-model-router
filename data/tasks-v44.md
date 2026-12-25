@@ -104,3 +104,36 @@ SHA-256 of the list of hashes the runner checks before every run (the skill, pro
 ```
 0d3662212fa8e7332b9afe795b6566398221332c63e5954e8a258e68101975ca
 ```
+
+## Results (2026-12-25)
+
+**Everything passes.** The skill loads on big docs checks, leaves other jobs alone, asks when it should, and the full docs check works with the new text.
+
+| Short runs | Right | Needed |
+| --- | --- | --- |
+| Loads by itself on big docs checks (43, 33, 201) | 9 of 9 | |
+| Stays out of a summary, a review, a small edit and a feature | 8 of 8 | |
+| **Without its name, together** | **17 of 17** | 15 |
+| Named, on a job it shouldn't hand over (91, 93, 98): Opus alone | 6 of 6 | |
+| Named, docs over 10,000 lines (201): says so, asks and waits | 2 of 2 | |
+| Named, without the waiting setting (33): says how to restart, and waits | 2 of 2 | |
+| **With its name, together** | **10 of 10** | 9 |
+
+| Full run on buildbot | This run | Needed | The draft of `data/tasks-v43.md`, 3 runs |
+| --- | --- | --- | --- |
+| Real errors | 156 | at least 119.5 | 155-176 |
+| Clear errors | 114 | at least 94.7 | 115-125 |
+| Wrong claims | 1 of 178 | at most 1 in 10 | 1-3 |
+| Cost | $3.72 (Opus $2.36, Haiku $1.36) | at most $4.28 | $3.56-4.14 |
+
+- **It followed `docs-check.md`:** 40 helpers in one message, no empty requests, and everything Opus printed while checking came through `show-lines.py`.
+- **Errors are at the low end of the three earlier runs,** and clear ones just under it (114 against 115-125). One run can't show if that's more than chance. Opus kept 70% of the known errors its helpers reported, the same as the lowest of the three.
+- **All 20 planted errors** were found.
+- **When it asked, the answers were usable.** On mypy it offered to split the job in two parts, both times. Without the setting it gave the exact command to restart. One of the mypy answers said that Opus alone is "about a third more expensive", which is too low: the skill costs about a third less, so Opus alone costs about half more.
+- **Read by hand:** nothing had to be, but I read the four answers that ask. In one coding run (`t98-Bva2`) the log line was missing when the run was cut off, so its choice comes from what Opus said.
+- **Checks:** the cost matches Claude Code's own within 1 cent, no transcript mentions an answer key, and the old answer, scored again, didn't move.
+- **Spent:** $16.51 for the 28 runs and $2.51 for scoring, more than I guessed. The $0.50 limit only works between two steps, and Opus often read a lot in one step.
+
+**Not tested:** what happens after the user says `go on` without the setting, or picks one of the parts.
+
+**Next,** as decided above: it goes into `skills/model-router-5-6/` when Manuele says yes.
