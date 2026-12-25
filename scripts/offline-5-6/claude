@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Stand-in for `claude` in data/tasks-v44.md: the 5.6 skill, installed under its own name. Put this folder first on PATH.
+#   - Inside the box, ~/.claude/skills holds model-router-5-6 (the folder BENCH_SKILL points to) and not the older model-router.
+#   - A prompt that starts with "Use the model-router skill." (arm B of run_bench.sh) names the new skill instead.
+#   - BENCH_WAIT=1 starts the session with CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1, the way the skill asks for it.
+#   - BENCH_NEXT is the stand-in that does the rest: offline-cap (ends once the choice is made) or offline.
+# No real file is moved or changed. PRINT_ARGS=1 prints the arguments instead of running anything.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/../.." && pwd)"
+PATH="$(tr ':' '\n' <<< "$PATH" | grep -vxF "$here" | paste -sd:)"; export PATH
+case "${BENCH_NEXT:?set BENCH_NEXT to offline-cap or offline}" in offline-cap|offline) ;; *) echo "BENCH_NEXT is offline-cap or offline" >&2; exit 2 ;; esac
+next="$here/../$BENCH_NEXT/claude"
+[ "${1:-}" = --version ] && exec "$next" --version
+unset CLAUDE_CODE_DISABLE_BACKGROUND_TASKS
+[ -n "${BENCH_WAIT:-}" ] && export CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1
+args=(); for a in "$@"; do args+=("${a/#Use the model-router skill./Use the model-router-5-6 skill.}"); done
+if [ -n "${PRINT_ARGS:-}" ]; then printf '%s\n---\n' "${args[@]}"; echo "next: $BENCH_NEXT, waits: ${CLAUDE_CODE_DISABLE_BACKGROUND_TASKS:-off}"; exit 0; fi
+skills="$HOME/.claude/skills"; box="$HOME/.cache/model-router-offline/skills-5-6"; mkdir -p "$box/synced"
+ln -sfn "$repo/skills/model-router" "$box/model-router-5-6"   # the next stand-in puts BENCH_SKILL there
+m=(--dev-bind / / --bind "$box" "$skills")
+[ -d "$skills/synced" ] && m+=(--ro-bind "$skills/synced" "$skills/synced")
+exec bwrap "${m[@]}" -- "$next" "${args[@]}"
