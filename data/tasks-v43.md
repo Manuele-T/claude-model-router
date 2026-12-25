@@ -105,3 +105,43 @@ SHA-256 of the list of hashes the runner checks before every run (draft skill, p
 - **What didn't change:** the draft skill, prompts, runner, tasks, lines for passing and scoring. The run cost $3.56 (Opus $2.36, Haiku $1.21), and it wasn't scored when I made this change.
 - **Set aside:** the try before it hit the usage limit, after $3.16.
 - **The first hash was** `3795b18f7fec9ba7b7a32c7b869e4aae987657c91ac585159cd2123e988d84d7`.
+
+## Results (2026-12-25)
+
+**It passes on both projects.** The skill, by itself, found about as much as Opus alone for about a third less.
+
+| Mean of 3 runs | buildbot | needed | beets | needed |
+| --- | --- | --- | --- | --- |
+| Real errors | 166.3 (155, 168, 176) | 119.5 | 114.0 (124, 114, 104) | 82.9 |
+| Clear errors | 120.7 (115, 122, 125) | 94.7 | 52.0 (53, 54, 49) | 46.7 |
+| Wrong claims | 1.7 (1, 3, 1), 0.9% | at most 10% | 5.0 (8, 4, 3), 4.2% | at most 10% |
+| Cost | $3.91 (3.56, 4.14, 4.02) | at most $4.28 | $4.29 (4.54, 4.16, 4.15) | at most $4.93 |
+| Opus, Haiku | $2.45, $1.46 | | $2.48, $1.80 | |
+
+Against Opus alone and the earlier setups:
+
+| | buildbot: real, clear, cost | beets: real, clear, cost |
+| --- | --- | --- |
+| Opus alone (3 runs) | 149.3, 118.3, $5.71 | 103.7, 58.3, $6.57 |
+| **This version** (3 runs) | **111%, 102%, 68%** | **110%, 89%, 65%** |
+| `data/tasks-v42.md` (3 runs) | 113%, 103%, 84% | 115%, 95%, 70% |
+| Test scripts, `data/tasks-v39.md` (3 runs) | 105%, 97%, 67% | 102%, 90%, 63% |
+
+**The stricter 90% lines:** it passes them on buildbot. On beets it misses the one for clear errors, just (89%).
+
+- **Why it's cheaper than the last version: Opus read far less while checking.** 128-136k characters on buildbot instead of 348-426k, and 118-143k on beets instead of 240-284k. Opus's own cost went from $3.38 to $2.45 and from $2.95 to $2.48. Haiku's didn't go down ($1.41 to $1.46, $1.65 to $1.80).
+- **Did the script do its job, by the rule above? On buildbot yes, on beets only partly.** Opus kept 74% of the known errors its helpers reported on buildbot, the same as last time. On beets it kept 65%, against 71%. (All counted again in the same way, matched by page and line, so they differ a bit from the 77% and 73% above.)
+- **What happened to the errors dropped on beets:** 185 in three runs, 154 of them borderline. For about half of the 185 (92), Opus never printed the doc line, so it left them out without checking. The others it looked at and still left out. I don't know why it did either, or whether it did the same in the last version.
+- **It followed the skill in all six runs:** right number of helpers in one message, no empty requests, and at most 9% of the checking text came from other prints.
+- **Runs differ more than last time:** 155-176 and 104-124 real errors, against 163-173 and 118-121.
+- **All 20 planted errors** were found in all three buildbot runs.
+- **Checks:** all costs match Claude Code's own within 1 cent, and no transcript mentions an answer key. The old answers, scored again, moved by 1% and 2%.
+- **Spent:** $27.74 for the runs, with the one the usage limit cut off ($3.16), and $5.64 for scoring.
+
+**How strong this is:**
+
+- It isn't a narrow pass on cost: 68% and 65%, with 75% allowed. But it's the fifth version on the same two projects, so it may fit them better than others.
+- The known list for beets has grown by 11 borderline errors since Opus alone was scored. That can help the real errors by that much at most, and the pass doesn't depend on it.
+- Small docs checks (mypy) weren't run again. That part of the skill didn't change.
+
+**Next,** as decided above: one full-size docs check in a normal chat. Nothing goes into the live skill before that and before Manuele says yes.
