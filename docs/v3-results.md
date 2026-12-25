@@ -1,6 +1,6 @@
 # v3.0 results and discussion
 
-[Back to the README](../README.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md)
+[Back to the README](../README.md) · [Opus 5.5 overview](opus-5.5.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md)
 
 v3 has three parts, all done and written up below. Part 1 (with follow-ups 1b, 1c and 1d) is about coding; Parts 2 and 3 are about one big review.
 

@@ -1,6 +1,6 @@
 # Cost corrections (13 December 2026)
 
-[Back to the README](../README.md) · [v1.0](v1-results.md) · [v2.0](v2-results.md) · [v3.0](v3-results.md) · [v4.0](v4-results.md) · [v5.0](v5-results.md) · [v6.0](v6-results.md)
+[Back to the README](../README.md) · [Opus 5.5 overview](opus-5.5.md) · [v1.0](v1-results.md) · [v2.0](v2-results.md) · [v3.0](v3-results.md) · [v4.0](v4-results.md) · [v5.0](v5-results.md) · [v6.0](v6-results.md)
 
 Every cost I published before 13 December 2026 was off, because my checker had two price errors. A Reddit reader spotted the first one. I found the second while fixing it. This page has the figures as I first published them next to the corrected ones, and what that changes.
 

@@ -2,93 +2,126 @@
 
 Does delegating work to cheaper models actually save money? I started this project to find out which tasks can go to cheaper models without losing quality, instead of relying on Opus by default. I also wanted to see how and when Opus spawns and coordinates subagents.
 
-**Short answer: it depends on the job.**
+> **This is ongoing.** The README now covers **Opus 5.6** only, and it will change as I test more.
+>
+> Everything from Opus 5.5 is still here for anyone who wants it: the old skill, the results, the charts and what I made of them. It's all in **[Opus 5.5: the old skill, results and charts](docs/opus-5.5.md)**.
 
-- **Big reviews: yes, a lot.** Opus with 16 Haiku helpers found more than twice the errors Opus alone found, for 42% of the cost.
-- **Coding: if the job is big enough.** With every step counted, my skill's coding mode cost 34% less than Opus alone on a bigger feature, 22% less on one small feature and 24% more on another.
-- **Small reading jobs: not really.** Haiku helpers saved 4-5% on my smallest codebase, and their docs check was the weakest.
-- **Left alone, Opus never delegated** in my v1 and v2 runs, not even on an 85-page docs check. It had to be told to.
+This repo has two **skills** (one for Opus 5.6, one for 5.5), a **checker** that shows which model really ran and what it cost, and the results of my benchmark runs.
 
-This repo has the **skill** that picks a setup for you, a **checker** that shows which model really ran and what it cost, and the results of more than 900 benchmark runs.
+## Short answer for Opus 5.6, so far
 
-> Costs were corrected on 13 December 2026, after a Reddit reader spotted a wrong price in my checker. The main conclusions hold. [What changed](docs/cost-corrections.md).
+- **Big docs checks: yes.** With the new skill, Opus 5.6 and Haiku helpers found about as many errors as Opus 5.6 alone, for about a third less.
+- **Coding: not yet.** Added up over my test tasks, nothing I tried was cheaper than Opus 5.6 alone once every step is counted. I haven't tuned it for 5.6, so this is still open.
+- **What worked on 5.5 doesn't simply carry over.** The Haiku helpers that cut the cost by about half or more on 5.5 cost 10-20% more than Opus alone on 5.6.
 
-## Install the skill
+## Which skill to install
 
-You need Claude Code 2.1.305 or later, and `CLAUDE_CODE_SUBAGENT_MODEL` unset (or every helper runs on whatever model it names).
+| | [`model-router-5-6`](skills/model-router-5-6/SKILL.md) | [`model-router`](skills/model-router/SKILL.md) |
+| --- | --- | --- |
+| Made for | **Opus 5.6** | Opus 5.5 |
+| What it does | Big docs checks with Haiku helpers. Everything else stays with Opus alone | Picks between Opus alone, Haiku helpers, and Haiku followed by an Opus review |
+| How to install it | Below | [On the 5.5 page](docs/opus-5.5.md#install-the-55-skill) |
+
+**Install one, not both.** Both load by themselves on big docs checks, and I haven't tested them side by side.
+
+## Install the 5.6 skill
+
+You need Claude Code 2.1.349 or later, because older versions may not allow enough helpers at once. `CLAUDE_CODE_SUBAGENT_MODEL` has to be unset, or every helper runs on whatever model it names.
 
 ```bash
 git clone https://github.com/Manuele-T/claude-model-router.git
 mkdir -p ~/.claude/skills
-ln -s "$PWD/claude-model-router/skills/model-router" ~/.claude/skills/model-router
+ln -s "$PWD/claude-model-router/skills/model-router-5-6" ~/.claude/skills/model-router-5-6
 ```
 
-It's a link, so updates to your clone apply right away. Start a prompt with `Use the model-router skill.` and describe the task. Opus picks one of three setups and tells you why in one line:
+It's a link, so updates to your clone apply right away. If you linked the old skill before, remove that link first: `rm ~/.claude/skills/model-router`.
 
-1. **Small job:** Opus does it alone.
-2. **Big reading or review job:** Opus splits it into pieces of about 400 lines for up to 16 Haiku helpers, then checks what they found.
-3. **Most coding tasks:** Haiku writes the code, then Opus reviews it and runs the tests. You start Haiku with one command in a second terminal.
+**For a big docs check, start Claude Code in your project like this:**
 
-It also loads by itself on big report-style reading jobs. `no routing.` turns it off. On new prompts it picked the expected setup in 30 of 30 runs, and loaded only when it should in 18 of 18. Most were clear cases, though. On a small job, asking for it adds about $0.12.
+```bash
+CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1 claude
+```
 
-**Local Claude Code sessions only** (terminal or desktop app), not cloud sessions or claude.ai chats. If you have an API key, Opus can start Haiku for you, but everything then bills the key. Read [how to use the skill](skill-instruction.md) before you turn that on.
+Then pick Opus 5.6 and ask, for example: `Check docs/ against the code and report every claim that's wrong or out of date.` I tested it at medium effort.
 
-For bigger features, the skill can also [write a plan in chunks](skills/model-router/plan-guide.md). I've measured that once: it didn't help, and cost about the same as Opus alone.
+**That setting matters.** With it, Opus waits for all the helpers at once. Without it, Opus is woken by nearly every one that finishes and re-reads the conversation each time. The skill notices, and tells you how to restart. You can also say `go on`, but in my one test the saving fell from about a third to about 12%. Use the setting just for this job, because it also turns off background commands.
 
-## What I'd use today
+It works in local Claude Code sessions only, not in cloud sessions or claude.ai chats.
+
+## What the 5.6 skill does
+
+1. Opus counts the lines of documentation and splits the pages into groups of about 300 lines.
+2. Two Haiku helpers check each group against the code. They work separately, and often find different errors.
+3. Opus waits for all of them, then checks what they found. A small script prints only the lines it needs.
+4. You get one report. Your project files aren't changed.
+
+| The job | What happens |
+| --- | --- |
+| A docs check of about 5,000 to 10,000 lines | Haiku helpers |
+| A docs check over 10,000 lines | It tells you that's more than I've tested, and offers to split it or narrow it down |
+| A smaller docs check | Opus alone, unless you ask for helpers |
+| Coding, reviews, summaries, small edits | Opus alone |
+| Anything, if you say `no routing` | Opus alone |
+
+It loaded by itself in 9 of 9 runs on big docs checks, and stayed out in 8 of 8 runs on other jobs.
+
+## What I found on Opus 5.6
+
+**The job:** check 80-85 pages of docs against the code and report every wrong claim, on two open source projects, [buildbot](https://github.com/buildbot/buildbot) and [beets](https://github.com/beetbox/beets). Haiku is Haiku 5.5.
+
+| Mean per run | Real errors | Clear errors | Wrong claims | Cost |
+| --- | --- | --- | --- | --- |
+| **buildbot** | | | | |
+| Opus 5.6 alone (3 runs) | 149 | 118 | 1.7 | $5.71 |
+| **The 5.6 skill** (3 runs) | 166 | 121 | 1.7 | **$3.91** (Opus $2.45, Haiku $1.46) |
+| Sonnet 5.6 alone (5 runs) | 121 | 97 | 3.0 | $3.10 |
+| 16 Haiku helpers, the way that worked on 5.5 (3 runs) | 169 | 122 | 9.3 | $6.86 (Opus $6.00, Haiku $0.86) |
+| **beets** | | | | |
+| Opus 5.6 alone (3 runs) | 104 | 58 | 5.7 | $6.57 |
+| **The 5.6 skill** (3 runs) | 114 | 52 | 5.0 | **$4.29** (Opus $2.48, Haiku $1.80) |
+| Sonnet 5.6 alone (3 runs) | 66 | 42 | 2.0 | $3.77 |
+| 16 Haiku helpers, the way that worked on 5.5 (3 runs) | 114 | 57 | 9.0 | $7.24 (Opus $6.08, Haiku $1.16) |
+
+*Clear errors* leaves out the ones that are real but minor or arguable.
+
+**What changed from 5.5:**
+
+- **Opus 5.6 finds a lot more on its own.** On buildbot, 149 real errors against 30 for Opus 5.5, for $5.71 against $4.43. It reads about 2.6 times as much, and notices more of what it reads.
+- **That's also why the old way got expensive.** Even with 16 helpers, Opus 5.6 read most of the material again itself.
+- **The new skill fixes that part.** Opus checks what the helpers found, and leaves the rest of the reading to them.
+- **Handing code to Haiku stopped paying off.** On three features, with the brief and the review counted, it cost $3.93 in total (Opus $3.53, Haiku $0.40), against $3.05 for Opus 5.6 alone. On 5.5 the same three were 20% cheaper that way.
+
+## What I'd use today on Opus 5.6
 
 | What you're doing | What I'd use | Why |
 | --- | --- | --- |
-| A small, testable coding task you'll review yourself | **Haiku alone** | 1-10% of Opus alone's cost on five coding tasks, with working code in every run |
-| Coding where care matters | **Haiku, then one Opus review** | 52-61% cheaper than Opus alone when Haiku gets the raw task, 34% with the brief my skill writes first (one feature). The review caught most of what Haiku left out |
-| The same, when you want it more reliable | **Opus delegating to Haiku** | Caught a little more than one review did, for about 1.6x its cost on four tasks |
-| A small feature Opus would finish in about two minutes | **Opus alone** | Briefing Haiku and checking its work cost more than Opus just doing it, on one feature |
-| Hard logic, like fair queueing for locks | **Opus, and check the result** | Haiku failed 5 of 5 runs, Opus 2 of 4 |
-| A big review or audit | **Opus with many Haiku helpers, about 400 lines each** | On two checks of 80+ pages, 16 Haiku helpers found more than 1, 4 or 8 did. On one of them, 16 Opus helpers found about the same for 4x the cost |
-| A big review on a budget | **A Haiku session with Haiku helpers and Haiku verifiers** | About 90% of the finds for about a quarter of the cost, on one task. You start that session yourself |
-| Reviewing code, where every bug counts | **Keep Opus involved** | Haiku alone missed the same subtle bug in 20 of 30 reviews |
+| A big docs check | **The 5.6 skill** | About as many errors as Opus alone, for 65-68% of the cost |
+| A big docs check on a tighter budget | **Sonnet 5.6 alone** | 12-21% cheaper than the skill, but it found 27% and 42% fewer errors on the two projects |
+| A small docs check | **Opus alone** | Helpers saved less there: 24% on one set of docs, with an earlier version of the skill |
+| Coding | **Opus alone, for now** | The safe choice, not a proven best. I haven't tried Sonnet 5.6 alone on coding yet |
 
 **Strong hints, not proof:**
 
-- Most setups ran 2 to 5 times per task, and costs are API list prices, a stand-in for subscription usage.
-- Claude Opus wrote the hidden tests and checked the errors. A few tests had flaws, reported in the results.
-- Haiku then review isn't flawless: in a later re-run, 13 of 15 coding runs passed every hidden test.
-- Up to v5, Haiku got the raw task in the Haiku-then-review runs. The skill has Opus write a brief first, which costs about $0.50. I only counted it in v6.
+- I tuned the skill on the same two projects I tested it on, and it took five versions. Yours may give different numbers.
+- On beets it found 11% fewer clear errors than Opus alone.
+- The skill's numbers are means of three runs per project, scored blind by Opus 5.5. Those runs used the last draft. The published version works the same way on docs checks, but has only one scored run: 156 real errors on buildbot, for $3.72 (Opus $2.36, Haiku $1.36).
+- Costs are API list prices, a stand-in for subscription usage.
 
-**Takeaway: cheaper tokens don't necessarily mean cheaper tasks, and the most expensive model isn't always the one doing the useful work. Measure the whole workflow.**
+**Takeaway: a new model can undo your savings. Measure again when it changes.**
 
-## The experiments
+## How I got there
 
-| | What I tested | What I found |
+| Step | What I tried on 5.6 | What happened |
 | --- | --- | --- |
-| **[v1](docs/v1-results.md)** | Reading code, three codebases up to ~52k lines | Opus plus Haiku saved 4-5% on the smallest, 43% on the middle one and 75% on the biggest, where Opus alone still found the most on the largest docs check |
-| **[v2](docs/v2-results.md)** | ~100k lines, writing code, and no Opus at all | Haiku alone wrote working code for 95% less on five harder tasks, but took less care |
-| **[v3](docs/v3-results.md)** | Haiku with an Opus review, and 1 to 16 helpers | The review setup cost 61% less than Opus alone. 16 Haiku helpers found 4 times what 1 found, for 47% more money |
-| **[v4](docs/v4-results.md)** | Ideas from Reddit | An extra check step, a small Opus team and Haiku reviewing Haiku didn't beat the simple setups. Haiku with no Opus at all came close on a big review |
-| **[v5](docs/v5-results.md)** | Does it hold up elsewhere? | Splitting paid off on a second codebase too, but pieces under about 400 lines added nothing. A plan in chunks and a longer review prompt didn't earn a place |
-| **[v6](docs/v6-results.md)** | Where does Haiku break, and does the skill pick right? | One task Haiku always fails, and Opus half the time. The skill picks and loads as it should. Its coding mode saves less than I'd said, because I hadn't counted Opus's brief |
+| [1](data/tasks-v31.md) | The old tests again, on Opus 5.6 and Sonnet 5.6 | Opus alone got much better at docs checks, and Haiku helpers stopped saving money |
+| [2](data/tasks-v33.md) | Telling Opus to read less | About half the cost on six docs setups, but a quarter of the errors gone (one run each) |
+| [3](data/tasks-v38.md) | Two helpers per group of pages, and Opus checks only a few lines | Enough errors, still too expensive |
+| [4](data/tasks-v39.md) | Smaller groups, and Opus waits for all helpers | A third cheaper than Opus alone, run by my test scripts. It missed my target on beets by one clear error over three runs |
+| 5 ([a](data/tasks-v40.md), [b](data/tasks-v41.md), [c](data/tasks-v42.md)) | The same as a skill, four drafts | None passed on every project |
+| [6](data/tasks-v43.md) | A script that limits what Opus reads while checking | Passed on both projects |
+| [7](data/tasks-v44.md) | A separate skill for 5.6 | It loads when it should, and a full check still works |
 
-Numbers for each run are in [`data/results.md`](data/results.md).
-
-## Three charts
-
-**Big reviews: splitting the work is what helps, not the model** (v3)
-
-<p align="center">
-  <img src="charts/v3-splitting.png" alt="85-page docs check on buildbot, mean per run over 5 runs. 1 Haiku helper: 20 real errors, $1.37 (Opus $0.58 + Haiku $0.79), about 7 minutes. 4 Haiku helpers: 69, $2.32 (Opus $1.14 + Haiku $1.18), about 6 minutes. 8 Haiku helpers: 63, $1.86 (Opus $1.27 + Haiku $0.59), about 5 minutes. 16 Haiku helpers: 86, $2.01 (Opus $1.62 + Haiku $0.39), about 4 minutes. 16 Opus helpers: 89, $8.39 (lead $1.43 + helpers $6.96), about 4 minutes. Haiku, then Opus review: 50, $3.42 (Haiku $1.82 + Opus $1.59), about 12 minutes. For comparison, v2 runs re-scored on the same list: Opus alone 37 and 40 for $4.81, Opus plus Haiku 62 and 63 for $2.17 (Opus $1.31 + Haiku $0.85)" width="700">
-</p>
-
-**Coding: a cheaper model alone gets a long way** (v2; the "flagged a symptom" line [didn't hold up in later runs](docs/v3-results.md#parts-1b-and-1c-five-runs-for-the-other-setups-too))
-
-<p align="center">
-  <img src="charts/haiku-alone.png" alt="Five harder coding tasks: Opus alone $5.49, spontaneous Opus $5.65, skill-routed $5.41, forced Haiku $3.96, Haiku alone $0.28, Sonnet alone $1.32, all with working code. Docs check: Opus alone $4.81 finding 36 and 38 of 92 real errors, spontaneous Opus $4.64 finding 39 and 35, skill-routed $3.56 finding 55 and 70, forced Haiku $2.17 finding 58 and 63, Haiku alone $2.03 finding 42 and 41, Sonnet alone $2.53 finding 39 and 64. Wall time per run: about 21, 22, 24, 27, 13 and 11 minutes for the coding tasks, and about 7, 9, 4, 6, 12 and 6 minutes for the docs check, in the same order" width="700">
-</p>
-
-**Handing code to Haiku: it saves if the job is big enough** (v6, with every step counted)
-
-<p align="center">
-  <img src="charts/v6-mode3.png" alt="Three buildbot features, v6, mean per run over 4 runs, estimated API cost. Every run passed every test. Bigger feature: Opus alone $1.95, about 6 minutes; the skill's mode 3 $1.29 (Opus brief $0.53, Haiku $0.40, Opus review $0.36), 34% less, about 9 minutes. Small option: Opus alone $0.85, about 4 minutes; mode 3 $0.66 (brief $0.47, Haiku $0.03, review $0.16), 22% less, about 4 minutes. Small endpoint: Opus alone $0.64, about 2 minutes; mode 3 $0.80 (brief $0.52, Haiku $0.04, review $0.24), 24% more, about 5 minutes" width="700">
-</p>
+**Next:** where Sonnet 5.6 alone is good enough, coding included, and whether coding and small jobs can be tuned for 5.6 too.
 
 ## Check your own transcripts
 
@@ -99,7 +132,7 @@ python3 scripts/verify_models.py                       # every session
 python3 scripts/verify_models.py --project myrepo      # transcript paths containing this text
 ```
 
-It shows which model each subagent really ran on, flags mismatches, and totals tokens and estimated cost per model. `--since` filters by date and `--csv` saves one row per subagent. Part of the output for one of my runs, an Opus lead with 16 Haiku helpers:
+It shows which model each subagent really ran on, flags mismatches, and totals tokens and estimated cost per model. `--since` filters by date and `--csv` saves one row per subagent. Part of the output for one of my Opus 5.5 runs, with 16 Haiku helpers:
 
 ```
 Subagents found: 16   mismatches: 0   fallbacks: 0   could not pair with an Agent call: 0
@@ -111,6 +144,8 @@ opus            25          56      21,596    2,243,852     110,064      1.76
 
 Estimated cost as routed:       $2.18
 ```
+
+On long Opus 5.6 sessions the total can be too low. When Claude Code summarises a conversation to save space, the transcript doesn't show what that cost.
 
 If everything ran on Opus, check that `CLAUDE_CODE_SUBAGENT_MODEL` isn't set.
 
@@ -126,7 +161,7 @@ This applies to any skill, script or other file in this repo, in any version, pa
 
 ## Credits
 
-The routing skill's design (default to Haiku, escalate only with a reason, a routing log, user overrides) follows [Maleko91/claude-code-adaptive-subagents](https://github.com/Maleko91/claude-code-adaptive-subagents), which reports 3-15x token savings. The `SKILL.md` here was written separately. What this repo adds is the checker, which verifies which model actually ran, and the head-to-head comparison against forced Opus.
+The first skill's design (default to Haiku, escalate only with a reason, a routing log, user overrides) follows [Maleko91/claude-code-adaptive-subagents](https://github.com/Maleko91/claude-code-adaptive-subagents), which reports 3-15x token savings. Both skills here were written separately. What this repo adds is the checker, which verifies which model actually ran, and the head-to-head comparison against forced Opus.
 
 ## License
 

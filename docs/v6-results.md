@@ -1,6 +1,6 @@
 # v6.0 results and discussion
 
-[Back to the README](../README.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md) · [v4.0 results](v4-results.md) · [v5.0 results](v5-results.md)
+[Back to the README](../README.md) · [Opus 5.5 overview](opus-5.5.md) · [v1.0 results](v1-results.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md) · [v4.0 results](v4-results.md) · [v5.0 results](v5-results.md)
 
 v6 is the last round on Claude's models for now. It asked two things: **where does Haiku break on code, and does my skill pick the right setup by itself?** A third one came up on the way: what does the skill's coding mode really cost, with everything counted?
 

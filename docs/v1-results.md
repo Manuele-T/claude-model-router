@@ -1,6 +1,6 @@
 # v1.0 results and discussion
 
-[Back to the README](../README.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md)
+[Back to the README](../README.md) · [Opus 5.5 overview](opus-5.5.md) · [v2.0 results](v2-results.md) · [v3.0 results](v3-results.md)
 
 > **Costs corrected on 13 December 2026.** The checker had two price errors: Sonnet's cache reads (too high) and the main session's 1-hour cache writes (too low). Every cost on this page is recalculated from the transcripts. Figures as first published, and what changed: [cost corrections](cost-corrections.md).
 

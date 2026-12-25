@@ -1,5 +1,7 @@
 # How to use the model-router skill
 
+**This is the guide to the Opus 5.5 skill.** For Opus 5.6 there's a separate one, `model-router-5-6`: see the [README](README.md#install-the-56-skill). Install one, not both.
+
 ## Install (once)
 
 ```bash
