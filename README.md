@@ -69,20 +69,29 @@ It loaded by itself in 9 of 9 runs on big docs checks, and stayed out in 8 of 8 
 
 **The job:** check 80-85 pages of docs against the code and report every wrong claim, on two open source projects, [buildbot](https://github.com/buildbot/buildbot) and [beets](https://github.com/beetbox/beets). Haiku is Haiku 5.5.
 
+<p align="center">
+  <img src="charts/opus56-docs-check.png" alt="Docs checks on Opus 5.6, mean per run. buildbot: Opus alone 149 real errors (118 clear), $5.71. The 5.6 skill, Opus with 40 Haiku helpers: 166 (121 clear), $3.91 (Opus $2.45, Haiku $1.46). Sonnet alone: 121 (97 clear), $3.10. The 5.5 way, Opus with 16 Haiku helpers: 169 (122 clear), $6.86 (Opus $6.00, Haiku $0.86). beets: Opus alone 104 (58 clear), $6.57. The 5.6 skill, with 50 Haiku helpers: 114 (52 clear), $4.29 (Opus $2.48, Haiku $1.80). Sonnet alone: 66 (42 clear), $3.77. The 5.5 way: 114 (57 clear), $7.24 (Opus $6.08, Haiku $1.16)" width="700">
+</p>
+
+*Clear errors* leaves out the ones that are real but minor or arguable. *The 5.5 way* is the setup I recommend for big docs checks on Opus 5.5.
+
+<details>
+<summary>The same numbers as a table</summary>
+
 | Mean per run | Real errors | Clear errors | Wrong claims | Cost |
 | --- | --- | --- | --- | --- |
 | **buildbot** | | | | |
 | Opus 5.6 alone (3 runs) | 149 | 118 | 1.7 | $5.71 |
 | **The 5.6 skill** (3 runs) | 166 | 121 | 1.7 | **$3.91** (Opus $2.45, Haiku $1.46) |
 | Sonnet 5.6 alone (5 runs) | 121 | 97 | 3.0 | $3.10 |
-| 16 Haiku helpers, the way that worked on 5.5 (3 runs) | 169 | 122 | 9.3 | $6.86 (Opus $6.00, Haiku $0.86) |
+| The 5.5 way: Opus and 16 Haiku helpers (3 runs) | 169 | 122 | 9.3 | $6.86 (Opus $6.00, Haiku $0.86) |
 | **beets** | | | | |
 | Opus 5.6 alone (3 runs) | 104 | 58 | 5.7 | $6.57 |
 | **The 5.6 skill** (3 runs) | 114 | 52 | 5.0 | **$4.29** (Opus $2.48, Haiku $1.80) |
 | Sonnet 5.6 alone (3 runs) | 66 | 42 | 2.0 | $3.77 |
-| 16 Haiku helpers, the way that worked on 5.5 (3 runs) | 114 | 57 | 9.0 | $7.24 (Opus $6.08, Haiku $1.16) |
+| The 5.5 way: Opus and 16 Haiku helpers (3 runs) | 114 | 57 | 9.0 | $7.24 (Opus $6.08, Haiku $1.16) |
 
-*Clear errors* leaves out the ones that are real but minor or arguable.
+</details>
 
 **What changed from 5.5:**
 

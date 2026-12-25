@@ -63,6 +63,20 @@ small.sl {{ display: block; font-size: 32px; color: #777; margin-top: 10px; whit
 .bar .stack i:first-child {{ border-radius: 6px 0 0 6px; }}
 .bar .stack i:last-child {{ border-radius: 0 6px 6px 0; }}
 .bar .stack i:only-child {{ border-radius: 6px; }}
+.thead.e, .row.e {{ grid-template-columns: 760px 960px 1fr; }}
+.thead.e {{ font-size: 42px; }}
+.thead.e div:last-child {{ text-align: left; }}
+.row.e {{ min-height: 190px; padding: 30px 0; }}
+.row.e.pick {{ background: #f1efec; border-radius: 16px; margin: 0 -40px; padding: 30px 40px; }}
+.row.e .n {{ font-size: 56px; line-height: 1.2; }}
+.row.e .n small {{ display: block; font-size: 40px; font-weight: 400; color: #666; margin-top: 6px; }}
+.row.e .bar {{ font-size: 56px; font-weight: 700; color: #111; }}
+.row.e .bar i {{ height: 52px; }}
+.row.e .bar .stack {{ gap: 4px; }}
+.row.e small.sl {{ font-size: 40px; color: #555; }}
+.key {{ display: flex; gap: 70px; margin-top: 60px; font-size: 42px; color: #444; align-items: center; }}
+.key span {{ display: flex; align-items: center; gap: 18px; }}
+.key i {{ display: block; width: 44px; height: 44px; border-radius: 6px; }}
 """
 
 
@@ -152,7 +166,24 @@ def finds_section(title, note, rows, label):
     return "\n".join(out)
 
 
-def page(title, subtitle, sections, explanation, checker, foot_note, expl_title="What the quality column measures"):
+def errors_section(title, note, rows, errors_max=169.0, cost_max=7.24, full=600):
+    """Two bar columns, real errors (clear part dark, minor part light) and cost (one part per model), each on one scale for all sections."""
+    out = [f"<h2>{esc(title)} <span>· {esc(note)}</span></h2>",
+           '<div class="thead e"><div>Setup</div><div>Real errors found (more is better)</div><div>Est. API cost (less is better)</div></div>']
+    for r in rows:
+        clear, minor = (round(full * x / errors_max) for x in (r["clear"], r["real"] - r["clear"]))
+        cost = "".join(f'<i style="width:{round(full * c / cost_max)}px;background:{DOCS56[m]}"></i>' for m, c in r["split"])
+        label = " + ".join(f"{m.capitalize()} ${c:.2f}" for m, c in r["split"]) if len(r["split"]) > 1 else f"all {r['split'][0][0].capitalize()}"
+        out.append(
+            f'<div class="row e{" pick" if r.get("pick") else ""}"><div class="n">{esc(r["name"])}<small>{esc(r["small"])}</small></div>'
+            f'<div><div class="bar"><span class="stack"><i style="width:{clear}px;background:{DOCS56["clear"]}"></i>'
+            f'<i style="width:{minor}px;background:{DOCS56["minor"]}"></i></span>{r["real"]:.0f}</div>'
+            f'<small class="sl">{r["clear"]:.0f} clear · {r["false"]:.1f} wrong claims</small></div>'
+            f'<div><div class="bar"><span class="stack">{cost}</span>${r["cost"]:.2f}</div><small class="sl">{esc(label)}</small></div></div>')
+    return "\n".join(out)
+
+
+def page(title, subtitle, sections, explanation, checker, foot_note, expl_title="What the quality column measures", foot=FOOT):
     expl = (f'<div class="expl"><h3>{esc(expl_title)}</h3>'
             + "".join(f"<p>{x}</p>" for x in explanation) + "</div>")
     lines = "".join(
@@ -162,7 +193,7 @@ def page(title, subtitle, sections, explanation, checker, foot_note, expl_title=
     return (f"<!doctype html><html><head><meta charset='utf-8'><style>{CSS}</style></head><body>"
             f"<h1>{esc(title)}</h1><div class='sub'>{esc(subtitle)}</div>"
             + "".join(sections) + expl + box
-            + f"<div class='foot'>{esc(foot_note)}<br>{FOOT}</div></body></html>")
+            + f"<div class='foot'>{esc(foot_note)}<br>{foot}</div></body></html>")
 
 
 OPUS = {"name": "Opus only, forced", "models": "Opus, no subagents", "small": "told not to delegate", "kind": "opus"}
@@ -177,6 +208,10 @@ V2_H = {"name": "Haiku alone", "models": "Haiku, no Opus", "kind": "solo"}
 V2_S = {"name": "Sonnet alone", "models": "Sonnet, no Opus", "kind": "sonnet"}
 V2_KEY = "Costs are API list prices, a proxy for subscription usage · Mostly 2 runs per setup, so treat these as strong hints"
 EXPL = "What the tasks and numbers mean"
+# Colours of the 5.6 docs-check chart. Sonnet isn't purple here: next to Opus's blue it's too close for colour-blind readers.
+DOCS56 = {"opus": COLORS["opus"], "haiku": COLORS["haiku"], "sonnet": COLORS["routed"], "clear": "#4a4a4a", "minor": "#b5b1ab"}
+DOCS56_KEY = '<div class="key">' + "".join(f'<span><i style="background:{DOCS56[k]}"></i>{t}</span>' for k, t in (
+    ("clear", "Clear errors"), ("minor", "Minor or arguable"), ("opus", "Opus 5.6"), ("haiku", "Haiku 5.5"), ("sonnet", "Sonnet 5.6"))) + "</div>"
 
 CHARTS = {
     "smaller-codebase": (page(
@@ -844,6 +879,25 @@ CHARTS = {
          "<b>Work time:</b> minutes from the transcripts, mean of 4 runs, leaving out stretches where a finished session sat idle."],
         [],
         "Costs are API list prices, a proxy for subscription usage · Percentages compare with Opus alone, no skill · 4 runs per setup", EXPL), 3560),
+    "opus56-docs-check": (page(
+        "Big docs checks on Opus 5.6: the skill saves about a third",
+        "Check 80-85 pages of docs against the code · mean per run",
+        [DOCS56_KEY,
+         errors_section("buildbot", "85 pages, 5,987 lines of docs", [
+             {"name": "Opus alone", "small": "3 runs", "real": 149.3, "clear": 118.3, "false": 1.7, "cost": 5.71, "split": [("opus", 5.71)]},
+             {"name": "The 5.6 skill", "small": "Opus + 40 Haiku helpers · 3 runs", "real": 166.3, "clear": 120.7, "false": 1.7, "cost": 3.91, "split": [("opus", 2.45), ("haiku", 1.46)], "pick": True},
+             {"name": "Sonnet alone", "small": "5 runs", "real": 121.0, "clear": 97.4, "false": 3.0, "cost": 3.10, "split": [("sonnet", 3.10)]},
+             {"name": "The 5.5 way", "small": "Opus + 16 Haiku helpers · 3 runs", "real": 169.0, "clear": 122.3, "false": 9.3, "cost": 6.86, "split": [("opus", 6.00), ("haiku", 0.86)]},
+         ]),
+         errors_section("beets", "80 pages, 8,331 lines of docs", [
+             {"name": "Opus alone", "small": "3 runs", "real": 103.7, "clear": 58.3, "false": 5.7, "cost": 6.57, "split": [("opus", 6.57)]},
+             {"name": "The 5.6 skill", "small": "Opus + 50 Haiku helpers · 3 runs", "real": 114.0, "clear": 52.0, "false": 5.0, "cost": 4.29, "split": [("opus", 2.48), ("haiku", 1.80)], "pick": True},
+             {"name": "Sonnet alone", "small": "3 runs", "real": 66.0, "clear": 42.3, "false": 2.0, "cost": 3.77, "split": [("sonnet", 3.77)]},
+             {"name": "The 5.5 way", "small": "Opus + 16 Haiku helpers · 3 runs", "real": 113.7, "clear": 57.0, "false": 9.0, "cost": 7.24, "split": [("opus", 6.08), ("haiku", 1.16)]},
+         ])],
+        ["<b>Real errors:</b> wrong or outdated statements in the docs, checked against the code by a blind Opus 5.5 judge. <b>Wrong claims:</b> reported errors that weren't errors.",
+         "<b>The skill was tuned on these two projects,</b> and it took five versions. Its runs used the last draft before release."],
+        [], "Costs are API list prices, a proxy for subscription usage", EXPL, "github.com/Manuele-T/claude-model-router · December 2026"), 3600),
 }
 
 
