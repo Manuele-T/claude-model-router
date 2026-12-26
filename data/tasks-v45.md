@@ -100,3 +100,35 @@ SHA-256 of the list of hashes the runner checks before every run (prompts, tests
 ```
 392e75c8c1f2b938b1bfcc33451d006ebd9e3f6f0c8e42d470f819c47a7b1456
 ```
+
+## Results (2026-12-26)
+
+**Sonnet 5.6 alone is good enough on all five jobs, for 39% of what Opus 5.6 alone cost.** Every rule passes.
+
+| | Sonnet 5.6, 5 runs each | Needed | Opus 5.6, 3 to 5 runs each |
+| --- | --- | --- | --- |
+| Code works (56, 57, 65, 83) | 20 of 20 | 20 of 20 | 14 of 14 |
+| Nothing missing on care, release notes included | 20 of 20 | at most 1 miss per task | 14 of 14 |
+| Planted bugs found (78) | 15 of 15, no false alarms | 14 of 15 | 9 of 9, no false alarms |
+| **Cost, the five tasks added up** | **$1.56** | at most $3.00 | $4.00 |
+
+| Task | Sonnet 5.6: mean (lowest to highest) | Opus 5.6: mean (lowest to highest) | Minutes, Sonnet and Opus |
+| --- | --- | --- | --- |
+| 56, API endpoint | $0.49 (0.38-0.57) | $1.26 (1.04-1.46) | 3.9, 3.8 |
+| 57, far-off bug | $0.21 (0.19-0.22) | $0.80 (0.54-1.01) | 1.5, 2.0 |
+| 65, change a default | $0.10 (0.09-0.12) | $0.26 (0.25-0.26) | 1.0, 1.6 |
+| 78, commit review | $0.06 (0.06-0.06) | $0.12 (0.12-0.13) | 0.3, 0.3 |
+| 83, big feature | $0.70 (0.64-0.77) | $1.57 (1.46-1.64) | 4.5, 4.0 |
+
+- **On every task, the dearest Sonnet run cost less than the cheapest Opus run.**
+- **Why it's less than half:** the price per token is half, which alone would give $2.00. The rest is mostly that Sonnet took in about a third less new text (221k tokens against 323k, the five tasks added up). In the transcripts, its commands and file reads returned 27-43% less text on 56, 57, 65 and 83. It worked in more, smaller steps on 56, 57 and 83.
+- **I expected it to skip the release note, and it didn't.** Sonnet 5.5 skipped it in both runs on 65. In all 5 runs, Sonnet 5.6 looked for the folder that holds the notes and wrote one. Whether that's the model or the newer Claude Code, this test can't say.
+- **Neither model questioned the odd half of the bug report on 57** (0 of 5 each). They offered an explanation instead. One Sonnet answer was a close call.
+- **The first hidden test on 56** fails for both models in every run, with the same 4 tests. That's its known flaw.
+- **The index on 56** covers the same three columns in all 8 answers. One small, steady difference: all 3 Opus queries leave out finished builds that have no result, and none of Sonnet's 5 do. I looked at the code: the endpoint only reads the seven known results, so such builds never show up in the answer, and buildbot saves a result with every finished build.
+- **Checks:** all 13 answers scored before kept their score on the points that count. The judge opened only its own packet. Every cost matches Claude Code's own within 1 cent. No run was cut off or repeated.
+- **Spent:** $7.80 for the 25 runs and $0.72 for scoring.
+
+**How to read it.** All five tasks may simply be too easy to separate the two models: Opus 5.6 passed everything too. This shows that Sonnet is enough for jobs like these on buildbot, not that it's as good as Opus on harder ones.
+
+**Next,** as decided above: Sonnet 5.6 alone goes into the README as the cheaper option for coding like this. Tuning the handover to Haiku is dropped unless it could beat $1.56. Haiku followed by an Opus review cost $3.15 on these tasks, without the brief for Haiku.

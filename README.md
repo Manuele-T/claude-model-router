@@ -11,7 +11,7 @@ This repo has two **skills** (one for Opus 5.6, one for 5.5), a **checker** that
 ## Short answer for Opus 5.6, so far
 
 - **Big docs checks: yes.** With the new skill, Opus 5.6 and Haiku helpers found about as many errors as Opus 5.6 alone, for about a third less.
-- **Coding: not yet.** Added up over my test tasks, nothing I tried was cheaper than Opus 5.6 alone once every step is counted. I haven't tuned it for 5.6, so this is still open.
+- **Coding: yes, with Sonnet 5.6 alone.** On five coding jobs it passed everything Opus 5.6 alone did, for 39% of the cost. Handing code to Haiku didn't save money once every step is counted.
 - **What worked on 5.5 doesn't simply carry over.** The Haiku helpers that cut the cost by about half or more on 5.5 cost 10-20% more than Opus alone on 5.6.
 
 ## Which skill to install
@@ -100,6 +100,18 @@ It loaded by itself in 9 of 9 runs on big docs checks, and stayed out in 8 of 8 
 - **The new skill fixes that part.** Opus checks what the helpers found, and leaves the rest of the reading to them.
 - **Handing code to Haiku stopped paying off.** On three features, with the brief and the review counted, it cost $3.93 in total (Opus $3.53, Haiku $0.40), against $3.05 for Opus 5.6 alone. On 5.5 the same three were 20% cheaper that way.
 
+**Coding:** five jobs on buildbot, from changing one default to a feature across the database, the API and the docs. Hidden tests check the code. I also checked for the care that tests miss, like a release note or a database index.
+
+| | Sonnet 5.6 alone | Opus 5.6 alone |
+| --- | --- | --- |
+| Runs per job | 5 | 3 to 5 |
+| Code works | 20 of 20 | 14 of 14 |
+| Nothing missing (index, docs, release note) | 20 of 20 | 14 of 14 |
+| Planted bugs found in a code review | 15 of 15 | 9 of 9 |
+| **Cost, the five jobs added up** | **$1.56** | $4.00 |
+
+Sonnet's tokens cost half as much, and it also took in about a third less new text. Both models passed everything, so these jobs may be too easy to show where Opus is worth more.
+
 ## What I'd use today on Opus 5.6
 
 | What you're doing | What I'd use | Why |
@@ -107,7 +119,8 @@ It loaded by itself in 9 of 9 runs on big docs checks, and stayed out in 8 of 8 
 | A big docs check | **The 5.6 skill** | About as many errors as Opus alone, for 65-68% of the cost |
 | A big docs check on a tighter budget | **Sonnet 5.6 alone** | 12-21% cheaper than the skill, but it found 27% and 42% fewer errors on the two projects |
 | A small docs check | **Opus alone** | Helpers saved less there: 24% on one set of docs, with an earlier version of the skill |
-| Coding | **Opus alone, for now** | The safe choice, not a proven best. I haven't tried Sonnet 5.6 alone on coding yet |
+| Coding like my five test jobs | **Sonnet 5.6 alone** | Same tests passed and same care as Opus, for 39% of the cost. You pick it yourself, the skill doesn't do it |
+| Harder coding | **Opus alone, for now** | The safe choice. I haven't tested where Sonnet stops being enough |
 
 **Strong hints, not proof:**
 
@@ -129,8 +142,9 @@ It loaded by itself in 9 of 9 runs on big docs checks, and stayed out in 8 of 8 
 | 5 ([a](data/tasks-v40.md), [b](data/tasks-v41.md), [c](data/tasks-v42.md)) | The same as a skill, four drafts | None passed on every project |
 | [6](data/tasks-v43.md) | A script that limits what Opus reads while checking | Passed on both projects |
 | [7](data/tasks-v44.md) | A separate skill for 5.6 | It loads when it should, and a full check still works |
+| [8](data/tasks-v45.md) | Sonnet 5.6 alone on coding | Passed everything, for 39% of what Opus alone cost |
 
-**Next:** where Sonnet 5.6 alone is good enough, coding included, and whether coding and small jobs can be tuned for 5.6 too.
+**Next:** whether Sonnet 5.6 finds more on docs checks at higher effort, and harder coding jobs on other projects.
 
 ## Check your own transcripts
 
