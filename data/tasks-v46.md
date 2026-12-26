@@ -100,3 +100,56 @@ SHA-256 of the list of hashes the runner checks before every run (prompts, tests
 ```
 233b5a045e49e09537ea35297488d08c0370ead3318c8d9a3fef7a9e09c030c2
 ```
+
+## Results (2026-12-26)
+
+**Sonnet holds up: it passed 5 of 5 on the lock bug, for 38% of what Opus cost.** That's the third row of the table above. No clear gap in the tests on either job, but a look beyond the tests favours Opus (below).
+
+| | Sonnet 5.6 | Opus 5.6 |
+| --- | --- | --- |
+| **86, the lock bug** | 5 of 5 | 3 of 3 (earlier runs) |
+| Docs and release note | 5 of 5 | 3 of 3 |
+| Cost per run, mean (lowest to highest) | **$1.95** (1.45-2.50) | $5.14 (4.47-5.72) |
+| **75, the stale cache,** without the unfair test | 5 of 5 | 5 of 5 |
+| The same, with it | 4 of 5 | 5 of 5 |
+| Cost per run, mean (lowest to highest) | **$0.27** (0.23-0.31) | $0.93 (0.74-1.06) |
+
+The 2 extra Opus runs weren't needed, because Sonnet passed more than 3 on 86. With the unfair test left in, the result is the same.
+
+### The unfair test
+
+`test_read_overlapping_a_write` is dropped on 75 for both models, under the rule in "What counts as a pass". Sonnet's run 3 failed it and nothing else.
+
+- **Why it's unfair:** the test waits for the update to finish before it lets the old read finish. This fix does the opposite on purpose: its update waits for the old read, then replaces the cached value. So the two wait for each other until the test times out. In real use nothing holds the read back.
+- **How it was checked:** I wrote a corrected test that lets the read finish once the update is saved. All 10 runs pass it. On the eight old 5.5 runs it gives the same answers as before: seven fail, one passes.
+- **The other side:** I decided this after seeing the result, and it helps Sonnet.
+
+### Beyond the tests: Opus handled more side effects
+
+I looked for these after the runs, so they don't count for the result. They're hints.
+
+| Side effect | Sonnet 5.6 | Opus 5.6 |
+| --- | --- | --- |
+| **75:** another server on the same database changes the project, and this one keeps the old data | Handled in 0 of 5, warned about in 5 of 5 | Handled in 4 of 5, warned about in the fifth |
+| **86:** a build holds the lock and waits for a build it started, which needs the same lock, while a bigger request is in line. Everything is stuck for good | Handled in 0 of 5, warned about in 3 of 5 | Handled in 2 of 3, not mentioned in the third |
+
+- **On 86 the original code doesn't get stuck there.** I ran one small test on all eight fixes and on the original. Without the bigger request in line, all nine finish.
+- **It follows from the first rule in the prompt, read strictly:** a later request may not pass an earlier one. Two Opus fixes made an exception for a build that the holder is waiting for.
+- **On 75,** I read this from the code. I didn't run two servers.
+- **I don't know why Sonnet left them in.** It saw the problem in 8 of 10 runs, and told the user in place of fixing it.
+
+### Cost
+
+| Mean per run | 86, Sonnet | 86, Opus | 75, Sonnet | 75, Opus |
+| --- | --- | --- | --- | --- |
+| New tokens | 183k | 265k | 40k | 72k |
+| Re-read | 4.60M | 4.24M | 0.31M | 0.58M |
+| Written | 76k | 109k | 8k | 12k |
+| Minutes | 24.2 | 19.6 | 1.7 | 4.0 |
+
+- **Why it's less than half:** the price per token is half. The rest is fewer new and written tokens, about 30% fewer on 86 and a third or more on 75.
+- **Sonnet's changes on 86 are about half the size:** 677 to 911 added lines, against 1,418 to 1,774.
+- **Checks:** every cost matches Claude Code's own within 1 cent. No run was cut off or repeated, no web tool was called, and buildbot's own suite passed in every run the first time.
+- **Spent:** $15.72 (Sonnet $11.07, Opus $4.65).
+
+**How to read it.** With tests as the measure, Sonnet 5.6 is enough on these two jobs as well. For logic where a missed side effect would hurt, the hints point to Opus, or to reading Sonnet's warnings closely. Two jobs, one project, few runs.
