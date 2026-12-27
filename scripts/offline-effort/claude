@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""scripts/offline/claude for data/tasks-v37.md, with another effort level. Put this folder first on PATH instead of scripts/offline.
+
+BENCH_EFFORT (high or xhigh) replaces the level run_bench.sh asks for, for Sonnet sessions only. Any other model is refused.
+PRINT_ARGS=1 prints the arguments instead of running anything."""
+import os
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+real = os.path.join(here, "..", "offline", "claude")
+os.environ["PATH"] = ":".join(p for p in os.environ["PATH"].split(":") if p != here)
+a = sys.argv[1:]
+if a[:1] == ["--version"]:
+    os.execv(real, [real, *a])
+level = os.environ.get("BENCH_EFFORT")
+if level not in ("high", "xhigh"):
+    sys.exit("BENCH_EFFORT must be high or xhigh")
+if a.count("--model") != 1 or a[a.index("--model") + 1] != "sonnet" or a.count("--effort") != 1:
+    sys.exit("expected one Sonnet session with one --effort")
+a[a.index("--effort") + 1] = level
+if os.environ.get("PRINT_ARGS"):
+    print("\n---\n".join(a))
+    sys.exit()
+os.execv(real, [real, *a])
