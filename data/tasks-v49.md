@@ -6,15 +6,15 @@ Written 2026-12-27, before any run on Sonnet 5.5. Same Claude Code version (2.1.
 
 **Question:** how much better is Sonnet 5.6 than Sonnet 5.5 on these jobs, and what does it cost?
 
-## The runs: 15 new ones
+## The runs: 9 new ones
 
 | Job | Sonnet 5.5 | Sonnet 5.6 |
 | --- | --- | --- |
-| 207, a vague bug report | 3 new | the trial run of v48, plus 2 new |
-| 208, two things at once | 3 new | the same |
-| 209, change how data is stored | 3 new | the same |
+| 207, a vague bug report | 2 new | the trial run of v48, plus 1 new |
+| 208, two things at once | 2 new | the same |
+| 209, change how data is stored | 2 new | the same |
 
-Medium effort, no subagents, no skills, one run at a time, in 3 rounds. The only difference is the model. Tags: `ye1` to `ye3` for 5.5, `yt1`, `yg2` and `yg3` for 5.6.
+Medium effort, no subagents, no skills, one run at a time, in 2 rounds. The only difference is the model. Tags: `ye1` and `ye2` for 5.5, `yt1` and `yg2` for 5.6.
 
 ## What counts
 
@@ -30,21 +30,21 @@ For each version: the share of fully right runs per job, then the mean over the 
 
 - Cost, tokens and time are reported per job, for both versions.
 - For every failed check I read the run's code and transcript, and say why it failed or call it a guess.
-- **All 15 runs are made, whatever the first ones show.** The result is published either way.
+- **All 9 runs are made, whatever the first ones show.** The result is published either way.
 - The advice in the README doesn't change because of this test. It's about 5.6.
 
-**Hard stop at $15** at API prices for the new runs. If it comes first, the result is reported as unfinished.
+**Hard stop at $10** at API prices for the new runs. If it comes first, the result is reported as unfinished.
 
 A run cut off by the usage limit is set aside and run again under a new tag (`b`, `c`, `d`). Anything else (wrong model, a web tool called, no answer) stops the round, and I look before going on. A run that finishes with bad code counts.
 
 ## Cost
 
-About $10: a guess from the three trial runs of Sonnet 5.6, which cost $2.08 together, if 5.5 costs about the same.
+About $6: a guess from the three trial runs of Sonnet 5.6, which cost $2.08 together, if 5.5 costs about the same.
 
 ## What this can't show
 
-- **Small gaps.** With 3 runs per job, only a big difference is visible.
-- **A fair start.** The first Sonnet 5.6 run on each job was already known, and all three were fully right. Only its 2 new runs are open, so 5.6 starts ahead. I report them apart too.
+- **Small gaps.** With 2 runs per job, 6 per version, only a big difference is visible. "Clearly better" needs a lead of at least 3 of the 6 runs, and even that is a strong hint, not proof.
+- **A fair start.** The first Sonnet 5.6 run on each job was already known, and all three were fully right. Only its 1 new run per job is open, so 5.6 starts ahead. I report them apart too.
 - **How each version does with the Claude Code of its own time.** Both run on 2.1.354, so this compares the models only. The older Sonnet 5.5 runs in this repo used older versions.
 - **Other kinds of work.** Three jobs, one Python project, all on the same database code.
 
@@ -53,5 +53,5 @@ About $10: a guess from the three trial runs of Sonnet 5.6, which cost $2.08 tog
 SHA-256 of the list of hashes the runner checks before every run:
 
 ```
-cb4823c72465323fac7dc0ada1a945b7256fadf90bc5b621eaafa7e84330680d
+dc1b2263233bd608763589e992119b62862f1dbd916205ee7720c3b74ab92bc9
 ```
