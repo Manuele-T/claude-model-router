@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# scripts/offline/claude for the beets runs of data/tasks-v47.md. Put this folder first on PATH instead of scripts/offline.
+# run_bench.sh points PYTHONPATH at buildbot's folders; here Python has to import beets from the clone itself.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export PATH="$(tr ':' '\n' <<< "$PATH" | grep -vxF "$here" | paste -sd:)" PYTHONPATH="$(pwd -P)"
+exec "$here/../offline/claude" "$@"
