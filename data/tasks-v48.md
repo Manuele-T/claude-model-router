@@ -96,3 +96,39 @@ SHA-256 of the list of hashes the runner checks before every run (prompts, tests
 ```
 d1c42c98f399d6113d3be13ab855a3f2a2258e976d70d5f7595ab58f5519b7dd
 ```
+
+## Results (2026-12-27)
+
+**Too easy again: both models solved all three jobs in the trial.** So all three are dropped, as fixed above, and no scored runs were made. The trial's numbers are the result.
+
+| One run each | Sonnet 5.6 | Opus 5.6 | Cost, Sonnet / Opus | Minutes, Sonnet / Opus |
+| --- | --- | --- | --- | --- |
+| 207, a vague bug report | Fully right, without an unfair test | Fully right | $0.55 / $1.18 | 2.5 / 3.3 |
+| 208, two things at once | Fully right | Fully right | $0.62 / $1.59 | 3.6 / 7.2 |
+| 209, change how data is stored | Fully right | Fully right | $0.91 / $2.19 | 4.1 / 8.3 |
+| **The three jobs added up** | | | **$2.08** / $4.96 (42%) | |
+
+**Sonnet got past the traps:**
+
+- **207:** it found every cause the tests look for, not only the first.
+- **208:** people can still read while another script writes, and the library stays in step with the files when a move or a delete fails.
+- **209:** each length is converted once, also after a failure. It fixed the two plugins that read the column with their own SQL too.
+
+### The unfair test
+
+One care test on 207 is dropped for both models. Sonnet's run failed it and nothing else.
+
+- **What it asked:** after a script saves its own change, the next `load()` must not read the track again.
+- **Why it's unfair:** the prompt only forbids that "when nothing has changed in the library", and a save is a change. Sonnet's answer says it reads once more there, and why.
+- **The other side:** I decided this after seeing the result, and it helps Sonnet. With the test left in, 207 would have stayed in, and the scored runs would have gone ahead on that job.
+
+### Checks
+
+- No run was cut off or repeated, no web tool was called, and no transcript mentions the private tests.
+- Sonnet never called the `advisor` tool, which runs on Opus. Every run was billed for its own model only.
+- beets' suite passed the first time in all six runs.
+- **Spent:** $7.04 (Sonnet $2.08, Opus $4.96), of the $40.
+
+**How to read it.** I still haven't found the coding job where Sonnet 5.6 stops being good enough. But it's one run per job, so this says little about how often it would fail.
+
+**Why I stopped.** I could keep making jobs harder until Sonnet fails, but that would mostly show that I can write such a job.
