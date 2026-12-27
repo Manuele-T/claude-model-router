@@ -97,3 +97,55 @@ SHA-256 of the list of hashes the runner checks before every run (prompts, tests
 ```
 9474a9918ae318b82d85442ff391267b8eb1a6b90e272c54dee974076b915a36
 ```
+
+## Results (2026-12-27)
+
+**Sonnet holds up: it passed all five jobs, for 42% of what Opus cost.** That's the first row of the table above. Opus passed everything too.
+
+| | Sonnet 5.6 (5 runs per job) | Opus 5.6 (3 runs per job) |
+| --- | --- | --- |
+| Code works (202, 204, 205, 206) | 20 of 20 | 12 of 12 |
+| Nothing missing (docs, index, a test that catches the bug) | 20 of 20 | 12 of 12 |
+| Changelog in the right place | 19 of 20 | 12 of 12 |
+| Planted bugs found (203) | 15 of 15 | 9 of 9 |
+| False alarms (203) | 0 | 0 |
+| **Cost, the five jobs added up, mean per run** | **$1.46** | $3.50 |
+
+The missing changelog entry was there, but under a version that is already out.
+
+### Cost per job
+
+| Mean per run | Sonnet | Opus | Sonnet's share | Minutes, Sonnet / Opus | New tokens, Sonnet / Opus | Written tokens, Sonnet / Opus |
+| --- | --- | --- | --- | --- | --- | --- |
+| 202, a setting | $0.11 | $0.20 | 56% | 0.4 / 0.6 | 22k / 17k | 1.0k / 1.3k |
+| 203, a review | $0.12 | $0.27 | 45% | 0.6 / 0.5 | 16k / 22k | 3.8k / 3.2k |
+| 204, a far-off bug | $0.24 | $0.68 | 35% | 1.4 / 1.7 | 33k / 53k | 6.4k / 8.7k |
+| 205, an endpoint | $0.29 | $0.57 | 50% | 1.4 / 1.3 | 40k / 44k | 8.2k / 8.4k |
+| 206, a big feature | $0.70 | $1.77 | 40% | 2.7 / 4.1 | 101k / 131k | 19.5k / 24.9k |
+
+**Why it's cheaper:** the price per token is half. On 204 and 206 Sonnet also took in and wrote fewer tokens.
+
+### Beyond the tests: Opus told the user more
+
+I looked at these after the runs, so they don't count for the result. They're hints.
+
+| | Sonnet 5.6 | Opus 5.6 |
+| --- | --- | --- |
+| **206:** reports an old bug in beets. On the running web server, deleting a track together with its file removes the track, but leaves the file on disk | 0 of 5 | 3 of 3 |
+| **206:** the cleanup of old entries stays fast with a long history. The prompt doesn't ask for it | 2 of 5 | 3 of 3 |
+| **204:** the fix fits the tests that were already there. The others changed one existing check to match their fix | 0 of 5 | 3 of 3 |
+
+- **The old bug is real.** I confirmed it on the untouched code with a running server. Nobody fixed it: Opus left it alone because it's outside the task, and said so.
+- **Why only Opus saw it:** all three Opus runs tried that request while testing their work. No Sonnet run did.
+- **On 204 both kinds of fix work.** Changing that check is reasonable, because it only looks at a starting value inside the plugin.
+- **Six other awkward cases on 206** gave the same result on all eight versions, for example a file that's already gone, or a wrong `limit` in the web API.
+
+### Checks
+
+- **"Alone" holds.** Claude Code offers Sonnet sessions a tool called `advisor`, which runs on Opus 5.6. None of the 76 Sonnet 5.6 runs of this re-run ever called it, and every one was billed for Sonnet only.
+- Every cost matches Claude Code's own within 1 cent. No run was cut off or repeated, and no web tool was called. No transcript mentions the private tests.
+- beets' suite passed the first time in 31 of 32 coding runs. In the other one, a single test failed once and passed on the second try. My script didn't save its name.
+- The blind scorer loaded an old copy of this repo's `CLAUDE.md` by itself. It says nothing about this test.
+- **Spent:** $17.79 for the runs (Sonnet $7.29, Opus $10.50) and $0.47 for the scoring (Opus 5.5). It took about an hour.
+
+**How to read it.** The advice to use Sonnet 5.6 alone for coding now rests on twelve jobs in two projects. Both models passed everything here, so these jobs were too easy to separate them. The hints point the same way as in `data/tasks-v46.md`: Opus looks further than the task.
