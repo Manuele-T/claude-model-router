@@ -125,12 +125,27 @@ Sonnet's tokens cost half as much, and it also took in about a third less new te
   - **The lock bug:** all five Sonnet fixes add a new way to get stuck for good, when a build waits for another build that it started itself. So does one of the three Opus fixes. Three of the five Sonnet answers warned about it.
 - **Two jobs and few runs** can't show small gaps, and both are on buildbot.
 
+**Sonnet at higher effort, on the same docs checks:** the numbers above are at medium effort, so I also tried Sonnet 5.6 alone at high and xhigh.
+
+| Mean per run | buildbot: real errors (clear), cost | beets: real errors (clear), cost |
+| --- | --- | --- |
+| Sonnet, medium (5 and 3 runs) | 121 (97), $3.10 | 66 (42), $3.77 |
+| **Sonnet, high** (3 runs each) | 147 (114), $4.19 | 113 (58), $5.03 |
+| Sonnet, xhigh (1 run each) | 166 (120), $4.72 | 123 (64), $8.24 |
+| Opus alone, medium (3 runs each) | 149 (118), $5.71 | 104 (58), $6.57 |
+| **The 5.6 skill** (3 runs each) | 166 (121), **$3.91** (Opus $2.45, Haiku $1.46) | 114 (52), **$4.29** (Opus $2.48, Haiku $1.80) |
+
+- **High finds about as much as Opus alone,** for about three quarters of the cost. It missed my cost limit on beets by 10 cents a run.
+- **The skill is still the better deal:** cheaper on both projects, with more real errors on buildbot and about the same on beets. High did find more clear errors on beets, 58 against 52.
+- **xhigh found the most of the three levels,** but on beets it cost more than Opus. It's one run each, so it's a hint.
+
 ## What I'd use today on Opus 5.6
 
 | What you're doing | What I'd use | Why |
 | --- | --- | --- |
 | A big docs check | **The 5.6 skill** | About as many errors as Opus alone, for 65-68% of the cost |
-| A big docs check on a tighter budget | **Sonnet 5.6 alone** | 12-21% cheaper than the skill, but it found 27% and 42% fewer errors on the two projects |
+| A big docs check on a tighter budget | **Sonnet 5.6 alone** at medium effort | 12-21% cheaper than the skill, but it found 27% and 42% fewer errors on the two projects |
+| A big docs check without the skill | **Sonnet 5.6 alone at high effort** | About as many errors as Opus alone, for 73% and 76% of the cost. It's slower, 10 to 13 minutes a run against about 7 |
 | A small docs check | **Opus alone** | Helpers saved less there: 24% on one set of docs, with an earlier version of the skill |
 | Coding | **Sonnet 5.6 alone** | It passed the same tests as Opus on all seven jobs, two of them hard, for 27-50% of the cost. You pick it yourself, the skill doesn't do it |
 | Tricky logic, where a missed side effect would hurt | **Opus alone** | On the two hard jobs it dealt with side effects that Sonnet left in. It isn't a guarantee: one Opus fix had the same problem |
@@ -157,8 +172,9 @@ Sonnet's tokens cost half as much, and it also took in about a third less new te
 | [7](data/tasks-v44.md) | A separate skill for 5.6 | It loads when it should, and a full check still works |
 | [8](data/tasks-v45.md) | Sonnet 5.6 alone on coding | Passed everything, for 39% of what Opus alone cost |
 | [9](data/tasks-v46.md) | Sonnet 5.6 alone on two harder coding jobs | Passed the tests on both, for 38% and 29% of what Opus alone cost. Opus handled more side effects |
+| [10](data/tasks-v37.md) | Sonnet 5.6 alone at higher effort on docs checks | At high it found about as much as Opus alone for about three quarters of the cost, but the skill is still cheaper |
 
-**Next:** whether Sonnet 5.6 finds more on docs checks at higher effort, and coding on other projects.
+**Next:** Sonnet 5.6 on coding in another project, and the 5.6 skill on a third one.
 
 ## Check your own transcripts
 

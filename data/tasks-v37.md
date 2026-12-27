@@ -119,3 +119,64 @@ SHA-256 of the list of hashes the runner checks before every run (prompts, runne
 ## Changes after this was written
 
 None.
+
+## Results (2026-12-27)
+
+**At high effort, Sonnet 5.6 alone finds about as much as Opus 5.6 alone, for about three quarters of the cost. But it misses my cost line on beets by 10 cents a run, and the skill is still cheaper.** So by the rules above, the advice doesn't change.
+
+### Stage 1
+
+| Both projects added up | Real errors | Cost | |
+| --- | --- | --- | --- |
+| Needed | at least 206 | at most $9.82 | |
+| High (1 run per project) | 233 | $8.59 | goes on |
+| xhigh (1 run per project) | 289 | $12.96 | stops, too expensive |
+
+### After stage 2
+
+| Mean per run | Real errors | Clear errors | Wrong claims | Cost | Real errors per dollar | Minutes |
+| --- | --- | --- | --- | --- | --- | --- |
+| **buildbot** | | | | | | |
+| Sonnet, medium (5 runs) | 121.0 | 97.4 | 3.0 | $3.10 | 39 | 5.6 |
+| **Sonnet, high (3 runs)** | **147.3** (130, 151, 161) | **114.0** (105, 118, 119) | 2.3 | **$4.19** (3.44, 3.87, 5.27) | 35 | 9.9 |
+| Sonnet, xhigh (1 run) | 166 | 120 | 3 | $4.72 | 35 | 13.3 |
+| Opus alone (3 runs) | 149.3 | 118.3 | 1.7 | $5.71 | 26 | 6.5 |
+| The 5.6 skill (3 runs) | 166.3 | 120.7 | 1.7 | $3.91 (Opus $2.45, Haiku $1.46) | 43 | 7.0 |
+| **beets** | | | | | | |
+| Sonnet, medium (3 runs) | 66.0 | 42.3 | 2.0 | $3.77 | 18 | 7.1 |
+| **Sonnet, high (3 runs)** | **112.7** (103, 118, 117) | **57.7** (53, 57, 63) | 3.0 | **$5.03** (5.15, 4.94, 4.99) | 22 | 13.3 |
+| Sonnet, xhigh (1 run) | 123 | 64 | 7 | $8.24 | 15 | 23.4 |
+| Opus alone (3 runs) | 103.7 | 58.3 | 5.7 | $6.57 | 16 | 7.6 |
+| The 5.6 skill (3 runs) | 114.0 | 52.0 | 5.0 | $4.29 (Opus $2.48, Haiku $1.80) | 27 | 7.7 |
+
+Opus alone and the skill's Opus and Haiku all ran at medium.
+
+| Conclusion | Result |
+| --- | --- |
+| **1. More effort finds more** | **Yes.** 39% more real errors than medium and 23% more clear ones, both projects added up, and more on each |
+| **2. Good enough for big docs checks** | **On buildbot only.** There it finds 99% of Opus alone's real errors and 96% of its clear ones, for 73% of the cost. On beets it finds 109% and 99%, but costs 76%, with 75% allowed |
+| **3. Beats the skill** | **No.** It costs 7% and 17% more than the skill. On buildbot it also finds 89% of the skill's real errors, with 90% needed |
+
+- **The miss on beets is small:** $5.03 a run, with $4.93 allowed. I don't round it up. With 3 runs, a gap like that could go either way next time.
+- **xhigh against Opus alone:** 14% more real errors for 6% more money, both projects added up. It's cheaper on buildbot and dearer on beets. It's one run per project, so it's a hint.
+- **Slower:** a run at high took 10 to 13 minutes, against 6.5 to 7.6 for Opus alone.
+
+### Why high finds more
+
+- **On beets it notices more, it doesn't read more.** The runs took in about the same amount of text as at medium (1.5 million characters). The code that proves an error was on screen for about 96% of the errors I could check, against 93% at medium. But it reported 42% of those, against 25%.
+- **It thinks about twice as much:** 53k tokens a run against 24k on buildbot, 77k against 35k on beets. That fits, but more thinking as the cause isn't proven.
+- **On buildbot it also read a bit more,** about 16%. I didn't check there which part made the difference.
+- **Where the extra money goes:** more written tokens (90k against 53k, and 129k against 62k), and more requests, which re-read the conversation each time.
+
+### Checks
+
+- Every request in all 8 runs used Sonnet 5.6 at the level asked for, with no helpers. No run was cut off or repeated, and none opened an answer key.
+- **The four old answers, scored again,** moved by 1 to 3%.
+- **The known lists grew** during this test, by 3 errors on buildbot and 19 on beets, most of them borderline. High's runs on beets had 4 new ones each on average. Opus alone and the skill were scored before those were on the list, so high's lead over Opus on beets may be a bit too big.
+- **Costs are Claude Code's own.** `verify_models.py` is $0.11 to $0.38 a run lower, because the transcripts leave out what it costs to compact a long conversation. The missing tokens add up to that gap in each run. The medium runs have the same gap.
+- During the last run, other tests ran on the same laptop, so its time may be a bit too long.
+- **Spent:** $40.61 for the 8 runs (all Sonnet), and $13.66 for scoring (all Opus 5.5).
+
+### What changes
+
+Nothing in the advice for big docs checks: the skill first, Sonnet at medium for a tighter budget. If you don't want to use the skill, Sonnet at high effort is the closest thing to Opus alone for less money.
