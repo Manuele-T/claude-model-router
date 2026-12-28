@@ -79,8 +79,8 @@ It loaded by itself in 9 of 9 runs on big docs checks, and stayed out in 8 of 8 
 
 **How the two skills delegate a docs check:**
 
-- **The old skill:** one Haiku helper per group of pages, up to 16. Then Opus checks every finding, and it can open as much as it likes. Opus 5.6 read most of the material again that way, so the same reading was paid for twice.
-- **The new skill:** two Haiku helpers per group of about 300 lines. Opus waits for all of them, then checks their findings through a small script that shows only the lines it needs.
+- **The old skill:** Opus splits the pages into up to 16 groups. A group is a batch of pages, and one Haiku helper checks each batch. Then Opus checks every finding, and it can open as much as it likes. Opus 5.6 read most of the material again that way, so the same reading was paid for twice.
+- **The new skill:** smaller groups, of about 300 lines each (25 at most), and two Haiku helpers per group, because they often find different errors. buildbot's 20 groups make 40 helpers. Haiku costs five times as much once it goes over 100k tokens, and small groups mostly keep it under that. Opus waits for all of them, then checks their findings through a small script that shows only the lines it needs.
 
 <details>
 <summary>The same numbers as a table</summary>
