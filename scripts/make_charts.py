@@ -77,6 +77,22 @@ small.sl {{ display: block; font-size: 32px; color: #777; margin-top: 10px; whit
 .key {{ display: flex; gap: 70px; margin-top: 60px; font-size: 42px; color: #444; align-items: center; }}
 .key span {{ display: flex; align-items: center; gap: 18px; }}
 .key i {{ display: block; width: 44px; height: 44px; border-radius: 6px; }}
+.panels {{ display: grid; grid-template-columns: 1fr 1fr; column-gap: 140px; }}
+.panel h2 {{ margin-top: 120px; padding-bottom: 26px; border-bottom: 2px solid #ddd; }}
+.panel h2 span {{ display: block; font-size: 40px; margin-top: 8px; }}
+.pr {{ display: grid; grid-template-columns: 330px 1fr; align-items: center; min-height: 110px; font-size: 48px; }}
+.pr .bar, .br .bar {{ font-size: 50px; font-weight: 700; color: #111; white-space: nowrap; }}
+.pr .bar i {{ height: 56px; flex: none; }}
+.br {{ display: grid; column-gap: 40px; align-items: center; min-height: 170px; border-bottom: 2px solid #ddd; padding: 22px 0; font-size: 50px; }}
+.br.h {{ min-height: 0; font-size: 42px; color: #777; padding: 40px 0 24px; }}
+.br b {{ font-size: 54px; }}
+.br small {{ display: block; font-size: 40px; color: #555; margin-top: 6px; }}
+.br .bar i {{ height: 48px; flex: none; }}
+.br .bar + .bar {{ margin-top: 10px; }}
+.br .bar small {{ font-weight: 400; margin: 0; }}
+.dots {{ display: flex; gap: 16px; align-items: center; }}
+.dots i {{ width: 46px; height: 46px; border-radius: 50%; border: 6px solid #4a4a4a; }}
+.dots i.y {{ background: #4a4a4a; }}
 """
 
 
@@ -212,6 +228,65 @@ EXPL = "What the tasks and numbers mean"
 DOCS56 = {"opus": COLORS["opus"], "haiku": COLORS["haiku"], "sonnet": COLORS["routed"], "clear": "#4a4a4a", "minor": "#b5b1ab"}
 DOCS56_KEY = '<div class="key">' + "".join(f'<span><i style="background:{DOCS56[k]}"></i>{t}</span>' for k, t in (
     ("clear", "Clear errors"), ("minor", "Minor or arguable"), ("opus", "Opus 5.6"), ("haiku", "Haiku 5.5"), ("sonnet", "Sonnet 5.6"))) + "</div>"
+
+# 5.5 is the lighter shade of the same model's colour. Every bar is also labelled by name.
+VERSIONS = {"Opus 5.5": "#8ab6ea", "Opus 5.6": COLORS["opus"], "Sonnet 5.5": "#f3ae90", "Sonnet 5.6": COLORS["routed"], "Haiku 5.5": COLORS["haiku"]}
+FOOT56 = "github.com/Manuele-T/claude-model-router · December 2026"
+
+
+def key56(*names):
+    return '<div class="key">' + "".join(f'<span><i style="background:{VERSIONS[n]}"></i>{n}</span>' for n in names) + "</div>"
+
+
+def panels(items, full=640):
+    """Small charts side by side, each on its own scale: (title, note, [(model, value, label), ...])."""
+    out = ['<div class="panels">']
+    for title, note, rows in items:
+        top = max(v for _, v, _ in rows)
+        out.append(f'<div class="panel"><h2>{esc(title)}<span>{esc(note)}</span></h2>' + "".join(
+            f'<div class="pr"><div>{esc(m)}</div><div class="bar"><i style="width:{round(full * v / top)}px;background:{VERSIONS[m]}"></i>{esc(t)}</div></div>'
+            for m, v, t in rows) + "</div>")
+    return "\n".join(out) + "</div>"
+
+
+def delegation_section(title, note, rows, full=1000, cost_max=6.86):
+    """One stacked cost bar per setup: (version, setup, small, opus cost, haiku cost, comment)."""
+    grid = 'style="grid-template-columns: 900px 1300px 1fr"'
+    out = [f"<h2>{esc(title)} <span>· {esc(note)}</span></h2>",
+           f'<div class="br h" {grid}><div>Setup</div><div>Est. API cost (less is better)</div><div>Against Opus alone</div></div>']
+    for version, name, small, opus, haiku, total, comment in rows:
+        segs = "".join(f'<i style="width:{round(full * c / cost_max)}px;background:{VERSIONS[m]}"></i>'
+                       for m, c in ((f"Opus {version}", opus), ("Haiku 5.5", haiku)) if c)
+        split = f"Opus ${opus:.2f} + Haiku ${haiku:.2f}" if haiku else "all Opus"
+        out.append(f'<div class="br" {grid}><div><b>{esc(name)}</b><small>{esc(small)}</small></div>'
+                   f'<div><div class="bar"><span class="stack" style="gap:4px">{segs}</span>${total:.2f}</div><small>{split}</small></div>'
+                   f"<div>{esc(comment)}</div></div>")
+    return "\n".join(out)
+
+
+def pairs_section(title, note, rows, full=1000, cost_max=5.14):
+    """Sonnet and Opus cost per job, one above the other: (job, small, sonnet cost, sonnet passed, opus cost, opus passed)."""
+    grid = 'style="grid-template-columns: 1050px 1fr"'
+    out = [f"<h2>{esc(title)} <span>· {esc(note)}</span></h2>",
+           f'<div class="br h" {grid}><div>Job</div><div>Est. API cost per run, and runs that passed</div></div>']
+    for name, small, sc, sp, oc, op in rows:
+        bars = "".join(f'<div class="bar"><i style="width:{round(full * c / cost_max)}px;background:{VERSIONS[m]}"></i>${c:.2f} <small>{p}</small></div>'
+                       for m, c, p in (("Sonnet 5.6", sc, sp), ("Opus 5.6", oc, op)))
+        out.append(f'<div class="br" {grid}><div><b>{esc(name)}</b><small>{esc(small)}</small></div><div>{bars}</div></div>')
+    return "\n".join(out)
+
+
+def tricky_section(jobs, rows, full=560, cost_max=5.48):
+    """One dot per run, filled when it was fully right: (model, small, [(right, runs) per job], total, cost)."""
+    grid = 'style="grid-template-columns: 560px 400px 400px 400px 1fr"'
+    out = [f'<div class="br h" style="grid-template-columns: 560px 400px 400px 400px 1fr; margin-top: 90px"><div>Model</div>'
+           + "".join(f"<div>{esc(j)}</div>" for j in jobs) + "<div>Est. API cost, three jobs added up</div></div>"]
+    for name, small, results, cost in rows:
+        cells = "".join('<div class="dots">' + '<i class="y"></i>' * r + "<i></i>" * (n - r) + f"<small>{r} of {n}</small></div>" for r, n in results)
+        out.append(f'<div class="br" {grid}><div><b>{esc(name)}</b><small>{esc(small)}</small></div>{cells}'
+                   f'<div class="bar"><i style="width:{round(full * cost / cost_max)}px;background:{VERSIONS[name]}"></i>${cost:.2f}</div></div>')
+    return "\n".join(out)
+
 
 CHARTS = {
     "smaller-codebase": (page(
@@ -902,6 +977,113 @@ CHARTS = {
         ["<b>Real errors:</b> wrong or outdated statements in the docs, checked against the code by a blind Opus 5.5 judge. <b>Wrong claims:</b> reported errors that weren't errors.",
          "<b>The skill was tuned on buildbot and beets,</b> and it took five versions. Its runs there used the last draft before release. The mypy runs used the published version. Sonnet alone and the 5.5 way weren't run on mypy."],
         [], "Costs are API list prices, a proxy for subscription usage", EXPL, "github.com/Manuele-T/claude-model-router · December 2026"), 4500),
+    "opus56-vs-55": (page(
+        "5.5 against 5.6: fewer tokens, more errors found, higher cost",
+        "The same big docs check on four models: 85 pages of buildbot's docs against the code · mean per run, each model alone",
+        [key56("Opus 5.5", "Opus 5.6", "Sonnet 5.5", "Sonnet 5.6"),
+         panels([
+             ("Real errors found", "more is better", [("Opus 5.5", 30.3, "30"), ("Opus 5.6", 149.3, "149"), ("Sonnet 5.5", 51.5, "about 52*"), ("Sonnet 5.6", 121, "121")]),
+             ("Est. API cost", "less is better", [("Opus 5.5", 4.43, "$4.43"), ("Opus 5.6", 5.71, "$5.71"), ("Sonnet 5.5", 2.53, "$2.53"), ("Sonnet 5.6", 3.10, "$3.10")]),
+             ("Steps", "each step sends the whole conversation again", [("Opus 5.5", 79, "79"), ("Opus 5.6", 12, "12"), ("Sonnet 5.5", 66, "66"), ("Sonnet 5.6", 27, "27")]),
+             ("Text read per step", "characters", [("Opus 5.5", 6, "6k"), ("Opus 5.6", 119, "119k"), ("Sonnet 5.5", 9, "9k"), ("Sonnet 5.6", 44, "44k")]),
+             ("Total tokens", "new, re-read from cache and written", [("Opus 5.5", 11.0, "11.0M"), ("Opus 5.6", 2.4, "2.4M"), ("Sonnet 5.5", 11.1, "11.1M"), ("Sonnet 5.6", 5.1, "5.1M")]),
+             ("New tokens read", "the expensive kind: up to 40 times the cached price", [("Opus 5.5", 218, "218k"), ("Opus 5.6", 570, "570k"), ("Sonnet 5.5", 271, "271k"), ("Sonnet 5.6", 540, "540k")]),
+         ])],
+        ["<b>What it shows:</b> 5.6 reads in a few big batches, 5.5 in many small ones. So 5.6 re-reads the conversation far less, but takes in about twice as much new text or more, and new text is what costs. Prices per token are the same for both versions.",
+         "<b>Real errors:</b> wrong or outdated statements in the docs, checked against the code by a blind Opus 5.5 judge.",
+         "<b>Runs:</b> Opus 3 and 3, Sonnet 2 and 5, all at medium effort. *Sonnet 5.5 ran on an older Claude Code and was scored against a shorter list of errors, so its bars are only a rough guide. Opus 5.5 also had a higher limit before the conversation is summarised, which may add to its re-reading."],
+        [], "Costs are API list prices, a proxy for subscription usage", EXPL, FOOT56), 3560),
+    "opus56-delegation": (page(
+        "My old Haiku setups saved money on Opus 5.5, not on 5.6",
+        "The same setups on both versions, with my old 5.5 skill · mean per run",
+        [key56("Opus 5.5", "Opus 5.6", "Haiku 5.5"),
+         delegation_section("A big docs check", "85 pages of buildbot's docs", [
+             ("5.5", "Opus 5.5 alone", "30 real errors · 3 runs", 4.43, 0, 4.43, ""),
+             ("5.5", "Opus 5.5 + 16 Haiku helpers", "88 real errors · 5 runs", 1.85, 0.38, 2.24, "49% cheaper"),
+             ("5.6", "Opus 5.6 alone", "149 real errors · 3 runs", 5.71, 0, 5.71, ""),
+             ("5.6", "Opus 5.6 + 16 Haiku helpers", "169 real errors · 3 runs", 6.00, 0.86, 6.86, "20% more expensive"),
+         ]),
+         delegation_section("Coding with Haiku helpers", "five buildbot jobs added up", [
+             ("5.5", "Opus 5.5 alone", "2 to 7 runs per job", 4.25, 0, 4.25, ""),
+             ("5.5", "Opus 5.5 + Haiku helpers", "4 to 7 runs per job", 3.32, 0.13, 3.45, "19% cheaper"),
+             ("5.6", "Opus 5.6 alone", "3 to 5 runs per job", 4.00, 0, 4.00, ""),
+             ("5.6", "Opus 5.6 + Haiku helpers", "3 to 5 runs per job", 3.82, 0.19, 4.02, "about the same"),
+         ]),
+         delegation_section("Haiku writes the code, Opus reviews it", "three buildbot features added up", [
+             ("5.5", "Opus 5.5 alone", "4 runs per job", 3.43, 0, 3.43, ""),
+             ("5.5", "Opus 5.5 brief, Haiku, review", "4 runs per job", 2.29, 0.46, 2.75, "20% cheaper"),
+             ("5.6", "Opus 5.6 alone", "3 runs per job", 3.05, 0, 3.05, ""),
+             ("5.6", "Opus 5.6 brief, Haiku, review", "3 runs per job", 3.53, 0.40, 3.93, "29% more expensive"),
+         ])],
+        ["<b>Why it changed on the docs check:</b> Opus 5.5 left most of the reading to the helpers. Opus 5.6 read most of the material again itself, about 16 times as much text as 5.5 did in the same setup.",
+         "<b>What I did about it:</b> a new skill for 5.6 that limits what Opus reads while it checks the helpers' work. It has its own chart.",
+         "<b>Versions:</b> most 5.5 runs used an older Claude Code, so part of the difference could come from that."],
+        [], "Costs are API list prices, a proxy for subscription usage", EXPL, FOOT56), 4550),
+    "opus56-coding": (page(
+        "Coding: Sonnet 5.6 passed the same tests for far less",
+        "15 coding jobs in two open source projects, each model alone · Sonnet cost 27-56% of what Opus did",
+        [key56("Sonnet 5.6", "Opus 5.6"),
+         pairs_section("buildbot", "five ordinary jobs", [
+             ("Change a default setting", "with docs and a release note", 0.10, "5 of 5", 0.26, "3 of 3"),
+             ("Review a commit", "3 planted bugs, all found every time", 0.06, "5 of 5", 0.12, "3 of 3"),
+             ("Fix a bug far from its symptom", "", 0.21, "5 of 5", 0.80, "5 of 5"),
+             ("Add a fast API endpoint", "", 0.49, "5 of 5", 1.26, "3 of 3"),
+             ("A big feature", "database, API, cleanup and docs", 0.70, "5 of 5", 1.57, "3 of 3"),
+         ]),
+         pairs_section("beets", "five ordinary jobs", [
+             ("Change a default setting", "with docs", 0.11, "5 of 5", 0.20, "3 of 3"),
+             ("Review a commit", "3 planted bugs, all found every time", 0.12, "5 of 5", 0.27, "3 of 3"),
+             ("Fix a real bug far from its symptom", "", 0.24, "5 of 5", 0.68, "3 of 3"),
+             ("Add a fast API endpoint", "", 0.29, "5 of 5", 0.57, "3 of 3"),
+             ("A big feature", "database, command, API and docs", 0.70, "5 of 5", 1.77, "3 of 3"),
+         ]),
+         pairs_section("Harder jobs", "two on buildbot, three on beets", [
+             ("A cache with a hidden race", "buildbot", 0.27, "5 of 5*", 0.93, "5 of 5"),
+             ("A lock that can wait forever", "buildbot", 1.95, "5 of 5", 5.14, "3 of 3"),
+             ("A vague bug report", "beets", 0.55, "2 of 2*", 1.18, "1 of 1"),
+             ("Two scripts at once", "beets", 0.72, "2 of 2", 1.59, "1 of 1"),
+             ("Change how data is stored", "beets", 0.91, "2 of 2*", 2.19, "1 of 1"),
+         ])],
+        ["<b>What the tests don't show:</b> on the race and the lock, most Opus runs handled a side effect that every Sonnet run left in. Sonnet often warned about it. The scores come from hidden tests, and for the reviews from the planted bugs found.",
+         "<b>*Unfair tests:</b> I dropped four tests for every model after Sonnet 5.6 failed them. They rejected solutions that work, or asked for more than the job did. With them, Sonnet gets 4 of 5 on the race, 0 of 2 on the vague bug and 1 of 2 on the storage job.",
+         "<b>Few runs:</b> 1 to 5 per job, so small differences don't show. All of it is Python, at medium effort."],
+        [], "Costs are API list prices, a proxy for subscription usage", EXPL, FOOT56), 5340),
+    "opus56-tricky-coding": (page(
+        "Three tricky coding jobs: Sonnet went from 0 of 6 to 6 of 6",
+        "Same jobs, same hidden tests, same Claude Code version · one dot per run, filled if it was fully right",
+        [key56("Opus 5.5", "Opus 5.6", "Sonnet 5.5", "Sonnet 5.6"),
+         tricky_section(["Vague bug report", "Two scripts at once", "Data storage"], [
+             ("Opus 5.5", "1 run per job", [(1, 1), (0, 1), (1, 1)], 5.48),
+             ("Opus 5.6", "1 run per job", [(1, 1), (1, 1), (1, 1)], 4.96),
+             ("Sonnet 5.5", "2 runs per job", [(0, 2), (0, 2), (0, 2)], 1.42),
+             ("Sonnet 5.6", "2 runs per job", [(2, 2), (2, 2), (2, 2)], 2.17),
+         ])],
+        ["<b>The jobs, all on beets:</b> a script that sometimes shows old data, for several reasons. Two scripts that lose each other's changes. A change in how data is stored, where old libraries must be converted exactly once.",
+         "<b>What it shows:</b> Sonnet 5.5 fixed what I asked for, but missed what else depended on it. Sonnet 5.6 read more of the project first, got everything right, and cost about half as much again. That's still less than half of Opus.",
+         "<b>Few runs:</b> one or two per job is a hint, not proof. Three unfair tests are left out for every model. With them, Sonnet 5.6 gets 3 of 6."],
+        [], "Costs are API list prices, a proxy for subscription usage", EXPL, FOOT56), 2300),
+    "opus56-sonnet-docs": (page(
+        "Docs checks: Sonnet at high effort about matches Opus",
+        "Two big docs checks on 5.6, each model alone, plus the skill · mean per run",
+        [DOCS56_KEY,
+         errors_section("buildbot", "85 pages, 5,987 lines of docs", [
+             {"name": "Sonnet, medium effort", "small": "5 runs", "real": 121.0, "clear": 97.4, "false": 3.0, "cost": 3.10, "split": [("sonnet", 3.10)]},
+             {"name": "Sonnet, high effort", "small": "3 runs", "real": 147.3, "clear": 114.0, "false": 2.3, "cost": 4.19, "split": [("sonnet", 4.19)]},
+             {"name": "Sonnet, xhigh effort", "small": "1 run", "real": 166, "clear": 120, "false": 3.0, "cost": 4.72, "split": [("sonnet", 4.72)]},
+             {"name": "Opus, medium effort", "small": "3 runs", "real": 149.3, "clear": 118.3, "false": 1.7, "cost": 5.71, "split": [("opus", 5.71)]},
+             {"name": "The 5.6 skill", "small": "Opus + 40 Haiku helpers · 3 runs", "real": 166.3, "clear": 120.7, "false": 1.7, "cost": 3.91, "split": [("opus", 2.45), ("haiku", 1.46)], "pick": True},
+         ], cost_max=8.24),
+         errors_section("beets", "80 pages, 8,331 lines of docs", [
+             {"name": "Sonnet, medium effort", "small": "3 runs", "real": 66.0, "clear": 42.3, "false": 2.0, "cost": 3.77, "split": [("sonnet", 3.77)]},
+             {"name": "Sonnet, high effort", "small": "3 runs", "real": 112.7, "clear": 57.7, "false": 3.0, "cost": 5.03, "split": [("sonnet", 5.03)]},
+             {"name": "Sonnet, xhigh effort", "small": "1 run", "real": 123, "clear": 64, "false": 7.0, "cost": 8.24, "split": [("sonnet", 8.24)]},
+             {"name": "Opus, medium effort", "small": "3 runs", "real": 103.7, "clear": 58.3, "false": 5.7, "cost": 6.57, "split": [("opus", 6.57)]},
+             {"name": "The 5.6 skill", "small": "Opus + 50 Haiku helpers · 3 runs", "real": 114.0, "clear": 52.0, "false": 5.0, "cost": 4.29, "split": [("opus", 2.48), ("haiku", 1.80)], "pick": True},
+         ], cost_max=8.24)],
+        ["<b>What it shows:</b> at medium effort Sonnet finds less than Opus. At high effort it finds about as much, for about three quarters of the cost. The skill is still cheaper than that on both projects.",
+         "<b>Real errors:</b> wrong or outdated statements in the docs, checked against the code by a blind Opus 5.5 judge. <b>Wrong claims:</b> reported errors that weren't errors.",
+         "<b>xhigh</b> has one run per project, so it's only a hint."],
+        [], "Costs are API list prices, a proxy for subscription usage", EXPL, FOOT56), 4160),
 }
 
 

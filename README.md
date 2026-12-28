@@ -97,10 +97,18 @@ It loaded by itself in 9 of 9 runs on big docs checks, and stayed out in 8 of 8 
 
 **What changed from 5.5:**
 
+<p align="center">
+  <img src="charts/opus56-vs-55.png" alt="The same docs check, 85 pages of buildbot, mean per run. Opus 5.5: 30 real errors, $4.43, 79 steps, 6k characters read per step, 11.0M tokens in total, 218k new. Opus 5.6: 149 errors, $5.71, 12 steps, 119k characters per step, 2.4M tokens, 570k new. Sonnet 5.5: about 52 errors, $2.53, 66 steps, 9k characters per step, 11.1M tokens, 271k new. Sonnet 5.6: 121 errors, $3.10, 27 steps, 44k characters per step, 5.1M tokens, 540k new" width="700">
+</p>
+
 - **Opus 5.6 finds a lot more on its own.** On buildbot, 149 real errors against 30 for Opus 5.5, for $5.71 against $4.43. It reads about 2.6 times as much, and notices more of what it reads.
 - **That's also why the old way got expensive.** Even with 16 helpers, Opus 5.6 read most of the material again itself.
 - **The new skill fixes that part.** Opus checks what the helpers found, and leaves the rest of the reading to them.
 - **Handing code to Haiku stopped paying off.** On three features, with the brief and the review counted, it cost $3.93 in total (Opus $3.53, Haiku $0.40), against $3.05 for Opus 5.6 alone. On 5.5 the same three were 20% cheaper that way.
+
+<p align="center">
+  <img src="charts/opus56-delegation.png" alt="My old Haiku setups on both versions. Big docs check: Opus 5.5 alone $4.43, with 16 Haiku helpers $2.24 (Opus $1.85, Haiku $0.38). Opus 5.6 alone $5.71, with helpers $6.86 (Opus $6.00, Haiku $0.86). Five coding jobs: 5.5 alone $4.25, with helpers $3.45 (Opus $3.32, Haiku $0.13). 5.6 alone $4.00, with helpers $4.02 (Opus $3.82, Haiku $0.19). Three features written by Haiku and reviewed by Opus: 5.5 alone $3.43, with Haiku $2.75 (Opus $2.29, Haiku $0.46). 5.6 alone $3.05, with Haiku $3.93 (Opus $3.53, Haiku $0.40)" width="700">
+</p>
 
 **A third project, [mypy](https://github.com/python/mypy):** I had tuned the skill on buildbot and beets, so I tried the published version on docs it had never been scored on, 14 long pages (6,811 lines). **It missed my target:** I wanted at least 25% cheaper than Opus alone, and it was 11%.
 
@@ -112,6 +120,10 @@ It loaded by itself in 9 of 9 runs on big docs checks, and stayed out in 8 of 8 
 - **Why the saving was small:** Opus alone read 41-49% less text here than on the other two projects, so there was less to save. The skill sets its number of helpers by the lines of docs, so it still started 46.
 - **The extra errors are mostly minor ones.** On clear errors the two are about level.
 - **It was also slower,** 5.5 minutes against 4.
+
+<p align="center">
+  <img src="charts/opus56-coding.png" alt="15 coding jobs on Sonnet 5.6 and Opus 5.6. Both passed every fair test in every run. Sonnet cost 27-56% of what Opus did on each job, from $0.06 against $0.12 for a review to $1.95 against $5.14 for the lock bug" width="700">
+</p>
 
 **Coding:** five jobs on buildbot, from changing one default to a feature across the database, the API and the docs. Hidden tests check the code. I also checked for the care that tests miss, like a release note or a database index.
 
@@ -178,9 +190,17 @@ Sonnet's tokens cost half as much, and it also took in about a third less new te
 
 **And Opus 5.5?** I ran it once on each of the three jobs. It got 2 of 3 fully right, for $5.48. Sonnet 5.6 got all of its runs right for $2.17. On the two scripts, Opus 5.5 fixed the main problem, but a second script still couldn't open the library while the first was writing. It also warned that a failed move could leave the library out of step with the files, and left that unfixed. One run per job is only a hint.
 
+<p align="center">
+  <img src="charts/opus56-tricky-coding.png" alt="Three tricky coding jobs, runs fully right and cost of the three jobs. Opus 5.5: 2 of 3, $5.48. Opus 5.6: 3 of 3, $4.96. Sonnet 5.5: 0 of 6, $1.42. Sonnet 5.6: 6 of 6, $2.17" width="700">
+</p>
+
 **So far, Sonnet 5.6 hasn't failed a fair test in 66 coding runs on 15 jobs.** That doesn't make its code flawless: see the side effects above. In three of those runs it failed tests that I then dropped as unfair, for every model: one on the stale cache, one on the vague bug report and one on the storage job.
 
 **Sonnet at higher effort, on the same docs checks:** the numbers above are at medium effort, so I also tried Sonnet 5.6 alone at high and xhigh.
+
+<p align="center">
+  <img src="charts/opus56-sonnet-docs.png" alt="Docs checks with Sonnet 5.6 at three effort levels, against Opus 5.6 and the skill. The numbers are in the table below" width="700">
+</p>
 
 | Mean per run | buildbot: real errors (clear), cost | beets: real errors (clear), cost |
 | --- | --- | --- |
