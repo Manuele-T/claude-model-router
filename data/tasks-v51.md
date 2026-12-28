@@ -76,3 +76,43 @@ SHA-256 of the list of hashes the runner checks before every run (skill, runner,
 ```
 e9372368467e7f4b8585fbe41fc12c7026213ee1d873ea08cda37a91058bffc9
 ```
+
+## Results (2026-12-28)
+
+**It doesn't pass: the skill was only 11% cheaper than Opus alone, and it needed 25%.** It passed the other three lines.
+
+| Mean of 3 runs | The skill | Opus alone | Skill against Opus alone | Needed | |
+| --- | --- | --- | --- | --- | --- |
+| Real errors | 51.0 (48, 56, 49) | 34.0 (37, 34, 31) | 150% | at least 80% | passes |
+| Clear errors | 19.0 (19, 18, 20) | 17.7 (18, 18, 17) | 108% | at least 80% | passes |
+| **Cost** | **$3.05** (3.01, 3.20, 2.96) | **$3.41** (3.64, 3.33, 3.25) | **90%** | at most 75% | **fails** |
+| Wrong claims | 4.0, 7.3% of its claims | 2.7 | | at most 10% | passes |
+| Opus, Haiku | $1.75, $1.31 | $3.41, none | | | |
+| Minutes | 5.5 | 4.0 | | | |
+
+**The extra errors are mostly minor.** The skill reported 32 borderline errors per run, Opus alone 16. On clear errors they're about level.
+
+### Why the saving was small
+
+**Opus alone was much cheaper here, and the skill's cost didn't fall as much.**
+
+| Mean per run | mypy | buildbot | beets |
+| --- | --- | --- | --- |
+| Opus alone: cost | $3.41 | $5.71 | $6.57 |
+| Opus alone: text read, characters | 722k | 1,224k | 1,416k |
+| The skill: cost | $3.05 | $3.91 | $4.29 |
+| The skill: Opus, Haiku | $1.75, $1.31 | $2.45, $1.46 | $2.48, $1.80 |
+
+- **Opus alone read 41-49% less than on the other two projects.** By a rough count of its commands, the difference is in the code, not the docs. I think these pages are about fewer code files, but I haven't checked that.
+- **The skill sizes its helpers by lines of docs, not by code.** 6,811 lines gave 46 helpers, whatever there was to save.
+- **It wasn't a fault in the run.** All three started 46 helpers in one message, checked only with `show-lines.py` and made no empty requests.
+
+### Checks
+
+- **By hand, against the code, all as the judge said:** five statements where an answer called the doc wrong and the judge disagreed (`installed_packages.rst:72`, `running_mypy.rst:482`, `config_file.rst:674`, `common_issues.rst:479` and `580`), and six errors only the skill found (K32, K33, K34, K40, K72, K73 in the judge's list).
+- No run was cut off or repeated. Models are as planned, and every cost matches Claude Code's own within 1 cent.
+- Two of the runs with Opus alone tried to install packages, to run mypy. My guard blocked it, so they checked by reading, like the others.
+- **Skill, by phase:** Opus $0.65 before the helpers, nothing while they ran, $1.09 after. Cache reads are about 93% of its tokens and 21% of its cost (Opus alone: 84% and 10%).
+- **Spent:** $22.46, with $3.08 for scoring.
+
+**How to read it.** The skill finds as much as Opus alone on all three projects. The saving doesn't hold on all three: about a third on two, 11% here.

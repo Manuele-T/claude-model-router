@@ -880,8 +880,8 @@ CHARTS = {
         [],
         "Costs are API list prices, a proxy for subscription usage · Percentages compare with Opus alone, no skill · 4 runs per setup", EXPL), 3560),
     "opus56-docs-check": (page(
-        "Big docs checks on Opus 5.6: the skill saves about a third",
-        "Check 80-85 pages of docs against the code · mean per run",
+        "Big docs checks on Opus 5.6: the skill saves 11-35%",
+        "Check a big set of docs against the code, three projects · mean per run",
         [DOCS56_KEY,
          errors_section("buildbot", "85 pages, 5,987 lines of docs", [
              {"name": "Opus alone", "small": "3 runs", "real": 149.3, "clear": 118.3, "false": 1.7, "cost": 5.71, "split": [("opus", 5.71)]},
@@ -894,10 +894,14 @@ CHARTS = {
              {"name": "The 5.6 skill", "small": "Opus + 50 Haiku helpers · 3 runs", "real": 114.0, "clear": 52.0, "false": 5.0, "cost": 4.29, "split": [("opus", 2.48), ("haiku", 1.80)], "pick": True},
              {"name": "Sonnet alone", "small": "3 runs", "real": 66.0, "clear": 42.3, "false": 2.0, "cost": 3.77, "split": [("sonnet", 3.77)]},
              {"name": "The 5.5 way", "small": "Opus + 16 Haiku helpers · 3 runs", "real": 113.7, "clear": 57.0, "false": 9.0, "cost": 7.24, "split": [("opus", 6.08), ("haiku", 1.16)]},
+         ]),
+         errors_section("mypy", "14 pages, 6,811 lines of docs", [
+             {"name": "Opus alone", "small": "3 runs", "real": 34.0, "clear": 17.7, "false": 2.7, "cost": 3.41, "split": [("opus", 3.41)]},
+             {"name": "The 5.6 skill", "small": "Opus + 46 Haiku helpers · 3 runs", "real": 51.0, "clear": 19.0, "false": 4.0, "cost": 3.05, "split": [("opus", 1.75), ("haiku", 1.31)], "pick": True},
          ])],
         ["<b>Real errors:</b> wrong or outdated statements in the docs, checked against the code by a blind Opus 5.5 judge. <b>Wrong claims:</b> reported errors that weren't errors.",
-         "<b>The skill was tuned on these two projects,</b> and it took five versions. Its runs used the last draft before release."],
-        [], "Costs are API list prices, a proxy for subscription usage", EXPL, "github.com/Manuele-T/claude-model-router · December 2026"), 3600),
+         "<b>The skill was tuned on buildbot and beets,</b> and it took five versions. Its runs there used the last draft before release. The mypy runs used the published version. Sonnet alone and the 5.5 way weren't run on mypy."],
+        [], "Costs are API list prices, a proxy for subscription usage", EXPL, "github.com/Manuele-T/claude-model-router · December 2026"), 4500),
 }
 
 

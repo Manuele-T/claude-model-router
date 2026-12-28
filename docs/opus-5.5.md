@@ -1,6 +1,6 @@
 # Opus 5.5: the old skill, results and charts
 
-[Back to the README](../README.md) · [v1.0](v1-results.md) · [v2.0](v2-results.md) · [v3.0](v3-results.md) · [v4.0](v4-results.md) · [v5.0](v5-results.md) · [v6.0](v6-results.md)
+[Back to the README](../README.md) · [v1.0](v1-results.md) · [v2.0](v2-results.md) · [v3.0](v3-results.md) · [v4.0](v4-results.md) · [v5.0](v5-results.md) · [v6.0](v6-results.md) · [findings, summarised](../findings-recap/5.5-findings-summarised.md)
 
 This is the first part of the project, from v1 to v6: more than 900 benchmark runs with Opus 5.5, Sonnet 5.5 and Haiku 5.5. Until 25 December 2026 it was the README. I moved it here as it was, with the skill I tuned on these results.
 
