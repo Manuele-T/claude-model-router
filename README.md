@@ -72,10 +72,15 @@ It loaded by itself in 9 of 9 runs on big docs checks, and stayed out in 8 of 8 
 **The job:** check 80-85 pages of docs against the code and report every wrong claim, on two open source projects, [buildbot](https://github.com/buildbot/buildbot) and [beets](https://github.com/beetbox/beets). Haiku is Haiku 5.5.
 
 <p align="center">
-  <img src="charts/opus56-docs-check.png" alt="Docs checks on Opus 5.6, mean per run. buildbot: Opus alone 149 real errors (118 clear), $5.71. The 5.6 skill, Opus with 40 Haiku helpers: 166 (121 clear), $3.91 (Opus $2.45, Haiku $1.46). Sonnet alone: 121 (97 clear), $3.10. The 5.5 way, Opus with 16 Haiku helpers: 169 (122 clear), $6.86 (Opus $6.00, Haiku $0.86). beets: Opus alone 104 (58 clear), $6.57. The 5.6 skill, with 50 Haiku helpers: 114 (52 clear), $4.29 (Opus $2.48, Haiku $1.80). Sonnet alone: 66 (42 clear), $3.77. The 5.5 way: 114 (57 clear), $7.24 (Opus $6.08, Haiku $1.16). mypy: Opus alone 34 (17.7 clear), $3.41. The 5.6 skill, with 46 Haiku helpers: 51 (19 clear), $3.05 (Opus $1.75, Haiku $1.31)" width="700">
+  <img src="charts/opus56-docs-check.png" alt="Docs checks on Opus 5.6, mean per run. buildbot: Opus alone 149 real errors (118 clear), $5.71. The new skill, Opus with 40 Haiku helpers: 166 (121 clear), $3.91 (Opus $2.45, Haiku $1.46). Sonnet alone: 121 (97 clear), $3.10. The old skill, Opus with 16 Haiku helpers: 169 (122 clear), $6.86 (Opus $6.00, Haiku $0.86). beets: Opus alone 104 (58 clear), $6.57. The new skill, with 50 Haiku helpers: 114 (52 clear), $4.29 (Opus $2.48, Haiku $1.80). Sonnet alone: 66 (42 clear), $3.77. The old skill: 114 (57 clear), $7.24 (Opus $6.08, Haiku $1.16). mypy: Opus alone 34 (17.7 clear), $3.41. The new skill, with 46 Haiku helpers: 51 (19 clear), $3.05 (Opus $1.75, Haiku $1.31)" width="700">
 </p>
 
-*Clear errors* leaves out the ones that are real but minor or arguable. *The 5.5 way* is the setup I recommend for big docs checks on Opus 5.5.
+*Clear errors* leaves out the ones that are real but minor or arguable. In the charts, *the new skill* is the 5.6 skill, and *the old skill* is the 5.5 one ("the 5.5 way" in the tables).
+
+**How the two skills delegate a docs check:**
+
+- **The old skill:** one Haiku helper per group of pages, up to 16. Then Opus checks every finding, and it can open as much as it likes. Opus 5.6 read most of the material again that way, so the same reading was paid for twice.
+- **The new skill:** two Haiku helpers per group of about 300 lines. Opus waits for all of them, then checks their findings through a small script that shows only the lines it needs.
 
 <details>
 <summary>The same numbers as a table</summary>
@@ -107,7 +112,11 @@ It loaded by itself in 9 of 9 runs on big docs checks, and stayed out in 8 of 8 
 - **Handing code to Haiku stopped paying off.** On three features, with the brief and the review counted, it cost $3.93 in total (Opus $3.53, Haiku $0.40), against $3.05 for Opus 5.6 alone. On 5.5 the same three were 20% cheaper that way.
 
 <p align="center">
-  <img src="charts/opus56-delegation.png" alt="My old Haiku setups on both versions. Big docs check: Opus 5.5 alone $4.43, with 16 Haiku helpers $2.24 (Opus $1.85, Haiku $0.38). Opus 5.6 alone $5.71, with helpers $6.86 (Opus $6.00, Haiku $0.86). Five coding jobs: 5.5 alone $4.25, with helpers $3.45 (Opus $3.32, Haiku $0.13). 5.6 alone $4.00, with helpers $4.02 (Opus $3.82, Haiku $0.19). Three features written by Haiku and reviewed by Opus: 5.5 alone $3.43, with Haiku $2.75 (Opus $2.29, Haiku $0.46). 5.6 alone $3.05, with Haiku $3.93 (Opus $3.53, Haiku $0.40)" width="700">
+  <img src="charts/opus56-delegation-old-skill.png" alt="The old skill on both versions, against Opus alone. Big docs check: Opus 5.5 alone $4.43, with 16 Haiku helpers $2.24 (Opus $1.85, Haiku $0.38). Opus 5.6 alone $5.71, with helpers $6.86 (Opus $6.00, Haiku $0.86). Five coding jobs: 5.5 alone $4.25, with helpers $3.45 (Opus $3.32, Haiku $0.13). 5.6 alone $4.00, with helpers $4.02 (Opus $3.82, Haiku $0.19). Three features written by Haiku and reviewed by Opus: 5.5 alone $3.43, with Haiku $2.75 (Opus $2.29, Haiku $0.46). 5.6 alone $3.05, with Haiku $3.93 (Opus $3.53, Haiku $0.40)" width="700">
+</p>
+
+<p align="center">
+  <img src="charts/opus56-delegation-new-skill.png" alt="Big docs checks on Opus 5.6 with each skill. buildbot: Opus alone $5.71, old skill $6.86 (Opus $6.00, Haiku $0.86), new skill $3.91 (Opus $2.45, Haiku $1.46). beets: alone $6.57, old skill $7.24 (Opus $6.08, Haiku $1.16), new skill $4.29 (Opus $2.48, Haiku $1.80). mypy: alone $3.41, new skill $3.05 (Opus $1.75, Haiku $1.31)" width="700">
 </p>
 
 **A third project, [mypy](https://github.com/python/mypy):** I had tuned the skill on buildbot and beets, so I tried the published version on docs it had never been scored on, 14 long pages (6,811 lines). **It missed my target:** I wanted at least 25% cheaper than Opus alone, and it was 11%.
