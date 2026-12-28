@@ -163,6 +163,8 @@ Sonnet's tokens cost half as much, and it also took in about a third less new te
 - **5.6 costs about half as much again per run.** The price per token is the same, but it reads more of the project first.
 - **I dropped two more unfair tests here.** They only worked for one way of converting the data. With them, 5.6 gets 5 of 6. It's still three jobs and few runs.
 
+**And Opus 5.5?** I ran it once on each of the three jobs. It got 2 of 3 fully right, for $5.48. Sonnet 5.6 got all of its runs right for $2.17. On the two scripts, Opus 5.5 fixed the main problem, but a second script still couldn't open the library while the first was writing. It also warned that a failed move could leave the library out of step with the files, and left that unfixed. One run per job is only a hint.
+
 **So far, Sonnet 5.6 hasn't failed a fair test in 66 coding runs on 15 jobs.** That doesn't make its code flawless: see the side effects above. In three of those runs it failed tests that I then dropped as unfair, for every model: one on the stale cache, one on the vague bug report and one on the storage job.
 
 **Sonnet at higher effort, on the same docs checks:** the numbers above are at medium effort, so I also tried Sonnet 5.6 alone at high and xhigh.
@@ -216,6 +218,7 @@ Sonnet's tokens cost half as much, and it also took in about a third less new te
 | [11](data/tasks-v47.md) | Sonnet 5.6 alone on coding in a second project | Passed everything, for 42% of what Opus alone cost |
 | [12](data/tasks-v48.md) | Sonnet 5.6 and Opus 5.6 on three tricky coding jobs | Both solved all three in one run each, Sonnet for 42% of the cost. Too easy to separate them |
 | [13](data/tasks-v49.md) | Sonnet 5.5 on the same three jobs | 0 of 6 runs fully right, against 6 of 6 for Sonnet 5.6, for about two thirds of the cost |
+| [14](data/tasks-v50.md) | Opus 5.5 on the same three jobs, one run each | 2 of 3 fully right, for two and a half times the cost of Sonnet 5.6 |
 
 **Next:** the 5.6 skill on a third project.
 
