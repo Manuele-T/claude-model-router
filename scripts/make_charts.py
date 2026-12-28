@@ -264,6 +264,18 @@ def delegation_section(title, note, rows, full=1000, cost_max=6.86):
     return "\n".join(out)
 
 
+def reading_section(title, note, rows, full=1000, top=257):
+    """New tokens Opus itself read, one bar per setup: (version, setup, small, thousands of tokens, comment)."""
+    grid = 'style="grid-template-columns: 900px 1300px 1fr"'
+    out = [f"<h2>{esc(title)} <span>· {esc(note)}</span></h2>",
+           f'<div class="br h" {grid}><div>Setup</div><div>New tokens read by Opus itself</div><div>Against Opus alone</div></div>']
+    for version, name, small, tokens, comment in rows:
+        out.append(f'<div class="br" {grid}><div><b>{esc(name)}</b><small>{esc(small)}</small></div>'
+                   f'<div class="bar"><i style="width:{round(full * tokens / top)}px;background:{VERSIONS[f"Opus {version}"]}"></i>{tokens}k</div>'
+                   f"<div>{esc(comment)}</div></div>")
+    return "\n".join(out)
+
+
 def pairs_section(title, note, rows, full=1000, cost_max=5.14):
     """Sonnet and Opus cost per job, one above the other: (job, small, sonnet cost, sonnet passed, opus cost, opus passed)."""
     grid = 'style="grid-template-columns: 1050px 1fr"'
@@ -1047,6 +1059,26 @@ CHARTS = {
          "<b>Opus 5.5 isn't here</b> because I only ran the new skill on 5.6, the model it's made for.",
          "<b>The extra errors</b> compared with Opus alone are mostly minor ones. I tuned the skill on buildbot and beets, not on mypy."],
         [], "Costs are API list prices, a proxy for subscription usage", EXPL, FOOT56), 4000),
+    "opus56-coding-delegation": (page(
+        "Coding: on 5.6, Haiku doesn't take work off Opus",
+        "Three buildbot features added up · Opus alone, or Haiku writes the code and Opus briefs and reviews · mean per run",
+        [key56("Opus 5.5", "Opus 5.6", "Haiku 5.5"),
+         reading_section("What Opus reads", "new tokens only, without Haiku's", [
+             ("5.5", "Opus 5.5 alone", "4 runs per feature", 173, ""),
+             ("5.5", "Opus 5.5 + Haiku", "old skill · 4 runs per feature", 147, "15% less"),
+             ("5.6", "Opus 5.6 alone", "3 runs per feature", 244, ""),
+             ("5.6", "Opus 5.6 + Haiku", "old skill · 3 runs per feature", 257, "5% more"),
+         ]),
+         delegation_section("What it costs", "the same runs", [
+             ("5.5", "Opus 5.5 alone", "4 runs per feature", 3.43, 0, 3.43, ""),
+             ("5.5", "Opus 5.5 + Haiku", "old skill · 4 runs per feature", 2.29, 0.46, 2.75, "20% cheaper"),
+             ("5.6", "Opus 5.6 alone", "3 runs per feature", 3.05, 0, 3.05, ""),
+             ("5.6", "Opus 5.6 + Haiku", "old skill · 3 runs per feature", 3.53, 0.40, 3.93, "29% more expensive"),
+         ], cost_max=3.93)],
+        ["<b>Why it doesn't pay on 5.6:</b> Opus has to understand the project twice, once to write the brief for Haiku and once to review the result. On 5.6 that takes as much reading as doing the whole job, so you pay for the job and for Haiku on top.",
+         "<b>What I did about it:</b> the new skill leaves coding to Opus alone. For cheaper coding I'd use Sonnet 5.6 alone.",
+         "<b>Versions:</b> the 5.5 runs used an older Claude Code, so part of the difference could come from that."],
+        [], "Costs are API list prices, a proxy for subscription usage", EXPL, FOOT56), 3480),
     "opus56-coding": (page(
         "Coding: Sonnet 5.6 passed the same tests for far less",
         "15 coding jobs in two open source projects, each model alone · Sonnet cost 27-56% of what Opus did",

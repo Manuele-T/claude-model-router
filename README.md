@@ -134,6 +134,12 @@ It loaded by itself in 9 of 9 runs on big docs checks, and stayed out in 8 of 8 
   <img src="charts/opus56-coding.png" alt="15 coding jobs on Sonnet 5.6 and Opus 5.6. Both passed every fair test in every run. Sonnet cost 27-56% of what Opus did on each job, from $0.06 against $0.12 for a review to $1.95 against $5.14 for the lock bug" width="700">
 </p>
 
+**Why the new skill doesn't delegate coding:** Opus has to understand the project twice, once to write the brief for Haiku and once to review the result. On 5.6 that took as much reading as doing the whole job.
+
+<p align="center">
+  <img src="charts/opus56-coding-delegation.png" alt="Three buildbot features added up. New tokens read by Opus itself: Opus 5.5 alone 173k, with Haiku 147k. Opus 5.6 alone 244k, with Haiku 257k. Cost: Opus 5.5 alone $3.43, with Haiku $2.75 (Opus $2.29, Haiku $0.46). Opus 5.6 alone $3.05, with Haiku $3.93 (Opus $3.53, Haiku $0.40)" width="700">
+</p>
+
 **Coding:** five jobs on buildbot, from changing one default to a feature across the database, the API and the docs. Hidden tests check the code. I also checked for the care that tests miss, like a release note or a database index.
 
 | | Sonnet 5.6 alone | Opus 5.6 alone |
