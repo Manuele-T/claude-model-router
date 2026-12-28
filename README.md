@@ -150,7 +150,20 @@ Sonnet's tokens cost half as much, and it also took in about a third less new te
 - **One run each doesn't show how often a model fails.** It only shows that these jobs can be done.
 - **I dropped one unfair test for both models.** It asked for more than the job did, and only Sonnet's run failed it.
 
-**So far, Sonnet 5.6 hasn't failed a fair test in 63 coding runs on 15 jobs.** That doesn't make its code flawless: see the side effects above. Two more tests failed only for Sonnet, one on the stale cache and one here. I dropped both as unfair, for both models.
+**How much better is Sonnet 5.6 than 5.5?** I ran the same three jobs on both, with the same Claude Code version. The 5.6 column includes its runs from above.
+
+| 2 runs per job and version | Sonnet 5.5 | Sonnet 5.6 |
+| --- | --- | --- |
+| A vague bug report | 0 of 2 solved | 2 of 2 |
+| Two scripts at once | 0 of 2 | 2 of 2 |
+| Changing how data is stored | 0 of 2 | 2 of 2 |
+| **Cost, the three jobs added up** | **$1.42** | $2.17 |
+
+- **5.5 fixed what I asked for, but missed what else depended on it.** On the storage job it converted the data correctly, but the web API then listed lengths in milliseconds. On the two scripts, reading the library failed while another script was writing.
+- **5.6 costs about half as much again per run.** The price per token is the same, but it reads more of the project first.
+- **I dropped two more unfair tests here.** They only worked for one way of converting the data. With them, 5.6 gets 5 of 6. It's still three jobs and few runs.
+
+**So far, Sonnet 5.6 hasn't failed a fair test in 66 coding runs on 15 jobs.** That doesn't make its code flawless: see the side effects above. In three of those runs it failed tests that I then dropped as unfair, for every model: one on the stale cache, one on the vague bug report and one on the storage job.
 
 **Sonnet at higher effort, on the same docs checks:** the numbers above are at medium effort, so I also tried Sonnet 5.6 alone at high and xhigh.
 
@@ -174,7 +187,7 @@ Sonnet's tokens cost half as much, and it also took in about a third less new te
 | A big docs check on a tighter budget | **Sonnet 5.6 alone** at medium effort | 12-21% cheaper than the skill, but it found 27% and 42% fewer errors on the two projects |
 | A big docs check without the skill | **Sonnet 5.6 alone at high effort** | About as many errors as Opus alone, for 73% and 76% of the cost. It's slower, 10 to 13 minutes a run against about 7 |
 | A small docs check | **Opus alone** | Helpers saved less there: 24% on one set of docs, with an earlier version of the skill |
-| Coding | **Sonnet 5.6 alone** | It passed the same tests as Opus on all 15 jobs in two projects, for 27-56% of the cost. Three of those jobs had only one run each. You pick it yourself, the skill doesn't do it |
+| Coding | **Sonnet 5.6 alone** | It passed the same tests as Opus on all 15 jobs in two projects, for 27-56% of the cost. Three of those jobs had only one or two runs each. You pick it yourself, the skill doesn't do it |
 | Tricky logic, where a missed side effect would hurt | **Opus alone** | On the two hard jobs it dealt with side effects that Sonnet left in. It isn't a guarantee: one Opus fix had the same problem |
 
 **Strong hints, not proof:**
@@ -202,6 +215,7 @@ Sonnet's tokens cost half as much, and it also took in about a third less new te
 | [10](data/tasks-v37.md) | Sonnet 5.6 alone at higher effort on docs checks | At high it found about as much as Opus alone for about three quarters of the cost, but the skill is still cheaper |
 | [11](data/tasks-v47.md) | Sonnet 5.6 alone on coding in a second project | Passed everything, for 42% of what Opus alone cost |
 | [12](data/tasks-v48.md) | Sonnet 5.6 and Opus 5.6 on three tricky coding jobs | Both solved all three in one run each, Sonnet for 42% of the cost. Too easy to separate them |
+| [13](data/tasks-v49.md) | Sonnet 5.5 on the same three jobs | 0 of 6 runs fully right, against 6 of 6 for Sonnet 5.6, for about two thirds of the cost |
 
 **Next:** the 5.6 skill on a third project.
 
