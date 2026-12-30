@@ -100,3 +100,78 @@ SHA-256 of the list of hashes the runner checks before every run (runner, prompt
 ```
 7b70c6f571e03c73ec4cce8c1da50bfc5cb7d8f5031700194983b8afbc29173e
 ```
+
+## Results (2026-12-30)
+
+**Both setups land on "Half": all 24 runs passed, both cost less than the 75% line, but the side effect on 86 is handled too rarely.** Neither was dropped after round 1.
+
+| Mean of 3 runs | Haiku in chunks, then Opus review (HL) | Sonnet, then Opus review (SL) | Opus alone (earlier runs) | Sonnet alone (runs 1 to 3) |
+| --- | --- | --- | --- | --- |
+| 56 | $0.48 (Haiku $0.08, Opus $0.40) | $0.85 (Sonnet $0.50, Opus $0.35) | $1.26 | $0.50 |
+| 83 | $0.78 (Haiku $0.12, Opus $0.67) | $1.17 (Sonnet $0.69, Opus $0.48) | $1.57 | $0.69 |
+| 86 | $1.76 (Haiku $0.20, Opus $1.56) | $3.34 (Sonnet $2.08, Opus $1.25) | $5.14 | $2.08 |
+| **Main jobs added up** | **$3.02** (Haiku $0.39, Opus $2.63) | **$5.36** (Sonnet $3.27, Opus $2.08) | $7.97 | $3.27 |
+| **Share of Opus alone** | **38%** | **67%** | | 41% |
+| 75 | $0.52 (Haiku $0.06, Opus $0.46) | $0.69 (Sonnet $0.25, Opus $0.44) | $0.93 | $0.25 |
+| Runs that pass | 12 of 12 | 12 of 12 | 14 of 14 | 12 of 12 |
+| Side effect on 75 handled | 3 of 3 | 3 of 3 | 4 of 5 | 0 of 3 |
+| Side effect on 86 handled | **0 of 3** | **1 of 3** | 2 of 3 | 0 of 3 |
+
+Every run passed, so the cost per solved job is the same as the cost per run (3 of 3 on each job).
+
+### What the review did
+
+| | On Haiku's code | On Sonnet's code |
+| --- | --- | --- |
+| 56 | passed before the review too (3 of 3) | changed nothing in 3 of 3 |
+| 83 | passed before the review too (3 of 3) | changed something in 2 of 3 |
+| 86 | **0 of 3 passed before** (22 of 35 hidden tests each time), 3 of 3 after | fixed the side effect in 1 of 3 |
+| 75 | **0 of 3 passed before,** 3 of 3 after | fixed the side effect in 3 of 3 |
+
+- **Haiku needs the review on the harder jobs.** On 86 it never made waiting builds join the queue. Opus added that each time, which is why its review costs most there.
+- **It also found faults the tests don't cover.** In Haiku's code for 83, `?keep=true` compared a number column with a boolean, which PostgreSQL rejects (I checked the SQL it produces, not a real server). In one run a database method lacked its decorator (I checked the code).
+- **On Sonnet's code for 56 the review was money for nothing.**
+
+### Why the side effect on 86 was missed
+
+**The review fixes what it's warned about, and rarely finds a side effect by itself.** I looked at this after the runs, in the first session's final answers:
+
+| The 12 runs on 75 and 86 | Side effect handled at the end |
+| --- | --- |
+| The first session had warned about it | 6 of 6 |
+| It hadn't | 1 of 6 |
+
+- **With Haiku on 86, the review itself brought it in.** Before the review the side-effect test passes in all three runs, because builds didn't queue at all. After Opus added the queue it fails in all three. In one of them Opus describes the problem in its answer and leaves it.
+
+### Did the split hold?
+
+**Yes: none of Haiku's 879 requests was over 100k tokens,** and the biggest had 67k. Haiku's plans had 4 to 8 chunks.
+
+### Time and tokens
+
+| Minutes per run (work time) | HL | SL | Opus alone |
+| --- | --- | --- | --- |
+| 56 | 6.5 | 5.2 | 3.8 |
+| 83 | 10.9 | 6.5 | 4.0 |
+| 86 | 24.7 | 34.8 | 19.6 |
+| 75 | 7.5 | 4.1 | 4.0 |
+
+**Both are slower than Opus alone.** Cache reads are 88-92% of the tokens. They're 12-13% of Opus's cost and 29% of Haiku's.
+
+**Size of the change, added lines (mean):**
+
+| | HL | SL | Opus alone | Sonnet alone |
+| --- | --- | --- | --- | --- |
+| 56 | 522 | 357 | 398 | 357 |
+| 83 | 513 | 442 | 454 | 408 |
+| 86 | 1,163 | 996 | 1,601 | 793 |
+| 75 | 271 | 148 | 207 | 97 |
+
+### Checks
+
+- No run was cut off or repeated, the right models ran and no web tool was used. The fixed files didn't change during the test.
+- **Costs:** 21 of 24 match Claude Code's own within 1 cent. The three Haiku runs on 86 are 1.4 to 1.6 cents higher in Claude Code: it counts some Haiku use that isn't in the transcripts, and I don't know what. The tables use Claude Code's figures.
+- **Reading outside the script:** 10 commands counted in 24 runs. The counter misses reads inside longer commands, and in one run Opus reported some itself.
+- **Spent:** $18.19 (Opus $16.83, Haiku $1.36).
+
+**How to read it.** With tests as the measure, Haiku in chunks plus one Opus review did the work for 38% of Opus alone, and for a bit less than Sonnet alone. For logic where a side effect would hurt, neither setup is safe yet. It's one project, 3 runs per job, and both side effects were known when I wrote the review prompt, so nothing goes into the skill before a test on new jobs. How well the code is written isn't scored yet.
