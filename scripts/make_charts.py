@@ -317,6 +317,31 @@ def tricky_section(jobs, rows, full=560, cost_max=5.48):
     return "\n".join(out)
 
 
+def setups_section(title, note, rows, full=900, cost_max=7.97):
+    """One stacked cost bar per setup, any models: (setup, small, [(model, cost)], total, comment)."""
+    grid = 'style="grid-template-columns: 1000px 1180px 1fr"'
+    out = [f"<h2>{esc(title)} <span>· {esc(note)}</span></h2>",
+           f'<div class="br h" {grid}><div>Setup</div><div>Est. API cost (less is better)</div><div>Against Opus alone</div></div>']
+    for name, small, parts, total, comment in rows:
+        segs = "".join(f'<i style="width:{round(full * c / cost_max)}px;background:{VERSIONS[m]}"></i>' for m, c in parts)
+        split = " + ".join(f"{m.split()[0]} ${c:.2f}" for m, c in parts) if len(parts) > 1 else f"all {parts[0][0].split()[0]}"
+        out.append(f'<div class="br" {grid}><div><b>{esc(name)}</b><small>{esc(small)}</small></div>'
+                   f'<div><div class="bar"><span class="stack" style="gap:4px">{segs}</span>${total:.2f}</div><small>{split}</small></div>'
+                   f"<div>{esc(comment)}</div></div>")
+    return "\n".join(out)
+
+
+def dots_section(title, note, heads, rows, first=1000):
+    """Dots in columns, one per run: (name, small, [(filled, runs) per column])."""
+    grid = f'style="grid-template-columns: {first}px repeat({len(heads) - 1}, 1fr)"'
+    out = [f"<h2>{esc(title)} <span>· {esc(note)}</span></h2>", f'<div class="br h" {grid}>' + "".join(f"<div>{esc(h)}</div>" for h in heads) + "</div>"]
+    for name, small, cells in rows:
+        out.append(f'<div class="br" {grid}><div><b>{esc(name)}</b><small>{esc(small)}</small></div>' + "".join(
+            '<div class="dots">' + '<i class="y"></i>' * y + "<i></i>" * (n - y) + f'<b style="margin-left:14px">{y} of {n}{star}</b></div>'
+            for y, n, star in ((*c, "")[:3] for c in cells)) + "</div>")
+    return "\n".join(out)
+
+
 CHARTS = {
     "smaller-codebase": (page(
         "Delegating to cheaper models: smaller codebase",
@@ -1164,6 +1189,48 @@ CHARTS = {
          "<b>The new skill:</b> Opus splits the pages into batches of about 300 lines, two Haiku helpers check each batch, then Opus checks what they found.",
          "<b>xhigh</b> has one run per project, so it's only a hint."],
         [], "Costs are API list prices, a proxy for subscription usage", EXPL, FOOT56), 4290),
+    "opus56-coding-split": (page(
+        "Coding on 5.6: Haiku writes, Opus reviews, 62% cheaper",
+        "Three buildbot jobs added up · no brief from Opus, only one small review at the end · mean of 3 runs per job",
+        [key56("Opus 5.6", "Sonnet 5.6", "Haiku 5.5"),
+         setups_section("What it costs", "every run passed every fair test", [
+             ("Opus alone", "", [("Opus 5.6", 7.97)], 7.97, ""),
+             ("Sonnet, then an Opus review", "", [("Sonnet 5.6", 3.27), ("Opus 5.6", 2.08)], 5.36, "33% cheaper"),
+             ("Sonnet alone", "", [("Sonnet 5.6", 3.27)], 3.27, "59% cheaper"),
+             ("Haiku, then an Opus review", "Haiku plans, then works in 4 to 8 short sessions", [("Haiku 5.5", 0.39), ("Opus 5.6", 2.63)], 3.02, "62% cheaper"),
+         ]),
+         dots_section("Side effects the prompt doesn't mention", "one dot per run, filled if handled", ["Setup", "A stale cache", "A lock that can wait forever"], [
+             ("Opus alone", "", [(4, 5), (2, 3)]),
+             ("Sonnet, then an Opus review", "", [(3, 3), (1, 3)]),
+             ("Sonnet alone", "", [(0, 3), (0, 3)]),
+             ("Haiku, then an Opus review", "", [(3, 3), (0, 3)]),
+         ])],
+        ["<b>The jobs:</b> a fast API endpoint, a big feature across the database, API and docs, and a lock that can wait forever. The lock is 64% of what Opus alone costs. The stale cache is a fourth, smaller job, and its cost isn't in the bars.",
+         "<b>How it works:</b> your prompt goes straight to Haiku, which plans the job in chunks. Each chunk gets a new session, so none passes 100k tokens, where Haiku costs five times as much. Then Opus gets the changes and a limited look at the rest.",
+         "<b>What the tests don't show:</b> each side effect is a new problem the fix can cause somewhere else. On the lock, Opus alone is still the safest.",
+         "<b>Keep in mind:</b> one project, few runs, and it isn't in the skill yet. It's also slower than Opus alone, and I haven't scored how well the code is written."],
+        [], "Costs are API list prices, a proxy for subscription usage", EXPL, FOOT56), 3570),
+    "opus56-review-effect": (page(
+        "What one Opus review changes in Haiku's and Sonnet's code",
+        "Four buildbot coding jobs, 3 runs each · the same code before and after one small Opus 5.6 review",
+        [dots_section("Haiku's code: does it work?", "one dot per run, filled if it passed every fair test", ["Job", "Before the review", "After the review"], [
+             ("A fast API endpoint", "", [(3, 3), (3, 3)]),
+             ("A big feature", "database, API, cleanup and docs", [(3, 3), (3, 3)]),
+             ("A stale cache", "", [(0, 3), (3, 3)]),
+             ("A lock that can wait forever", "", [(0, 3), (3, 3)]),
+         ]),
+         dots_section("Side effects the prompt doesn't mention", "filled if handled", ["Code and job", "Before the review", "After the review"], [
+             ("Haiku, stale cache", "", [(0, 3), (3, 3)]),
+             ("Haiku, lock", "", [(3, 3, "*"), (0, 3)]),
+             ("Sonnet, stale cache", "", [(0, 3), (3, 3)]),
+             ("Sonnet, lock", "", [(0, 3), (1, 3)]),
+         ])],
+        ["<b>Haiku needs the review on harder jobs.</b> On the lock it failed 13 of 35 hidden tests in every run, because it only fixed half of the problem. Opus did the other half.",
+         "<b>*The lock with Haiku:</b> the side effect only appears once the job is finished, so Haiku's half didn't have it yet. Opus's own fix brought it in.",
+         "<b>Sonnet's code</b> passed every fair test before the review too. On the API endpoint the review changed nothing in all 3 runs.",
+         "<b>Cost of the review per job:</b> $0.40 to $1.56 on Haiku's code and $0.35 to $1.25 on Sonnet's. The lock costs the most.",
+         "<b>Keep in mind:</b> one project and 3 runs per job, and I knew both side effects when I wrote the review prompt."],
+        [], "Costs are API list prices, a proxy for subscription usage", EXPL, FOOT56), 3440),
 }
 
 
