@@ -141,6 +141,7 @@ Every run passed, so the cost per solved job is the same as the cost per run (3 
 | The first session had warned about it | 6 of 6 |
 | It hadn't | 1 of 6 |
 
+- **This is a hint, not proof.** Five of the six warned runs are on 75 and only one is on 86, so 75 may simply be easier to fix.
 - **With Haiku on 86, the review itself brought it in.** Before the review the side-effect test passes in all three runs, because builds didn't queue at all. After Opus added the queue it fails in all three. In one of them Opus describes the problem in its answer and leaves it.
 
 ### Did the split hold?
