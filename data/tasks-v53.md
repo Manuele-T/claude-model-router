@@ -83,3 +83,55 @@ SHA-256 of the list of hashes the runner checks before every run (runner, prompt
 ```
 a2301110243c4b3c33fd02e5bc0f90274a7e92dccfce775e361f98c3bf13b5d4
 ```
+
+## Results (2026-12-30)
+
+**Worse. Only 4 of 6 runs passed, so v52's review stays.** On 86 only 1 of 3 passed. On 75 everything still works.
+
+| | v53, new review | v52's review | Opus alone |
+| --- | --- | --- | --- |
+| 86, runs that pass | **1 of 3** | 3 of 3 | 3 of 3 |
+| 86, side effect handled | 1 of 3, but in a run that fails (see below) | 0 of 3 | 2 of 3 |
+| 86, cost per run | $1.88 (Haiku $0.22, Opus $1.65) | $1.76 (Haiku $0.20, Opus $1.56) | $5.14 |
+| 86, cost per solved job | **$5.63, 1 of 3** (Haiku $0.67, Opus $4.96) | $1.76, 3 of 3 | $5.14, 3 of 3 |
+| 75, runs that pass | 3 of 3 | 3 of 3 | 5 of 5 |
+| 75, side effect handled | 3 of 3 | 3 of 3 | 4 of 5 |
+| 75, cost per run and per solved job | $0.65 (Haiku $0.07, Opus $0.58) | $0.52 (Haiku $0.06, Opus $0.46) | $0.93 |
+
+Both jobs together cost $2.53 (Haiku $0.29, Opus $2.24), 42% of Opus alone.
+
+### What happened on 86
+
+| Run | Tests | What the review did |
+| --- | --- | --- |
+| 1 | pass | Found that waiting builds never join the queue, and fixed it. It saw the side effect, but left it with a warning in the docs, because a fix "would break rule 1" of the task |
+| 2 | 31 of 35 | Fixed the same gap, but kept a rule from Haiku's code that lets a small request delay a big one. The task forbids that, so the test is fair |
+| 3 | 22 of 35 | Never opened the file with that gap. The code passes 22 hidden tests, the same as before the review |
+
+- **The side effect counted as handled in run 3 isn't a real success.** It can't appear there, because builds still don't queue at all. So no working version on 86 handled it.
+- **Why run 3 missed the gap (a guess):** Haiku had said that this file "needed no change", and its risk list called the check there "stricter". Neither said that waiting builds don't queue. All three reviews in v52 found the gap, and only one of them had been warned about it. The new prompt and the risk list may have drawn Opus to other problems, but with 3 runs it can also be chance.
+- **Asking for a fix isn't enough.** In runs 1 and 3, Opus described the same side effect and gave a reason for leaving it: it goes against the task's first rule.
+
+### What the risk list and the second look did
+
+- **On 75 the list named the side effect in 3 of 3 runs,** and Opus fixed it each time. The old review did that too, without a list.
+- **On 86 it never named it.** It couldn't: Haiku's code doesn't have the problem yet. It did name a fault with builds that wait for two locks. Opus fixed that in all three runs, but at least one of v52's reviews had fixed it too.
+- **Opus used the new command to look at its own changes in all 6 runs.**
+
+### Cost, time and size
+
+- **Why it costs more:** Opus takes in more text (75: 36k new tokens against 29k, and runs 1 and 2 on 86 86-105k against 71-73k), and rereads it more often. Run 3 on 86 was cheaper because it did less.
+- **The risk list itself is cheap:** $0.01 to $0.03.
+- **Minutes per run:** 27 on 86 (v52: 25) and 11 on 75 (v52: 7.5).
+- **Added lines, mean:** 862 on 86 (v52: 1,163) and 202 on 75 (v52: 271).
+- **Cache reads:** 85-92% of Opus's tokens and 9-18% of its cost. For Haiku 89-92% and 19-28%.
+- **Haiku's split held again:** none of its 433 requests was over 100k tokens, and the biggest had 67k.
+
+### Checks
+
+- **One run was repeated.** The PC shut down during the first try of run 1 on 86, before the review. It has no result and isn't counted ($0.19 of Haiku). The redo is `zb1b`. The PC then ran a newer Linux kernel, so times may differ a little.
+- The right models ran, no web tool was used, and the fixed files didn't change.
+- **Costs:** 4 of 6 match Claude Code's own within 1 cent. Runs 2 and 3 on 86 are 2.1 and 1.5 cents higher in Claude Code. The tables use Claude Code's figures.
+- **Spent:** $7.58 (Opus $6.71, Haiku $0.87), plus the $0.19.
+
+**How to read it.** A longer review prompt didn't make the review better, and on 86 it may have made it worse. Over both tests, Haiku plus an Opus review passed 4 of 6 runs on 86 and 6 of 6 on 75. As fixed before the runs, there's no second round of prompt changes. Jobs like 86, with locks, queues and things that run at the same time, look like work for Opus alone.
