@@ -343,20 +343,30 @@ def dots_section(title, note, heads, rows, first=1000):
 
 
 def quality_page(title, task, rows):
-    """One test per chart: (model or setup, colour, score out of 5, its four marks, what it got right or wrong)."""
+    """One test per chart: (model or setup, colour, score out of 5, its four marks, (cost, split, tokens, time), what it got right or wrong)."""
     cols = "grid-template-columns: 700px 800px 230px 310px 130px 1fr"
+    took = "grid-template-columns: 700px 800px 610px 1fr"
     one = lambda v: f"{int(v * 10 + 0.5) / 10}"
-    head = "".join(f"<div>{h}</div>" for h in ("", "Code quality, out of 5 (higher is better)", "Structure", "No repetition", "Fit", "Speed"))
+    row = lambda names: "".join(f"<div>{h}</div>" for h in names)
+    label = lambda name: f'<div><b style="white-space:nowrap">{esc(name)}</b></div>'
     bars = "".join(
-        f'<div class="br" style="{cols}"><div><b style="white-space:nowrap">{esc(name)}</b></div>'
+        f'<div class="br" style="{cols}">{label(name)}'
         f'<div class="bar"><i style="width:{round(640 * score / 5)}px;background:{VERSIONS[model]}"></i>{one(score)}</div>'
         + "".join(f'<div style="font-size:48px;color:#444">{one(m)}</div>' for m in marks) + "</div>"
-        for name, model, score, marks, _ in rows)
-    notes = [f'<span style="font-size:46px"><b>{esc(name)}:</b> {esc(note)}</span>' for name, _, _, _, note in rows]
-    notes.append('<span style="font-size:46px"><b>The score</b> is the average of four marks. <b>Structure:</b> easy to follow. <b>No repetition:</b> no copied code. '
-                 "<b>Fit:</b> follows the project's style and docs. <b>Speed:</b> no slow or wasted work.</span>")
-    return page(title, task, [f'<div class="br h" style="{cols}; margin-top: 90px">{head}</div>{bars}'],
-                notes, [], "Every run passed its tests. Mean of 3 runs each. Scored by an AI judge (Opus 5.5) that didn't know who wrote the code.",
+        for name, model, score, marks, _, _ in rows)
+    used = "".join(
+        f'<div class="br" style="{took}">{label(name)}<div><b>{cost}</b>' + (f"<small>{esc(split)}</small>" if split else "")
+        + f'</div><div><b>{tokens}</b></div><div><b>{time}</b></div></div>'
+        for name, _, _, _, (cost, split, tokens, time), _ in rows)
+    big = lambda x: f'<span style="font-size:46px">{x}</span>'
+    notes = [big(f"<b>{esc(name)}:</b> {esc(note)}") for name, _, _, _, _, note in rows]
+    notes.append(big("<b>The score</b> is the average of four marks. <b>Structure:</b> easy to follow. <b>No repetition:</b> no copied code. "
+                     "<b>Fit:</b> follows the project's style and docs. <b>Fast code:</b> no slow or wasted work."))
+    notes.append(big("<b>Tokens:</b> everything read and written, also text the model reads again, which is very cheap. "
+                     "<b>Time:</b> how long the models worked, without the waiting in between."))
+    return page(title, task, [f'<div class="br h" style="{cols}; margin-top: 90px">{row(("", "Code quality, out of 5 (higher is better)", "Structure", "No repetition", "Fit", "Fast code"))}</div>{bars}'
+                              f'<div class="br h" style="{took}; margin-top: 90px">{row(("", "API cost", "Tokens, all types", "Time"))}</div>{used}'],
+                notes, [], "Every run passed its tests. Mean of 3 runs each, at API list prices. Scored by an AI judge (Opus 5.5) that didn't know who wrote the code.",
                 "What they got right or wrong", FOOT56)
 
 
@@ -1231,24 +1241,24 @@ CHARTS = {
         [], "Costs are API list prices, a proxy for subscription usage", EXPL, FOOT56), 3650),
     "opus56-quality-1-api": (quality_page(
         "Code quality, test 1: a new API endpoint", "Count a builder's finished builds by result, and stay fast with millions of builds", [
-            ("Opus 5.6", "Opus 5.6", 4.83, (5.00, 5.00, 4.33, 5.00), "clean code, only tiny remarks about names and where a test goes."),
-            ("Sonnet 5.6", "Sonnet 5.6", 4.67, (4.67, 5.00, 4.00, 5.00), "almost as clean. Small slips, like an unclear name or a missing test."),
-            ("Haiku 5.5 + Opus review", "Haiku 5.5", 3.75, (4.00, 3.00, 3.33, 4.67), "the code works, but the tests repeat the same block five to seven times. Two of three runs left the new function out of the docs.")]), 2120),
+            ("Opus 5.6", "Opus 5.6", 4.83, (5.00, 5.00, 4.33, 5.00), ("$1.26", "", "1.1M", "2.0 min"), "clean code, only tiny remarks about names and where a test goes."),
+            ("Sonnet 5.6", "Sonnet 5.6", 4.67, (4.67, 5.00, 4.00, 5.00), ("$0.50", "", "0.8M", "1.8 min"), "almost as clean. Small slips, like an unclear name or a missing test."),
+            ("Haiku 5.5 + Opus review", "Haiku 5.5", 3.75, (4.00, 3.00, 3.33, 4.67), ("$0.48", "Haiku $0.08 + Opus $0.40", "3.0M", "4.7 min"), "the code works, but the tests repeat the same block five to seven times. Two of three runs left the new function out of the docs.")]), 3000),
     "opus56-quality-2-feature": (quality_page(
         "Code quality, test 2: a bigger feature", "Let people mark a build as \"keep\", so the cleanup never deletes its logs", [
-            ("Opus 5.6", "Opus 5.6", 4.83, (5.00, 5.00, 4.33, 5.00), "clean code that follows the project's own way of doing things."),
-            ("Sonnet 5.6", "Sonnet 5.6", 4.17, (4.00, 4.33, 3.33, 5.00), "good, but it wrote its own filter code when the project already has a function for that."),
-            ("Haiku 5.5 + Opus review", "Haiku 5.5", 3.92, (4.00, 4.00, 3.67, 4.00), "in two of three runs, filtering by \"keep\" loads every build first, which is slow on a big database.")]), 2120),
+            ("Opus 5.6", "Opus 5.6", 4.83, (5.00, 5.00, 4.33, 5.00), ("$1.57", "", "1.0M", "2.5 min"), "clean code that follows the project's own way of doing things."),
+            ("Sonnet 5.6", "Sonnet 5.6", 4.17, (4.00, 4.33, 3.33, 5.00), ("$0.69", "", "1.3M", "2.3 min"), "good, but it wrote its own filter code when the project already has a function for that."),
+            ("Haiku 5.5 + Opus review", "Haiku 5.5", 3.92, (4.00, 4.00, 3.67, 4.00), ("$0.78", "Haiku $0.12 + Opus $0.67", "4.7M", "7.2 min"), "in two of three runs, filtering by \"keep\" loads every build first, which is slow on a big database.")]), 3000),
     "opus56-quality-3-cache": (quality_page(
         "Code quality, test 3: a cache", "Stop asking the database for the same projects again and again", [
-            ("Opus 5.6", "Opus 5.6", 4.25, (4.00, 4.33, 3.67, 5.00), "good, but it put the default cache size in a second place."),
-            ("Sonnet 5.6", "Sonnet 5.6", 4.42, (4.00, 5.00, 4.00, 4.67), "the shortest code. But all three runs miss a hidden problem: with several servers, the cache can show old data. The tests and the score don't count that."),
-            ("Haiku 5.5 + Opus review", "Haiku 5.5", 3.92, (3.33, 4.00, 3.67, 4.67), "it handles the hidden problem, but with more code than needed. The new function isn't in the docs.")]), 2190),
+            ("Opus 5.6", "Opus 5.6", 4.25, (4.00, 4.33, 3.67, 5.00), ("$0.91", "", "0.6M", "1.5 min"), "good, but it put the default cache size in a second place."),
+            ("Sonnet 5.6", "Sonnet 5.6", 4.42, (4.00, 5.00, 4.00, 4.67), ("$0.25", "", "0.3M", "0.8 min"), "the shortest code. But all three runs miss a hidden problem: with several servers, the cache can show old data. The tests and the score don't count that."),
+            ("Haiku 5.5 + Opus review", "Haiku 5.5", 3.92, (3.33, 4.00, 3.67, 4.67), ("$0.52", "Haiku $0.06 + Opus $0.46", "2.4M", "4.8 min"), "it handles the hidden problem, but with more code than needed. The new function isn't in the docs.")]), 3070),
     "opus56-quality-4-lock": (quality_page(
         "Code quality, test 4: a hard lock bug", "A build that needs several places can wait forever while smaller ones pass it", [
-            ("Opus 5.6", "Opus 5.6", 2.25, (1.67, 3.33, 2.00, 2.00), "far too much code, about 820 new lines, and hard to follow. But it's the only one that solves a hidden problem, in two of three runs."),
-            ("Sonnet 5.6", "Sonnet 5.6", 3.33, (2.67, 4.00, 3.67, 3.00), "about half the code, still hard to follow in places. It misses the hidden problem."),
-            ("Haiku 5.5 + Opus review", "Haiku 5.5", 3.75, (3.33, 4.00, 3.67, 4.00), "the shortest fix, not counting its tests, and the fewest serious remarks. It misses the hidden problem too.")]), 2190),
+            ("Opus 5.6", "Opus 5.6", 2.25, (1.67, 3.33, 2.00, 2.00), ("$5.14", "", "4.6M", "15 min"), "far too much code, about 820 new lines, and hard to follow. But it's the only one that solves a hidden problem, in two of three runs."),
+            ("Sonnet 5.6", "Sonnet 5.6", 3.33, (2.67, 4.00, 3.67, 3.00), ("$2.08", "", "5.4M", "9 min"), "about half the code, still hard to follow in places. It misses the hidden problem."),
+            ("Haiku 5.5 + Opus review", "Haiku 5.5", 3.75, (3.33, 4.00, 3.67, 4.00), ("$1.76", "Haiku $0.20 + Opus $1.56", "6.3M", "18 min"), "the shortest fix, not counting its tests, and the fewest serious remarks. It misses the hidden problem too.")]), 3070),
     "opus56-review-effect": (page(
         "What one Opus review changes in Haiku's and Sonnet's code",
         "Four buildbot coding jobs, 3 runs each · the same code before and after one small Opus 5.6 review",
