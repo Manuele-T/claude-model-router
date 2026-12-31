@@ -74,5 +74,7 @@ About $13 for the 16 judge sessions, all Opus 5.5. That's a guess from the last 
 SHA-256 of the list of hashes the judge's runner checks before every session (criteria, scripts, task texts, the scored code, the old scores, global rules):
 
 ```
-9629c8f0e1de47dc692bb780e4b7a1926d52a462ab011a3bd9135152a6178d44
+2c13a72aa01cee637280a2d6de8174612a622c97009210466549a54c8472cca9
 ```
+
+**Changed before any scoring, 2026-12-31:** the hash is new because I edited one of my own Claude Code safety hooks, which now asks about big deletions and less often about small ones. Nothing else in the list changed.
