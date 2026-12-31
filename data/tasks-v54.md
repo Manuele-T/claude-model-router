@@ -107,3 +107,65 @@ SHA-256 of the list of hashes the judge's runner checks before every session (cr
 ```
 e6651923711fcdcead24ab6c9f0afd06bae8c633afd5896fd853226947c435ac
 ```
+
+## Results of round 1 (2026-12-31)
+
+**No clear difference, so Haiku plus review goes to the final test.** But look at the jobs one by one: it scores lower than Sonnet alone on three of the four, and higher on the lock bug.
+
+Mean overall score, 1 to 5, three runs each:
+
+| Job | Opus 5.6 alone | Sonnet 5.6 alone | Haiku 5.5, then an Opus 5.6 review |
+| --- | --- | --- | --- |
+| 56, fast API endpoint | 4.83 | 4.67 | 3.75 |
+| 83, big feature | 4.83 | 4.17 | 3.92 |
+| 75, stale cache | 4.25 | 4.42 | 3.92 |
+| 86, lock bug | 2.25 | 3.33 | 3.75 |
+| **All four** | **4.04** | **4.15** | **3.83** |
+
+| All four jobs | Opus alone | Sonnet alone | Haiku plus review |
+| --- | --- | --- | --- |
+| Structure | 3.92 | 3.83 | 3.67 |
+| Duplication | 4.42 | 4.58 | **3.75** |
+| Fit with the project | 3.58 | 3.75 | 3.58 |
+| Performance | 4.25 | 4.42 | 4.33 |
+| Major problems | 16 | 10 | 12 |
+| Minor problems | 24 | 35 | **65** |
+
+| Comparison | Gap | Ahead in | Result |
+| --- | --- | --- | --- |
+| Haiku plus review against Sonnet alone | -0.31 | 4.5 of 12 | No clear difference |
+| Haiku plus review against Opus alone | -0.21 | 3 of 12 | No clear difference |
+
+### What's behind the numbers
+
+- **Haiku's code is wordier, mostly in the tests.** 11 of its 17 duplication problems are in test files: the same block of test data copied five to ten times. On 56 those copies were there before the review, and Opus left them in.
+- **It has the most small remarks,** 65 against 35 and 24: missing docs, a wrong version in a file name, code that isn't needed.
+- **On 86 the order turns around.** Opus gets the lowest score of all: 15 of its 16 major problems are on this job. It adds 821 lines of code on average, against 441 for Sonnet and 331 for Haiku plus review. The judge calls it far more than the fix needs and very hard to follow.
+- **That isn't a win for Haiku yet.** The judge also noted that in two of its three runs a build waits in one lock's queue at a time, so later builds can still pass it on its other locks. And over two tests, Haiku plus review passes only 4 of 6 runs on this job. Some of Opus's extra code may be there for such cases (a guess, not checked).
+
+**Seen only after the scoring, so it's a hint and not a result:** without 86, Haiku plus review is 0.56 behind Sonnet alone and ahead in 1.5 of 9 packets. That matters, because jobs like 86 are the ones we'd give to Opus anyway. The final test needs enough everyday jobs to settle this.
+
+### By script
+
+Mean per run:
+
+| | Opus alone | Sonnet alone | Haiku plus review |
+| --- | --- | --- | --- |
+| 56: code lines added / test lines added / complexity | 126 / 211 / 8 | 115 / 186 / 8 | 137 / 336 / 9 |
+| 83 | 109 / 281 / 12 | 104 / 251 / 12 | 115 / 344 / 10 |
+| 75 | 57 / 131 / 11 | 28 / 61 / 6 | 56 / 210 / 12 |
+| 86 | 821 / 757 / 154 | 441 / 332 / 86 | 331 / 822 / 62 |
+
+- **New dependencies:** none, in any run. One setup file changed, only to register a new class.
+- **Security:** no real problem. All warnings are `assert` lines, plus one `except` that hides errors, in a run of the longer review we dropped.
+- **Lint:** clean, except for two Haiku runs. One has 2 small warnings. The other, on 86, has 67, because Haiku put a new function in the middle of an import block in a test file. The review didn't fix either.
+
+### Checks
+
+- **How steady is the judge?** The same change judged twice is 0.21 apart on average, under the limit of 0.5. Two of the 12 moved more: Sonnet on 86 by 1 point, Haiku plus review on 56 by 0.75. Using the second scores instead gives the same result.
+- **I checked all 51 major problems in the code** before opening the names, the repeats included. Each one is about something that's really there. A few are overstated, or a matter of taste. On 86, I checked the claims and didn't read every line.
+- **Blind:** in the transcripts, no judge opened another folder of results, the names or an earlier run.
+- **One failed start:** the sign-in had expired, so the first try stopped with 0 tokens. Nothing had been judged.
+- **Spent:** $15.68, all Opus 5.5, for 16 sessions.
+
+**How to read it.** The scores don't rule out Haiku plus review, but they don't speak for it either. Sonnet alone costs about the same on these four jobs ($3.52 against $3.54) and writes cleaner code on three of them. So the final test has to show a reason to prefer Haiku plus review.
