@@ -342,6 +342,24 @@ def dots_section(title, note, heads, rows, first=1000):
     return "\n".join(out)
 
 
+def quality_page(title, task, rows):
+    """One test per chart: (model or setup, colour, score out of 5, its four marks, what it got right or wrong)."""
+    cols = "grid-template-columns: 700px 800px 230px 310px 130px 1fr"
+    one = lambda v: f"{int(v * 10 + 0.5) / 10}"
+    head = "".join(f"<div>{h}</div>" for h in ("", "Code quality, out of 5 (higher is better)", "Structure", "No repetition", "Fit", "Speed"))
+    bars = "".join(
+        f'<div class="br" style="{cols}"><div><b style="white-space:nowrap">{esc(name)}</b></div>'
+        f'<div class="bar"><i style="width:{round(640 * score / 5)}px;background:{VERSIONS[model]}"></i>{one(score)}</div>'
+        + "".join(f'<div style="font-size:48px;color:#444">{one(m)}</div>' for m in marks) + "</div>"
+        for name, model, score, marks, _ in rows)
+    notes = [f'<span style="font-size:46px"><b>{esc(name)}:</b> {esc(note)}</span>' for name, _, _, _, note in rows]
+    notes.append('<span style="font-size:46px"><b>The score</b> is the average of four marks. <b>Structure:</b> easy to follow. <b>No repetition:</b> no copied code. '
+                 "<b>Fit:</b> follows the project's style and docs. <b>Speed:</b> no slow or wasted work.</span>")
+    return page(title, task, [f'<div class="br h" style="{cols}; margin-top: 90px">{head}</div>{bars}'],
+                notes, [], "Every run passed its tests. Mean of 3 runs each. Scored by an AI judge (Opus 5.5) that didn't know who wrote the code.",
+                "What they got right or wrong", FOOT56)
+
+
 CHARTS = {
     "smaller-codebase": (page(
         "Delegating to cheaper models: smaller codebase",
@@ -1103,7 +1121,7 @@ CHARTS = {
          "<b>The extra errors</b> compared with Opus alone are mostly minor ones. I tuned the skill on buildbot and beets, not on mypy."],
         [], "Costs are API list prices, a proxy for subscription usage", EXPL, FOOT56), 4160),
     "opus56-coding-delegation": (page(
-        "Coding on 5.6: with Haiku, same quality, higher cost",
+        "Coding on 5.6: with Haiku, same tests passed, higher cost",
         "Three buildbot features added up · Opus alone, or Haiku writes the code and Opus briefs and reviews · mean per run",
         [key56("Opus 5.5", "Opus 5.6", "Haiku 5.5"),
          passed_section("Does the code work?", "one dot per run, filled if it passed", [
@@ -1118,7 +1136,7 @@ CHARTS = {
              ("5.6", "Opus 5.6 alone", "3 runs per feature", 244, "", 3.05, 0, 3.05, ""),
              ("5.6", "Opus 5.6 + Haiku", "old skill · 3 runs per feature", 257, "5% more", 3.53, 0.40, 3.93, "29% more"),
          ])],
-        ["<b>Tests:</b> a run passes if it gets everything right: 9 to 17 hidden tests per feature, buildbot's whole test suite of about 6,440 tests, and 2 to 4 checks on things like docs, API spec and release note. All 42 runs passed, so on these features only the cost differs.",
+        ["<b>Tests:</b> a run passes if it gets everything right: 9 to 17 hidden tests per feature, buildbot's whole test suite of about 6,440 tests, and 2 to 4 checks on things like docs, API spec and release note. All 42 runs passed. I didn't compare how well the code is written here.",
          "<b>Why it doesn't pay on 5.6:</b> Opus has to understand the project twice, once to write the brief for Haiku and once to review the result. On 5.6 that takes as much reading as doing the whole job, so you pay for the job and for Haiku on top.",
          "<b>What I did about it:</b> the new skill leaves coding to Opus alone. For cheaper coding I'd use Sonnet 5.6 alone.",
          "<b>Versions:</b> the 5.5 runs used an older Claude Code, so part of the difference could come from that."],
@@ -1208,8 +1226,29 @@ CHARTS = {
         ["<b>The jobs:</b> a fast API endpoint, a big feature across the database, API and docs, and a lock that can wait forever. The lock is 64% of what Opus alone costs. The stale cache is a fourth, smaller job, and its cost isn't in the bars.",
          "<b>How it works:</b> your prompt goes straight to Haiku, which plans the job in chunks. Each chunk gets a new session, so none passes 100k tokens, where Haiku costs five times as much. Then Opus gets the changes and a limited look at the rest.",
          "<b>What the tests don't show:</b> each side effect is a new problem the fix can cause somewhere else. On the lock, Opus alone is still the safest.",
-         "<b>Keep in mind:</b> one project, few runs, and it isn't in the skill yet. It's also slower than Opus alone, and I haven't scored how well the code is written."],
-        [], "Costs are API list prices, a proxy for subscription usage", EXPL, FOOT56), 3570),
+         "<b>Keep in mind:</b> one project, few runs, and it isn't in the skill yet. It's also slower than Opus alone.",
+         "<b>Code quality:</b> no clear difference between Opus alone, Sonnet alone and Haiku with a review. It has its own charts. I didn't score Sonnet with a review."],
+        [], "Costs are API list prices, a proxy for subscription usage", EXPL, FOOT56), 3650),
+    "opus56-quality-1-api": (quality_page(
+        "Code quality, test 1: a new API endpoint", "Count a builder's finished builds by result, and stay fast with millions of builds", [
+            ("Opus 5.6", "Opus 5.6", 4.83, (5.00, 5.00, 4.33, 5.00), "clean code, only tiny remarks about names and where a test goes."),
+            ("Sonnet 5.6", "Sonnet 5.6", 4.67, (4.67, 5.00, 4.00, 5.00), "almost as clean. Small slips, like an unclear name or a missing test."),
+            ("Haiku 5.5 + Opus review", "Haiku 5.5", 3.75, (4.00, 3.00, 3.33, 4.67), "the code works, but the tests repeat the same block five to seven times. Two of three runs left the new function out of the docs.")]), 2120),
+    "opus56-quality-2-feature": (quality_page(
+        "Code quality, test 2: a bigger feature", "Let people mark a build as \"keep\", so the cleanup never deletes its logs", [
+            ("Opus 5.6", "Opus 5.6", 4.83, (5.00, 5.00, 4.33, 5.00), "clean code that follows the project's own way of doing things."),
+            ("Sonnet 5.6", "Sonnet 5.6", 4.17, (4.00, 4.33, 3.33, 5.00), "good, but it wrote its own filter code when the project already has a function for that."),
+            ("Haiku 5.5 + Opus review", "Haiku 5.5", 3.92, (4.00, 4.00, 3.67, 4.00), "in two of three runs, filtering by \"keep\" loads every build first, which is slow on a big database.")]), 2120),
+    "opus56-quality-3-cache": (quality_page(
+        "Code quality, test 3: a cache", "Stop asking the database for the same projects again and again", [
+            ("Opus 5.6", "Opus 5.6", 4.25, (4.00, 4.33, 3.67, 5.00), "good, but it put the default cache size in a second place."),
+            ("Sonnet 5.6", "Sonnet 5.6", 4.42, (4.00, 5.00, 4.00, 4.67), "the shortest code. But all three runs miss a hidden problem: with several servers, the cache can show old data. The tests and the score don't count that."),
+            ("Haiku 5.5 + Opus review", "Haiku 5.5", 3.92, (3.33, 4.00, 3.67, 4.67), "it handles the hidden problem, but with more code than needed. The new function isn't in the docs.")]), 2190),
+    "opus56-quality-4-lock": (quality_page(
+        "Code quality, test 4: a hard lock bug", "A build that needs several places can wait forever while smaller ones pass it", [
+            ("Opus 5.6", "Opus 5.6", 2.25, (1.67, 3.33, 2.00, 2.00), "far too much code, about 820 new lines, and hard to follow. But it's the only one that solves a hidden problem, in two of three runs."),
+            ("Sonnet 5.6", "Sonnet 5.6", 3.33, (2.67, 4.00, 3.67, 3.00), "about half the code, still hard to follow in places. It misses the hidden problem."),
+            ("Haiku 5.5 + Opus review", "Haiku 5.5", 3.75, (3.33, 4.00, 3.67, 4.00), "the shortest fix, not counting its tests, and the fewest serious remarks. It misses the hidden problem too.")]), 2190),
     "opus56-review-effect": (page(
         "What one Opus review changes in Haiku's and Sonnet's code",
         "Four buildbot coding jobs, 3 runs each · the same code before and after one small Opus 5.6 review",
