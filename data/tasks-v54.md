@@ -169,3 +169,50 @@ Mean per run:
 - **Spent:** $15.68, all Opus 5.5, for 16 sessions.
 
 **How to read it.** The scores don't rule out Haiku plus review, but they don't speak for it either. Sonnet alone costs about the same on these four jobs ($3.52 against $3.54) and writes cleaner code on three of them. So the final test has to show a reason to prefer Haiku plus review.
+
+## Results of round 2 (2026-12-31): 5.5 against 5.6
+
+**A hint, not a verdict: Sonnet 5.6 writes better code than Sonnet 5.5. Opus 5.6 scores a bit lower than Opus 5.5.**
+
+Mean overall score, 1 to 5:
+
+| | Opus 5.5 | Opus 5.6 | Sonnet 5.5 | Sonnet 5.6 |
+| --- | --- | --- | --- | --- |
+| 56 and 75, buildbot | 4.63 | 4.31 | 4.00 | 4.50 |
+| 207, 208 and 209, beets | 4.42 | 3.92 | 3.21 | 3.83 |
+| **All** | **4.54** (7 runs) | **4.14** (7) | **3.52** (10) | **4.10** (10) |
+| Structure | 4.43 | 4.00 | 3.70 | 3.80 |
+| Duplication | 4.71 | 4.14 | 4.20 | 4.30 |
+| Fit with the project | 4.57 | 3.86 | 3.00 | 4.00 |
+| Performance | 4.43 | 4.57 | 3.20 | 4.30 |
+| Major problems | 0 | 5 | 19 | 3 |
+
+| Pair | Gap for 5.6 | 5.6 ahead in |
+| --- | --- | --- |
+| Sonnet 5.6 against 5.5 | +0.57 | 8.5 of 10 |
+| Opus 5.6 against 5.5 | -0.39 | 1.5 of 7 |
+
+### What's behind it
+
+- **Sonnet 5.5 leaves things out.** Its lowest area is the fit with the project: runs without docs, a changelog or (once) tests. Its performance problems are real too: a cache that holds only one entry, and a full write lock for code that only reads.
+- **The score and the tests agree for Sonnet.** On 207 to 209, Sonnet 5.5 passed 0 of 6 jobs and Sonnet 5.6 passed 6 of 6.
+- **Opus 5.6 builds more.** It adds 88 lines of code on average on 56 and 75, against 63, and 184 on 207 to 209, against 132. All 5 of its major problems are about where the code goes or how spread out it is, and none is about speed.
+- **Some of that extra code does something.** On 75, Opus 5.5 left the hidden stale-data problem in both times, and still got 4.25 and 5.00. Opus 5.6 handles it in 4 of its 5 runs on that job. On 208, Opus 5.5 missed part of the job, and 5.6 didn't. The judge was told not to score whether the code works, so none of this counts here.
+
+### By script
+
+- **New dependencies:** none.
+- **Security:** no real problem. The warnings are `assert` lines, and SQL text built with table and column names, which beets already does.
+- **Lint:** 208 has 6 to 11 new warnings in every run, for all four models, nearly all about the style of the tests. Elsewhere it's 3 at most.
+
+### Limits, on top of those above
+
+- **The judge is Opus 5.5, so it may prefer its own model's style.** That can explain some or all of the Opus gap. This test can't tell.
+- **Opus on 207 to 209 is one run per job.**
+- **On 56 and 75, the Claude Code version changed too,** so the gap there isn't only the model.
+
+### Checks
+
+I checked all 27 major problems in the code before opening the names, and each one is about something that's really there. No judge opened anything it shouldn't. Spent: $7.54, all Opus 5.5, so $23.22 for both rounds.
+
+**How to read it.** For Sonnet, everything points the same way: 5.6 is better at working code and at clean code. For Opus, 5.6 gets more jobs fully right, but it writes more code, and this judge likes that less.
