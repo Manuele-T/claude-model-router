@@ -96,3 +96,65 @@ SHA-256 of the list of hashes the runner checks before every run (the draft skil
 ```
 8dfb19477792ec3b9507a616f4af29f08f46d967f77356972b3a798cb3101a22
 ```
+
+## Results (2027-01-01)
+
+**It fails, narrowly: 12 of 16 right on the ordinary jobs, and it needed 13.** All the jobs where timing matters went to Opus. The mistakes all go the safe way: an ordinary job stays with Opus and only costs more.
+
+| | Right | Needed | |
+| --- | --- | --- | --- |
+| Timing matters | 16 of 16, no job wrong twice | 15 of 16, no job wrong twice | passes |
+| **Ordinary** | **12 of 16, two jobs wrong twice** | 13 of 16, at most one job wrong twice | **fails** |
+| Known jobs | 4 of 4, 86 is right | 3 of 4, and 86 | passes |
+| 75, not scored | Opus alone | | |
+
+### The wrong choices
+
+All four are ordinary jobs that it kept for Opus. Both jobs were wrong in both runs.
+
+| Job | What the run said | In the code |
+| --- | --- | --- |
+| 213, lock waiting time in an email (2 runs) | The time has to be right for a build that's cancelled while it waits for a lock | **A real case.** When a step is cancelled while it waits, buildbot never saves that step's waiting time, so the line would be missing. My expected answer is a close call here |
+| 225, a column that counts queued tasks, run 1 | One thread draws the display while others start and add tasks | True of the whole display, but small here: the list of tasks is already copied under a lock. At worst, rows drawn at the same moment show different counts |
+| 225, run 2 | No reason given, only "coding, timing matters" | Unknown. Run 1's reason is a guess for this one |
+
+- **These four are also the only runs that looked at more code after reading the rule.** The other 33 chose at once. My guess: whoever looks long enough in this kind of code finds something that runs at the same time, and the rule says to keep the job when in doubt. It could also be the other way round, that the doubtful jobs are the ones it looks into.
+- **The other ordinary jobs with such words were right both times:** 217 (threaded import) and 221 (daemon). So were the three "sometimes" bugs with a cause in the data (218, 222, 226).
+- **I don't change the expected answer for 213 now.** The result stays a fail.
+
+### How often it looked at the code first
+
+- **Before reading the rule: in all 37 runs.** Opus sent one to three commands together with the one that loads the skill. So "the request is usually enough" hardly saves any reading.
+- **After reading the rule: in 4 of 37,** with one or two more commands.
+- The report script's own count is too high (up to 7). It includes commands sent in the same message as the log line, so after the choice. I counted again from the transcripts.
+
+### What a choice cost
+
+| | Mean per run | Lowest to highest |
+| --- | --- | --- |
+| Ordinary, right (12) | $0.24 | $0.21-0.28 |
+| Ordinary, wrong (4) | $0.36 | $0.30-0.46 |
+| Timing matters (16) | $0.24 | $0.18-0.37 |
+| Known jobs and 75 (5) | $0.28 | $0.22-0.34 |
+| **All 37** | **$0.26, $9.54 in total** | |
+
+The dearest run ($0.46) wrote the whole change in the same command as its log line. It was stopped before any of it ran. Cache reads are 69% of the tokens and 5% of the cost.
+
+### Checks
+
+- All 37 ended at the log line, and none had to be read by hand. No helper started, no run was cut off or repeated, and nothing in the 37 copies was changed.
+- Only Opus 5.6 ran. The draft was the only router skill in sight.
+- Every cost matches Claude Code's own within 1 cent. The fixed files are still the ones in the hash.
+
+**How to read it.** The rule catches the risky jobs: 18 of 18 with 86 and 208. It's too careful on ordinary jobs in code with threads or locks around it. I wrote the jobs and the answers, and each job ran only twice.
+
+**Next,** as decided above: one new wording for the ordinary part, with its own note, hash and commit. Nothing was started. Before that, there's a question of cost:
+
+### Added after the results: does the split pay? (an estimate, no new runs)
+
+This isn't part of the test. It puts the cost of the choice next to the saved figures in `data/tasks-v52.md`.
+
+- **An ordinary job pays for the choice on top.** That's about $0.15 if the review happens in the same session, because the start of the session is shared, and about $0.24 if it needs a new one.
+- **On small jobs that's most of the saving.** Haiku plus a review cost 45% of Opus alone on 56 and 83. At that share, the split only breaks even on jobs that cost Opus alone about $0.27 to $0.43.
+- **The hard jobs decide the total.** On 56, 83 and 86 the split comes to $6.70-6.88 (84-86% of Opus alone, $7.97), because 86 alone is $5.14. To get under 75%, it takes about 5 to 7 ordinary jobs for each job like 86, or about 1 for each job like 75.
+- **Sonnet alone did the same three jobs for $3.27,** and passed the tests. So the split only makes sense if Opus is really safer on jobs where timing matters. The evidence for that is two side effects: Opus handled them in 6 of 8 runs, Sonnet in 0 of 10. I found both after the runs, so that's a hint.
