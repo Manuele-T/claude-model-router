@@ -78,3 +78,67 @@ SHA-256 of the list of hashes the judge's runner checks before every session (cr
 ```
 
 **Changed before any scoring, 2026-12-31:** the hash is new because I edited one of my own Claude Code safety hooks, which now asks about big deletions and less often about small ones. Nothing else in the list changed.
+
+## Results (2027-01-01)
+
+**No clear difference between Opus 5.5 and Opus 5.6.** That replaces the hint from `data/tasks-v54.md` that 5.6's code is less clean.
+
+Mean score, 1 to 5, three runs each:
+
+| Job | Opus 5.5 | Opus 5.6 | 5.6 ahead in |
+| --- | --- | --- | --- |
+| 98, small API endpoint | 3.83 | 4.67 | 3 of 3 |
+| 103, an option for a report | 4.50 | 4.83 | 2.5 of 3 |
+| 83, bigger feature | 4.17 | 4.42 | 1.5 of 3 |
+| 86, the lock bug | 3.75 | 2.42 | 0 of 3 |
+| **All 12 pairs** | **4.06** | **4.08** | **7 of 12** |
+
+| All four jobs | Opus 5.5 | Opus 5.6 |
+| --- | --- | --- |
+| Structure | 4.08 | 4.08 |
+| Duplication | 4.00 | 4.33 |
+| Fit with the project | 4.08 | 3.67 |
+| Performance | 4.08 | 4.25 |
+| Major problems | 6 | 18 |
+| Minor problems | 42 | 33 |
+
+Reported, but deciding nothing:
+
+| | Gap for 5.6 | 5.6 ahead in |
+| --- | --- | --- |
+| The 12 new pairs | +0.02 | 7 of 12 |
+| Without job 86 | +0.47 | 7 of 9 |
+| The 7 old pairs | -0.39 | 1.5 of 7 |
+| All 19 pairs | -0.13 | 8.5 of 19 |
+
+### What's behind it
+
+- **The equal score hides two opposite results.** Opus 5.6 scores higher on the three ordinary jobs and much lower on the lock bug. All 18 of its major problems are on the lock bug.
+- **98:** in two of three runs, Opus 5.5 copied a block of code from the endpoint next to it. Opus 5.6 moved that block into a shared function every time.
+- **103:** small things. the judge says Opus 5.5 added checks for cases that never happen, and a few test steps that add nothing.
+- **83:** in one run, Opus 5.5 left the new field out of the database filter, so filtering on it can load the whole table. In the other two runs the versions are about level.
+- **86:** Opus 5.6 adds 821 lines of code on average, against 460, with twice the complexity (154 against 75). Much of it works out which builds are stuck waiting for each other. The judge calls that far more than the task needs, and very hard to follow.
+- **Was the extra code needed?** Not to pass the tests: two of the three Opus 5.5 runs pass everything with about 60% of the code. But the third fails one hidden test, and that test is about two builds blocking each other. All three Opus 5.6 runs pass it.
+
+### By script
+
+Mean per run, code lines added / test lines added / complexity:
+
+| Job | Opus 5.5 | Opus 5.6 |
+| --- | --- | --- |
+| 98 | 36 / 112 / 3 | 51 / 106 / 4 |
+| 103 | 32 / 108 / 6 | 26 / 88 / 5 |
+| 83 | 117 / 399 / 12 | 109 / 281 / 12 |
+| 86 | 460 / 822 / 75 | 821 / 757 / 154 |
+
+No new dependencies, no lint warnings, and no real security problem: all the warnings are `assert` lines.
+
+### Checks
+
+- **The judge was steady:** the same change judged twice is 0.06 apart on average. Using the second scores gives the same result.
+- **Opus 5.6's old scores on two jobs:** 83 got 4.83 before and 4.42 now, 86 got 2.25 before and 2.42 now. The comparison next to it was different each time.
+- **I checked the major problems in the code** before opening the names. Each one is about something that's really there. Two on 86 look overstated, and I didn't measure how slow any of it is.
+- **Blind:** in the transcripts, no judge opened the names, another packet or an earlier run.
+- **Spent:** $11.75, all Opus 5.5, for 16 sessions.
+
+**How to read it.** On ordinary jobs, Opus 5.6's code is at least as clean as 5.5's here. The judge is Opus 5.5, so if it prefers its own style, that didn't decide these three jobs. On one hard job, 5.6 writes much more code than 5.5. Whether it does that on other hard jobs is open: 86 is a single job, and the split between ordinary and hard is something I noticed in the results, not a rule I set before.
