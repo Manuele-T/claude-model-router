@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Stand-in for `claude` in data/tasks-v56.md. Put this folder first on PATH. It does what scripts/offline-5-6 and
+# scripts/offline-cap do together (only the 5.6 skill is installed, from BENCH_SKILL, and a hidden cost limit BENCH_CAP),
+# but the run ends at the skill's log line (scripts/stop_hook_log.py). The rest is scripts/offline-pick/claude.
+# PRINT_ARGS=1 prints the arguments instead of running anything.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/../.." && pwd)"
+PATH="$(tr ':' '\n' <<< "$PATH" | grep -vxF "$here" | paste -sd:)"; export PATH
+next="$here/../offline-pick/claude"
+[ "${1:-}" = --version ] && exec "$next" --version
+: "${BENCH_CAP:?set BENCH_CAP to a cost limit in USD}"
+unset CLAUDE_CODE_DISABLE_BACKGROUND_TASKS
+box="$HOME/.cache/model-router-offline"; mkdir -p "$box/skills-5-6/synced"; cp "$here/../stop_hook_cap.py" "$here/../stop_hook_log.py" "$box/"
+args=(); given=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --max-budget-usd) shift 2 ;;
+    --settings) given="$2"; shift 2 ;;
+    *) args+=("${1/#Use the model-router skill./Use the model-router-5-6 skill.}"); shift ;;
+  esac
+done
+[ -n "$given" ] || { echo "offline-log needs STOP_HOOK=pick" >&2; exit 2; }
+settings="$(python3 -I -c 'import json, shlex, sys
+old = shlex.split(json.loads(sys.argv[1])["hooks"]["PreToolUse"][0]["hooks"][0]["command"])
+cmd = " ".join(shlex.quote(a) for a in ["python3", sys.argv[2], sys.argv[3], old[-1]])
+print(json.dumps({"hooks": {"PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": cmd}]}]}}))' "$given" "$box/stop_hook_log.py" "$BENCH_CAP")"
+if [ -n "${PRINT_ARGS:-}" ]; then printf '%s\n---\n' "${args[@]}" "$settings"; exit 0; fi
+skills="$HOME/.claude/skills"
+ln -sfn "$repo/skills/model-router" "$box/skills-5-6/model-router-5-6"   # offline-pick puts BENCH_SKILL there
+m=(--dev-bind / / --bind "$box/skills-5-6" "$skills")
+[ -d "$skills/synced" ] && m+=(--ro-bind "$skills/synced" "$skills/synced")
+exec bwrap "${m[@]}" -- "$next" "${args[@]}" --settings "$settings"
