@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Stand-in for `claude` in the restarted runs of data/tasks-v57.md: the global rules as they were when that test started.
+# Put this folder first on PATH, with scripts/offline or scripts/offline-beets right after it: that one does the rest.
+#   BENCH_GLOBAL is the file to show as ~/.claude/CLAUDE.md. Only this process sees it, the real file isn't changed.
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PATH="$(tr ':' '\n' <<< "$PATH" | grep -vxF "$here" | paste -sd:)"; export PATH
+next="$(command -v claude)"
+case "$(basename "$(dirname "$next")")" in offline|offline-beets) ;; *) echo "scripts/offline or scripts/offline-beets has to come next on PATH" >&2; exit 2 ;; esac
+[ "${1:-}" = --version ] && exec "$next" --version
+[ -s "${BENCH_GLOBAL:?set BENCH_GLOBAL to the global rules file}" ] || { echo "no file $BENCH_GLOBAL" >&2; exit 2; }
+exec bwrap --dev-bind / / --ro-bind "$BENCH_GLOBAL" "$HOME/.claude/CLAUDE.md" -- "$next" "$@"

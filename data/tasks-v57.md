@@ -85,3 +85,29 @@ SHA-256 of the list of hashes the runner checks before every run (prompts, hidde
 ```
 22c9923ee24057948beae5664f441edfc73bcae61972c1741106237f665b61e0
 ```
+
+## Note, 2027-01-01: restarted after a crash, with a memory limit
+
+Written after 5 of the 12 runs, before the other 7. I had already seen the results of those 5. Prompts, tests, scoring and the rule for what happens next haven't changed.
+
+**What happened.** The laptop ran out of memory during `t220-Sta2`, and everything stopped. Sonnet had started 4 copies of its own stress test at once, 10.7 GB together. The 5 runs before it were finished and scored, and they count.
+
+**That run is set aside** and made again as `t220-Sta2b`, because it has no answer and the laptop ended it. Its cost (at least $0.68) counts towards the $25 limit, not in the results.
+
+**What's different for the 7 runs left:**
+
+- **A limit of 6 GB of memory per run,** tests and scoring included, no swap. If a run goes over it, Linux stops a process inside the run, normally the one using the most. The run goes on and counts, and I report it. If Claude Code itself is stopped, the run is set aside and made again. If something is stopped during the scoring, I look first.
+- **No run starts with less than 10 GB available.**
+- The 5 finished runs had no limit. I'll say so with the results.
+
+**Why 6 GB is enough for normal work.** Highest use of the projects' own tests on clean copies, file cache included: mypy's daemon tests 1.2 GB, buildbot 1.5 GB, beets 0.3 GB, rich 0.1 GB. mypy's whole test suite on all cores, much more than the job asks for, needs 4.5 GB. Claude Code itself comes on top, and I didn't measure that.
+
+**Same instructions for all 12.** My global rules file got a new rule about heavy jobs after the crash. The 7 runs still see the old file, with the same hash as before, through `scripts/offline-rule/claude`.
+
+**Checked without a model:** the whole runner with a stand-in for Claude Code and a 1 GB limit. The greedy command was stopped, the next one still worked, the scoring ran, and the old rules file was the one it saw. All 7 runs pass the runner's checks (the committed-design check was skipped).
+
+New SHA-256 of the list of hashes. It replaces the one above:
+
+```
+5736a4ea67e73cda13414e1d0bad30befd03c98cf9c2c6553617f9d582435b78
+```
