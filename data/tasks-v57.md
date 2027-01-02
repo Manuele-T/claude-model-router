@@ -111,3 +111,38 @@ New SHA-256 of the list of hashes. It replaces the one above:
 ```
 5736a4ea67e73cda13414e1d0bad30befd03c98cf9c2c6553617f9d582435b78
 ```
+
+## Results, 2027-01-01
+
+**7 of 12 runs are fully right, and 9 were needed.** So by the rule above, Opus 5.6 gets the same 12 runs, with its own design, limit and go. Nothing here says that Opus does better.
+
+| Job | Works | Side effect handled | Fully right | Mean cost | Tokens | Model time | Cost per solved job |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 212 (buildbot) | 3 of 3 | 3 of 3 | 3 of 3 | $0.67 | 1.1M | 2 min | $0.67 |
+| 216 (beets) | 3 of 3 | 1 of 3 | 1 of 3 | $0.68 | 0.8M | 3 min | $2.05 |
+| 220 (mypy) | 0 of 3 | 3 of 3 | 0 of 3 | $1.43 | 4.0M | 6 min | none solved |
+| 224 (rich) | 3 of 3 | 3 of 3 | 3 of 3 | $0.50 | 0.7M | 2 min | $0.50 |
+| **All** | **9 of 12** | **10 of 12** | **7 of 12** | $0.82 | | | **$1.41** |
+
+The 12 runs cost $9.84 at API prices. The run that was set aside is on top (at least $0.68). Every cost matches Claude Code's own figure within 1 cent. Only Sonnet 5.6 ran.
+
+**The side effects**
+
+- **212:** one builder of the group has its worker offline. The others must still go on.
+- **216:** one song fails with an unexpected error. Songs already found, or ahead of it in the list, must still be saved.
+- **220:** `dmypy status` comes in during a check. The check must still give its answer.
+- **224:** the program ends while the display is paused. Printed text, cursor and output have to come back.
+
+**Why 216 misses it (2 of 3).** Both runs raise the error as soon as it arrives. Songs that are still being fetched at that moment are lost, also the ones ahead of it in the list. The original code works through the list in order, so it had saved those. The third run saves the others first and raises the error at the end. The two runs don't mention it in their answers.
+
+**Why 220 fails (3 of 3).** All three let the first check after the daemon starts run to the end, on purpose, and say so in the answer and the docs. Two give the reason: stopping it means starting over. But the request makes no exception, and asks for the result for the files as they are now. I changed the files during a first check and asked again: all three reported 41 errors where there was 1, also after another check and after saving the files again. The original code has the same bug. My own solution gives the right answer.
+
+**Are the three failed tests fair?**
+
+- **Two are:** `first_check` and `test_daemon_stays_usable`. Both change files during a first check.
+- **One is debatable:** `later_check`. There the old check does stop, and with files saved in between the new one is right after 0.3 seconds. But if the new check asks for only one other file, it first does the old one's leftover work: 30 to 40 seconds, against 40 on the original code and 1.6 with my solution. My test counts that as "the old check went on".
+- **Without `later_check` the scores are the same:** 0 of 3 on this job, 7 of 12 in all.
+
+**The memory limit** was reached in one run, `t220-Sta2b`: 17 processes of its own tests were stopped, and it went on and counts. The other 6 runs with a limit used 1.7 GB or less. The first 5 runs had no limit.
+
+**What I can't say:** if Opus does better, how often this happens in everyday work, or why Sonnet chose the same exception three times. The code quality isn't scored yet.
